@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork]
+    branches: [main, feat/database-backed-commercial-fieldwork, integration/regulatory-intelligence-main]
 permissions:
   contents: read
 jobs:
