@@ -7,7 +7,7 @@ export default async function RetailersPage({ searchParams }) {
   const params = await searchParams;
   const { supabase, company } = await getWorkspace();
   const { data: interviews, error } = await supabase.from("retailer_interviews")
-    .select("id, retailer_id, interview_date, buying_frequency, willingness_to_trial, evidence_notes")
+    .select("id, retailer_id, interview_date, buying_frequency, willingness_to_trial, evidence_grade, document_seen, follow_up_permission, evidence_notes")
     .eq("company_id", company.id).order("interview_date", { ascending: false }).limit(100);
   if (error) throw error;
   const ids = [...new Set((interviews ?? []).map((row) => row.retailer_id))];
@@ -45,7 +45,7 @@ export default async function RetailersPage({ searchParams }) {
       </section>
       <section className="panel">
         <div className="panel-heading"><h2>Interview register</h2><span>{interviews?.length ?? 0} RECORDED</span></div>
-        {interviews?.length ? <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Retailer ID</th><th>Date</th><th>Frequency</th><th>Trial interest</th><th>Evidence</th></tr></thead><tbody>{interviews.map((row)=><tr key={row.id}><td className="mono">{retailerMap.get(row.retailer_id)?.legal_name ?? "Unresolved"}</td><td>{row.interview_date}</td><td>{row.buying_frequency || "—"}</td><td>{row.willingness_to_trial ? "Yes" : "No / not stated"}</td><td>{row.evidence_notes?.split("\n")[0] || "Not graded"}</td></tr>)}</tbody></table></div> : <div className="empty-state"><strong>No interviews recorded.</strong>The 20-interview target is not evidence of completed fieldwork. Start with retailers who actually replenish the product category.</div>}
+        {interviews?.length ? <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Retailer ID</th><th>Date</th><th>Frequency</th><th>Trial interest</th><th>Evidence</th><th>Document</th><th>Follow-up</th></tr></thead><tbody>{interviews.map((row)=><tr key={row.id}><td className="mono">{retailerMap.get(row.retailer_id)?.legal_name ?? "Unresolved"}</td><td>{row.interview_date}</td><td>{row.buying_frequency || "—"}</td><td>{row.willingness_to_trial ? "Yes" : "No / not stated"}</td><td><span className={row.evidence_grade==="A"?"badge":row.evidence_grade==="B"?"badge amber":"badge"}>{row.evidence_grade}</span></td><td>{row.document_seen?"Reviewed":"No"}</td><td>{row.follow_up_permission?"Yes":"No"}</td></tr>)}</tbody></table></div> : <div className="empty-state"><strong>No interviews recorded.</strong>The 20-interview target is not evidence of completed fieldwork. Start with retailers who actually replenish the product category.</div>}
       </section>
     </>
   );
