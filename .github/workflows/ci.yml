@@ -17,4 +17,5 @@ jobs:
       - run: npm install
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test:finance
       - run: npm run build
