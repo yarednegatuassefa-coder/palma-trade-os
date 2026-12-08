@@ -1,7 +1,7 @@
 "use client";
 import {FormEvent,useEffect,useMemo,useState} from "react";
 import {decodeBackup,encodeBackup} from "../lib/backup";
-type Row={id:string;date:string;zone:string;kind:string;name:string;sku:string;status:string;qty:number;price:number;cost:number;notes:string};
+type Row={id:string;date:string;zone:string;kind:"retailer"|"supplier"|"delivery"|"sku"|"decision";name:string;sku:string;status:string;qty:number;price:number;cost:number;notes:string};
 type Tab="overview"|"retailers"|"suppliers"|"delivery"|"economics"|"zones";
 const tabs:Tab[]=["overview","retailers","suppliers","delivery","economics","zones"];
 const zones=["Merkato / Addis Ketema","Shola / Megenagna","Lafto / Haile Garment","Ehil Berenda / Mesalemiya","Other / field identified"];
