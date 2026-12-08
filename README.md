@@ -73,3 +73,6 @@ The migration `20261208170000_palma_fieldwork_import_idempotency_v1.sql` adds th
 ### Known boundary
 
 The import only reads the current browser's localStorage when an authorised user opens the pilot in that browser. It cannot retrieve localStorage from another device, browser profile or computer. Export the original backup there and restore it in the authenticated Palma workspace. Invalid records remain in the original backup and are not silently discarded.
+
+
+Import sequencing: merge the authenticated foundation before this branch; then review and apply the idempotency migration before enabling the import action in production.
