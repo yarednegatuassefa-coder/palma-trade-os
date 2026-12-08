@@ -72,10 +72,10 @@ export default function CommercialFieldworkPage() {
       if (productResult.error) throw productResult.error;
       if (recordResult.error) throw new Error(recordResult.error.message.includes("fieldwork_row_id") ? "The fieldwork import migration is not yet installed. Database viewing is available after the migration is approved and applied." : recordResult.error.message);
       setZones(zoneResult.data || []); setProducts(productResult.data || []);
-      const db = fromDatabase(recordResult.data || [],zoneResult.data || []);
+      const fieldworkRecords = (recordResult.data || []).filter(r=>r.metadata?.source==="palma-fieldwork-v1" || r.fieldwork_row_id);\n      const db = fromDatabase(fieldworkRecords,zoneResult.data || []);
       setDatabaseRows(db);
       const local = localRows(); setBackupError(local.error);
-      const imported = new Set((recordResult.data || []).map(r=>r.fieldwork_row_id).filter(Boolean));
+      const imported = new Set(fieldworkRecords.map(r=>r.fieldwork_row_id).filter(Boolean));
       setPendingRows(local.rows.filter(r=>!imported.has(r.id)));
       try { const savedCategory=localStorage.getItem("palma-category-v1"); if(savedCategory) setCategory(savedCategory); } catch {}
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load the company workspace."); }
