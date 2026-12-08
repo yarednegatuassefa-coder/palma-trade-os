@@ -1,1 +1,30 @@
-{"name":"palma-trade-control-tower","version":"0.1.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start","lint":"eslint .","typecheck":"tsc --noEmit","test:finance":"node --test src/lib/finance/ledger.test.mjs","test:procurement":"node --test src/lib/finance/procurement.test.mjs","test":"npm run test:finance && npm run test:procurement"},"dependencies":{"next":"^15.5.0","react":"^19.1.0","react-dom":"^19.1.0"},"devDependencies":{"@types/node":"^22.15.0","@types/react":"^19.1.0","@types/react-dom":"^19.1.0","eslint":"^9.30.0","eslint-config-next":"^15.5.0","typescript":"^5.9.0"}}
+{
+  "name": "palma-trade-control-tower",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:finance": "node --test src/lib/finance/ledger.test.mjs",
+    "test:procurement": "node --test src/lib/finance/procurement.test.mjs",
+    "test": "npm run test:finance && npm run test:procurement && npm run test:regulatory && npm run test:monitor",
+    "test:regulatory": "node --test src/lib/regulatory/registry.test.mjs",
+    "test:monitor": "node --test scripts/regulatory-monitor.test.mjs"
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "eslint": "^9.30.0",
+    "eslint-config-next": "^15.5.0",
+    "typescript": "^5.9.0"
+  }
+}
