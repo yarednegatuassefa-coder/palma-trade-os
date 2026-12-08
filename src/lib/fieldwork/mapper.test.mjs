@@ -75,3 +75,9 @@ test("accepts the original localStorage array format",()=>{
  assert.deepEqual(result.errors,[]);
  assert.equal(result.rows[0].id,"legacy-1");
 });
+
+test("rejects impossible calendar dates instead of normalizing them",()=>{
+ const result=validateLegacyPayload({rows:[row({date:"2026-02-31"})]});
+ assert.equal(result.rows.length,0);
+ assert.match(result.errors[0],/date must be YYYY-MM-DD/);
+});
