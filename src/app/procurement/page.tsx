@@ -72,19 +72,19 @@ export default function ProcurementPage(){
   finally{setBusy(false);}
  }
  async function createSupplier(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);
+  e.preventDefault();if(busy)return;const formElement=e.currentTarget;const form=new FormData(formElement);
   const legal=String(form.get("legal_name")||"").trim();if(legal.length<2){setError("Enter the supplier's legal or trading identity.");return;}
   setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {error:insertError}=await db.from("counterparties").insert({company_id:companyId,kind:"supplier",legal_name:legal,trading_name:String(form.get("trading_name")||"").trim()||null,tin:String(form.get("tin")||"").trim()||null,phone:String(form.get("phone")||"").trim()||null,address:String(form.get("address")||"").trim()||null,status:"prospect"});if(insertError)throw insertError;setNotice("Supplier prospect saved. It is not verified or approved.");e.currentTarget.reset();setSupplierOpen(false);await load(companyId);}
+  try{const db=createClient();const {error:insertError}=await db.from("counterparties").insert({company_id:companyId,kind:"supplier",legal_name:legal,trading_name:String(form.get("trading_name")||"").trim()||null,tin:String(form.get("tin")||"").trim()||null,phone:String(form.get("phone")||"").trim()||null,address:String(form.get("address")||"").trim()||null,status:"prospect"});if(insertError)throw insertError;setNotice("Supplier prospect saved. It is not verified or approved.");formElement.reset();setSupplierOpen(false);await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Supplier prospect was not saved.");}
   finally{setBusy(false);}
  }
  async function createQuote(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);
+  e.preventDefault();if(busy)return;const formElement=e.currentTarget;const form=new FormData(formElement);
   const supplierId=String(form.get("supplier_id")||""),productId=String(form.get("product_id")||""),cost=String(form.get("quoted_unit_cost")||"").trim(),freight=String(form.get("delivery_cost")||"0").trim();
   if(!supplierId||!productId||!decimal(cost)||!/^\d{1,12}(?:\.\d{1,2})?$/.test(freight)){setError("Choose a supplier and product, and enter valid quote and delivery amounts.");return;}
   setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {error:insertError}=await db.from("supplier_quotes").insert({company_id:companyId,supplier_id:supplierId,product_id:productId,quoted_unit_cost:cost,currency:"ETB",minimum_order_qty:minimum||null,lead_time_days:lead?Number(lead):null,quote_valid_until:String(form.get("quote_valid_until")||"")||null,delivery_cost:freight,payment_terms:String(form.get("payment_terms")||"").trim()||null,source_document:String(form.get("source_document")||"").trim()||null,verified:false});if(insertError)throw insertError;setNotice("Supplier quote saved as unverified evidence.");e.currentTarget.reset();setQuoteOpen(false);await load(companyId);}
+  try{const db=createClient();const {error:insertError}=await db.from("supplier_quotes").insert({company_id:companyId,supplier_id:supplierId,product_id:productId,quoted_unit_cost:cost,currency:"ETB",minimum_order_qty:minimum||null,lead_time_days:lead?Number(lead):null,quote_valid_until:String(form.get("quote_valid_until")||"")||null,delivery_cost:freight,payment_terms:String(form.get("payment_terms")||"").trim()||null,source_document:String(form.get("source_document")||"").trim()||null,verified:false});if(insertError)throw insertError;setNotice("Supplier quote saved as unverified evidence.");formElement.reset();setQuoteOpen(false);await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Supplier quote was not saved.");}
   finally{setBusy(false);}
  }
