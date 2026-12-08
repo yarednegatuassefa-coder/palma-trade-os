@@ -16,3 +16,6 @@ Create a separate Vercel project linked to this repository and set Root Director
 
 ## Before launch
 Verify the company address, official phone/email, leadership biographies, approved vision and mission, publication workflow, legal details and Amharic copy. Publish only verified divisions, products, licences, subsidiaries, announcements and vacancies. Strategic scope is not a claim of active licensed operations.
+
+## Quality gate
+The pull-request CI also installs this package independently and runs its production Next.js build.
