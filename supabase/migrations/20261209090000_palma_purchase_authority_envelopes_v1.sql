@@ -130,9 +130,8 @@ BEGIN
   END IF;
 
   IF OLD.status <> 'active' OR NEW.status <> 'revoked'
-     OR NEW.revoked_by IS DISTINCT FROM auth.uid()
-     OR NEW.revoked_at IS NULL OR NEW.revocation_reason IS NULL THEN
-    RAISE EXCEPTION 'An active envelope may only be revoked by Founder A';
+     OR length(btrim(coalesce(NEW.revocation_reason,''))) < 5 THEN
+    RAISE EXCEPTION 'An active envelope may only be revoked by Founder A with a recorded reason';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.company_memberships m
@@ -141,7 +140,8 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Only Founder A may revoke a purchasing authority envelope';
   END IF;
-  NEW.revoked_at := coalesce(NEW.revoked_at, now());
+  NEW.revoked_by := auth.uid();
+  NEW.revoked_at := now();
   RETURN NEW;
 END;
 $$;
@@ -286,14 +286,19 @@ BEGIN
   END IF;
 
   IF NEW.status = 'approved' AND (TG_OP = 'INSERT' OR OLD.status <> 'approved') THEN
+    -- Serialize every approval against this envelope, including Founder A overrides,
+    -- so simultaneous approvals cannot race past a later Founder B envelope check.
+    IF NEW.authority_envelope_id IS NOT NULL THEN
+      PERFORM 1 FROM public.purchase_authority_envelopes e
+      WHERE e.company_id = NEW.company_id AND e.id = NEW.authority_envelope_id
+      FOR UPDATE;
+    END IF;
+
     IF actor_role = 'founder_b' THEN
       IF NEW.currency <> 'ETB' OR NEW.authority_envelope_id IS NULL THEN
         RAISE EXCEPTION 'Founder B approval requires ETB and a Founder A-issued authority envelope';
       END IF;
 
-      PERFORM 1 FROM public.purchase_authority_envelopes e
-      WHERE e.company_id = NEW.company_id AND e.id = NEW.authority_envelope_id
-      FOR UPDATE;
       SELECT e.status, e.authorised_ceiling, e.valid_from, e.valid_until
         INTO envelope_status, envelope_ceiling, envelope_valid_from, envelope_valid_until
       FROM public.purchase_authority_envelopes e
@@ -308,7 +313,7 @@ BEGIN
       FROM public.purchase_orders po
       WHERE po.company_id = NEW.company_id
         AND po.authority_envelope_id = NEW.authority_envelope_id
-        AND po.approved_by = auth.uid()
+        AND po.approved_by IS NOT NULL
         AND (TG_OP = 'INSERT' OR po.id <> NEW.id);
 
       IF envelope_total + NEW.total > envelope_ceiling THEN
