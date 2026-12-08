@@ -156,3 +156,20 @@ Notify through configured channels (in-app first; email or other channels only w
 **Stage 5 — Broader coverage:** federal plus Oromia and Addis Ababa requirements, then other regions and sector regulators as Palma expands.
 
 The platform is considered continuously updated only when scheduled source monitoring, detection, evidence capture, impact analysis and operator notifications run in production with observable source health. A static JSON seed or a design document alone does not satisfy this requirement.
+
+## Second engineering slice: extraction, comparison and proposed impacts
+
+The stacked accounting-service branch adds:
+- HTML-to-text extraction and PDF text extraction with Poppler's `pdftotext`.
+- A bounded document worker that re-fetches changed official documents from allowlisted HTTPS hosts, stores content hashes and public-source text artifacts, and records extraction state.
+- A clause segmentation pass that preserves clause identifiers and text hashes.
+- Deterministic same-document-version clause comparison (added, amended, removed).
+- A proposed impact record that maps matched topics and clause text to potentially affected Palma modules.
+- An AI interpretation request contract requiring exact source-clause quotations, explicit uncertainty and a permanently false activation flag.
+- A validator that rejects invented or mismatched source quotations and any AI output attempting to activate a rule.
+
+Scanned PDFs with insufficient extracted text are marked `ocr_required`; the pipeline does not pretend they were read. The current version comparison is reliable only for revisions of the same publication URL/document identity. Linking a separately published amending instrument to its principal law remains a legal-review task.
+
+**AI provider execution is not connected yet.** The prompt builder and output validator are ready for a configured model adapter, but this branch does not call an external model, generate legal conclusions, or activate tax settings. Human legal review remains mandatory.
+
+The scheduled workflow installs Poppler, runs the extraction worker after source discovery, and commits public legal-source artifacts and proposal metadata. The production monitor must complete a successful scheduled run after merge before we claim continuous operation.
