@@ -77,6 +77,9 @@ export async function createRetailerInterview(formData) {
     current_supplier: value(formData, "current_supplier"),
     pain_points: value(formData, "pain_points"),
     willingness_to_trial: value(formData, "willingness_to_trial") === "yes",
+    evidence_grade: evidenceGrade,
+    document_seen: value(formData, "document_seen") === "yes",
+    follow_up_permission: value(formData, "follow_up_permission") === "yes",
     evidence_notes: notes,
   });
   if (insertError) throw insertError;
