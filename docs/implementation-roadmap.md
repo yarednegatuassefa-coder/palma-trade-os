@@ -16,7 +16,8 @@
 - [ ] Audit trail for every approval, order state change, stock adjustment and journal posting
 
 ## Phase 2 — trading operations
-- [ ] Retailer CRM with anonymous research IDs and controlled contact data
+- [x] Retailer research capture with anonymous IDs and structured evidence grades A/B/C
+- [ ] Full retailer CRM with controlled contact data and follow-up history
 - [ ] Supplier master, verification status and comparable quote workflow
 - [ ] Purchase request → approval → purchase order → goods receipt
 - [ ] Purchase-order line items and partial deliveries
