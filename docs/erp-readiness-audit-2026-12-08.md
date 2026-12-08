@@ -13,11 +13,12 @@ The initial database already contained 18 public tables: companies, company memb
 All 18 tables had RLS enabled. The original schema had no recorded migration history, no Auth users and no company memberships. It contained one proposed Palma company record, marked `pre_operational`, and no operational transactions.
 
 ## Work applied
-Four migrations are now recorded:
+Five migrations are now recorded:
 1. `palma_finance_core_v1` — accounting periods, chart of accounts, journal entries and journal lines; immutable balanced posting controls; 24 starter chart accounts.
 2. `palma_access_approval_hardening_v1` — least-privilege client grants and database guards that prevent requesters from self-approving.
 3. `palma_approval_policy_performance_v1` — consolidated RLS update policies and indexes for finance foreign keys.
 4. `palma_purchase_authority_controls_v1` — enforces authenticated purchase-order workflow, approved request linkage, Founder B transaction/monthly caps and immutable approved commercial terms.
+5. `palma_retailer_evidence_integrity_v1` — adds structured A/B/C evidence grade, document-review and follow-up fields, plus unique anonymous retailer codes.
 
 ## Verification
 - 24 chart-of-account rows seeded for the proposed Palma company.
