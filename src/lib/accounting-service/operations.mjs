@@ -93,8 +93,11 @@ export function authorizeTaxFiling({ preparerId, reviewerId, submitterId, approv
       new Set([preparerId, reviewerId, submitterId]).size !== 3) {
     throw new Error("Tax preparation, independent review and submission authorization require three distinct identities");
   }
-  if (!Array.isArray(approvedRuleIds) || approvedRuleIds.length === 0) {
-    throw new Error("Filing requires approved, effective-dated regulatory rule IDs");
+  if (!Array.isArray(approvedRules) || approvedRules.length === 0 ||
+      approvedRules.some(rule => rule.status !== "verified" || rule.applicability !== "confirmed" ||
+        !rule.id || !rule.effectiveFrom || !filingPeriodStart || !filingPeriodEnd ||
+        rule.effectiveFrom > filingPeriodEnd || (rule.effectiveTo && rule.effectiveTo < filingPeriodStart))) {
+    throw new Error("Filing requires verified, effective-dated rules with confirmed applicability for the filing period");
   }
   if (!filingPackage?.complete || !filingPackage?.evidenceComplete) {
     throw new Error("Filing package and supporting evidence must be complete");
