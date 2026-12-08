@@ -33,7 +33,8 @@ test("journal approval enforces maker-checker separation", () => {
 test("tax filing requires three people, approved rules and complete evidence", () => {
   const args = {
     preparerId: "a", reviewerId: "b", submitterId: "c",
-    approvedRuleIds: ["vat-rule-v1"],
+    approvedRules: [{ id: "vat-rule-v1", status: "verified", applicability: "confirmed", effectiveFrom: "2026-01-01", effectiveTo: null }],
+    filingPeriodStart: "2026-11-01", filingPeriodEnd: "2026-11-30",
     filingPackage: { id: "filing-1", complete: true, evidenceComplete: true },
   };
   assert.equal(authorizeTaxFiling(args).status, "authorized_for_external_submission");
