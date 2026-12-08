@@ -76,3 +76,16 @@ The import only reads the current browser's localStorage when an authorised user
 
 
 Import sequencing: merge the authenticated foundation before this branch; then review and apply the idempotency migration before enabling the import action in production.
+
+
+## Authenticated procurement and accounting modules
+
+- `/procurement` reads tenant-scoped purchase requests, supplier prospects, supplier quotations and purchase-order headers.
+- Users with database-authorised roles can create draft purchase requests, submit their own requests for Founder A review, add supplier prospects and record supplier quotations as unverified evidence.
+- The module does not approve requests, create purchase orders, mark suppliers verified, receive goods or approve invoices.
+- `/accounting` reads the tenant-scoped chart of accounts, accounting periods, journal entries and journal lines. It is intentionally read-only.
+- Journal creation, independent approval and posting are not exposed in this increment.
+
+### Procurement schema gap
+
+The production schema still lacks purchase-order lines, goods-receipt headers/lines, supplier-invoice headers/lines and three-way-match records. The purchase-order trigger also retains an obsolete supplier-month ETB 2,000 ceiling that conflicts with the approved ETB 10,000 monthly Founder B cap. These gaps must be corrected and tested before enabling PO approval, goods receipt, AP or procurement journal posting.
