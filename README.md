@@ -39,7 +39,8 @@ The application now has a Supabase SSR authentication boundary:
 
 Set these Vercel environment variables for the deployment environments:
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or the project's publishable key)
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (preferred; available for production, preview and development in the connected Vercel project)
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` (legacy fallback)
 
 In Supabase Auth, add the production application URL and the `/auth/callback` URL to the allowed redirect URLs. Configure the email provider and templates before inviting users.
 
