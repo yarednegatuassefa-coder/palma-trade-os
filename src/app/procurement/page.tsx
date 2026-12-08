@@ -1,3 +1,4 @@
+import Link from "next/link";
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -92,9 +93,9 @@ export default function ProcurementPage(){
  const supplierName=(id:string)=>suppliers.find(x=>x.id===id)?.trading_name||suppliers.find(x=>x.id===id)?.legal_name||"Unknown supplier";
  const productName=(id:string)=>products.find(x=>x.id===id)?.name||"Unknown product";
  if(loading)return <main className="module-shell"><section className="module-card"><p className="eyebrow">PALMA / PROCUREMENT</p><h1>Loading company procurement records…</h1></section></main>;
- if(error&&!companyId)return <main className="module-shell"><section className="module-card"><h1>Procurement workspace unavailable</h1><p>{error}</p><a href="/login">Sign in</a></section></main>;
+ if(error&&!companyId)return <main className="module-shell"><section className="module-card"><h1>Procurement workspace unavailable</h1><p>{error}</p><a href="/login">Sign in</Link></section></main>;
  return <main className="module-shell">
-  <header className="module-header"><a className="module-brand" href="/">P. <span>PALMA / PROCUREMENT</span></a><div className="module-header-actions">{memberships.length>1&&<select value={companyId} onChange={e=>void load(e.target.value)}>{memberships.map(m=><option key={m.company_id} value={m.company_id}>{m.company_id.slice(0,8)} · {m.role}</option>)}</select>}<a href="/accounting">Accounting →</a><a href="/pilot">Commercial fieldwork</a></div></header>
+  <header className="module-header"><a className="module-brand" href="/">P. <span>PALMA / PROCUREMENT</span></Link><div className="module-header-actions">{memberships.length>1&&<select value={companyId} onChange={e=>void load(e.target.value)}>{memberships.map(m=><option key={m.company_id} value={m.company_id}>{m.company_id.slice(0,8)} · {m.role}</option>)}</select>}<a href="/accounting">Accounting →</Link><a href="/pilot">Commercial fieldwork</Link></div></header>
   <section className="module-hero"><p className="eyebrow">AUTHENTICATED · COMPANY-SCOPED</p><h1>Procurement control</h1><p>Supplier evidence, purchase requests and order visibility. Every write uses your authenticated session and existing database permissions.</p></section>
   {error&&<div className="module-alert" role="alert">{error}</div>}{notice&&<div className="module-notice" role="status">{notice}</div>}
   <section className="module-kpis"><div><small>Purchase requests</small><b>{requests.length}</b></div><div><small>Supplier prospects</small><b>{suppliers.length}</b></div><div><small>Supplier quotes</small><b>{quotes.length}</b></div><div><small>Purchase orders</small><b>{orders.length}</b></div></section>
