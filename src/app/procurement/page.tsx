@@ -1,5 +1,6 @@
-import Link from "next/link";
 "use client";
+
+import Link from "next/link";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
@@ -82,7 +83,7 @@ export default function ProcurementPage(){
  }
  async function createQuote(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return;const formElement=e.currentTarget;const form=new FormData(formElement);
-  const supplierId=String(form.get("supplier_id")||""),productId=String(form.get("product_id")||""),cost=String(form.get("quoted_unit_cost")||"").trim(),freight=String(form.get("delivery_cost")||"0").trim();
+  const supplierId=String(form.get("supplier_id")||""),productId=String(form.get("product_id")||""),cost=String(form.get("quoted_unit_cost")||"").trim(),freight=String(form.get("delivery_cost")||"0").trim(),minimum=String(form.get("minimum_order_qty")||"").trim(),lead=String(form.get("lead_time_days")||"").trim();
   if(!supplierId||!productId||!decimal(cost)||!/^\d{1,12}(?:\.\d{1,2})?$/.test(freight)){setError("Choose a supplier and product, and enter valid quote and delivery amounts.");return;}
   setBusy(true);setError("");setNotice("");
   try{const db=createClient();const {error:insertError}=await db.from("supplier_quotes").insert({company_id:companyId,supplier_id:supplierId,product_id:productId,quoted_unit_cost:cost,currency:"ETB",minimum_order_qty:minimum||null,lead_time_days:lead?Number(lead):null,quote_valid_until:String(form.get("quote_valid_until")||"")||null,delivery_cost:freight,payment_terms:String(form.get("payment_terms")||"").trim()||null,source_document:String(form.get("source_document")||"").trim()||null,verified:false});if(insertError)throw insertError;setNotice("Supplier quote saved as unverified evidence.");formElement.reset();setQuoteOpen(false);await load(companyId);}
