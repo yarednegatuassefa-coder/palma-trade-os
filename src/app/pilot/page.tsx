@@ -72,7 +72,8 @@ export default function CommercialFieldworkPage() {
       if (productResult.error) throw productResult.error;
       if (recordResult.error) throw new Error(recordResult.error.message.includes("fieldwork_row_id") ? "The fieldwork import migration is not yet installed. Database viewing is available after the migration is approved and applied." : recordResult.error.message);
       setZones(zoneResult.data || []); setProducts(productResult.data || []);
-      const fieldworkRecords = (recordResult.data || []).filter(r=>r.metadata?.source==="palma-fieldwork-v1" || r.fieldwork_row_id);\n      const db = fromDatabase(fieldworkRecords,zoneResult.data || []);
+      const fieldworkRecords = (recordResult.data || []).filter(r=>r.metadata?.source==="palma-fieldwork-v1" || r.fieldwork_row_id);
+      const db = fromDatabase(fieldworkRecords,zoneResult.data || []);
       setDatabaseRows(db);
       const local = localRows(); setBackupError(local.error);
       const imported = new Set(fieldworkRecords.map(r=>r.fieldwork_row_id).filter(Boolean));
