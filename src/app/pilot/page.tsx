@@ -132,7 +132,7 @@ export default function CommercialFieldworkPage() {
     setImportBusy(true); setError(""); setNotice("");
     try {
       const supabase=createClient();
-      const payload=mapped.map(x=>x.record);
+      const payload=mapped.map(x=>x.record).filter((record): record is Record<string, unknown> => Boolean(record));
       for(let i=0;i<payload.length;i+=50) {
         const {error:insertError}=await supabase.from("commercial_evidence_records").upsert(payload.slice(i,i+50),{onConflict:"company_id,fieldwork_row_id",ignoreDuplicates:true});
         if(insertError) throw insertError;
