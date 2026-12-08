@@ -13,8 +13,8 @@ Laundry detergent powder and dishwashing liquid. This is a validation hypothesis
 5. Distribution-zone review: evidence gaps and Founder A decision.
 
 ## Data limitations
-- MVP records are stored in browser local storage on the current device. Export/import JSON provides manual backup and transfer; each register supports CSV export.
-- Not yet a multi-user database. Do not enter sensitive supplier identity numbers, private contact data, bank details or customer personal data.
+- Commercial fieldwork now reads and writes through the authenticated company database. Legacy browser records remain as a local recovery source until explicitly imported. Export/import JSON supports transfer; each register supports CSV export.
+- Procurement and accounting workspaces use authenticated tenant-scoped database reads. Sensitive personal, banking or identity data should not be entered into free-text evidence fields.
 - No GPS, IoT, carrier API, live shipment status, warehouse sensor or 3D container telemetry is connected.
 - Zone diagram is a discovery index, not a surveyed map or verified customer/supplier location.
 - Empty registers are intentional. No retailers, suppliers, prices, routes, sales or demand have been fabricated.
@@ -46,7 +46,7 @@ In Supabase Auth, add the production application URL and the `/auth/callback` UR
 
 ### Current boundary
 
-The authenticated homepage is database-connected. The legacy fieldwork pilot is available at `/pilot` but still stores its working records in that browser's local storage. It is deliberately not represented as database-backed. Migration of that pilot into `commercial_evidence_records` is a separate increment requiring tested mappings, duplicate handling and preservation of existing user-entered data. No local data is silently uploaded or deleted by this release.
+The authenticated homepage, procurement, accounting and commercial fieldwork routes use the signed-in Supabase session. Commercial fieldwork displays existing database records and offers a validated import preview for the current browser backup. The browser backup is never automatically rewritten or deleted. Actual import remains blocked until the reviewed idempotency migration is applied.
 
 Do not provision additional founder or staff memberships until the intended account identities and roles have been confirmed by the company.
 
@@ -75,7 +75,7 @@ The migration `20261208170000_palma_fieldwork_import_idempotency_v1.sql` adds th
 The import only reads the current browser's localStorage when an authorised user opens the pilot in that browser. It cannot retrieve localStorage from another device, browser profile or computer. Export the original backup there and restore it in the authenticated Palma workspace. Invalid records remain in the original backup and are not silently discarded.
 
 
-Import sequencing: merge the authenticated foundation before this branch; then review and apply the idempotency migration before enabling the import action in production.
+Import sequencing: review and apply the idempotency migration before enabling fieldwork imports in production. The migration is not part of the production database migration history yet.
 
 
 ## Authenticated procurement and accounting modules
