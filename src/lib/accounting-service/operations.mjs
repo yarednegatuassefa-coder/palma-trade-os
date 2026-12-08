@@ -83,7 +83,7 @@ export function updateCloseTask(close, taskId, update, actor) {
 
 export function approveJournalProposal({ preparerId, approverId, proposal, accountingPeriodOpen }) {
   if (!proposal?.balanced || proposal?.status !== "proposed" || proposal?.evidenceComplete !== true || proposal?.accountMappingApproved !== true) throw new Error("Only balanced proposed journals with complete evidence and approved account mapping can be approved");
-  if (!preparerId || !approverId || preparerId === approverId) throw new Error("Independent preparer and approver are required");
+  if (!preparerId || !approverId || preparerId === approverId) throw new Error("Independent preparer and approver identities must be distinct");
   if (accountingPeriodOpen !== true) throw new Error("Accounting period must be open");
   return { ...proposal, status: "approved", approvedBy: approverId, approvedAt: new Date().toISOString(), posted: false };
 }
