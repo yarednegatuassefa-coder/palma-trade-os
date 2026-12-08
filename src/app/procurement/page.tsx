@@ -31,7 +31,7 @@ export default function ProcurementPage(){
  const [quoteOpen,setQuoteOpen]=useState(false);
 
  const load=useCallback(async(selected?:string)=>{
-  setLoading(true);setError("");
+  setLoading(true);setError("");setCompanyId("");setSuppliers([]);setProducts([]);setRequests([]);setOrders([]);setQuotes([]);
   try{
    const db=createClient();
    const {data:{user},error:userError}=await db.auth.getUser();
