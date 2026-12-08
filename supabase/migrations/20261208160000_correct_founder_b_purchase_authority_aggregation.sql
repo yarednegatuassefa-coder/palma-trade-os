@@ -142,3 +142,25 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+
+-- Approved orders must remain in the authority ledger. The existing Founder A
+-- DELETE policy is retained for draft cleanup, but must not permit deletion of
+-- an approved/cancelled/received order to erase monthly-cap or audit evidence.
+CREATE OR REPLACE FUNCTION public.prevent_purchase_order_delete_after_approval()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'pg_catalog', 'public'
+AS $function$
+BEGIN
+  IF OLD.status NOT IN ('draft', 'pending_approval') THEN
+    RAISE EXCEPTION 'A purchase order with approval or lifecycle history cannot be deleted; use the controlled cancellation workflow';
+  END IF;
+  RETURN OLD;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS purchase_order_delete_history_guard ON public.purchase_orders;
+CREATE TRIGGER purchase_order_delete_history_guard
+BEFORE DELETE ON public.purchase_orders
+FOR EACH ROW EXECUTE FUNCTION public.prevent_purchase_order_delete_after_approval();
