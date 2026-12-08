@@ -1,28 +1,29 @@
 # Palma Corporate Website
 
-Standalone public-facing Next.js application for PALMA TECH SOLUTIONS, TRADING & VENTURES P.L.C. Deploy independently from the authenticated ERP by creating a separate Vercel project with Root Directory set to `corporate-site`.
+Standalone public-facing Next.js application for PALMA TECH SOLUTIONS, TRADING & VENTURES P.L.C. Deploy independently from the authenticated ERP with Vercel Root Directory set to `corporate-site`.
 
-## Implemented in this foundation
-- Mobile-first corporate site with English/Amharic language switching, responsive layouts, metadata, Organization structured data, sitemap and robots policy.
-- Dedicated channel information routes for customer portal, supplier portal, B2B ordering, division storefronts, investor/partner information and careers applications.
-- Privacy preference UI; optional analytics consent defaults off. No analytics vendor is activated.
-- Public enquiry API adapter remains disabled until HTTPS webhook environment variables are configured.
-- Architecture specification for the CMS approval process, privacy, channel delivery, ERP API boundary and data classification.
+## Platform
+- Corporate website and six digital-channel foundations: customer, supplier, B2B ordering, division storefronts, investor/partner information and careers.
+- English/Amharic public site, responsive layout, SEO metadata, structured data, sitemap and robots controls.
+- Privacy preference controls; optional analytics default off and no analytics provider activated.
+- Separate Supabase backend: `Palma-Public-Platform` (`mloqgekrmkvvykimrewp`), isolated from Palma ERP.
+- Supabase Auth SSR email-link sign-in, invitation-only (self-registration disabled).
+- RLS-protected portal profiles, organisation/membership model, CMS roles/revisions and approval workflow, vacancies, private applications and enquiry tables.
+- Public site contains only the Supabase publishable key. Never add a service-role key, ERP credential or direct ERP database connection.
+
+## Environment
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in local development. Vercel project environment variables have been configured for the separate corporate website project.
+
+Email sign-in is not yet operational: company SMTP sender and Auth redirect allowlist require configuration. Public portal account creation is intentionally disabled.
 
 ## Important functional boundary
-The six channel routes are UX/product foundations, not completed transaction systems. They do not yet authenticate users, accept applications, process orders or payments, store customer/supplier records, publish CMS content or call ERP APIs. These require a separately configured public-platform backend, identity provider, CMS storage, verified catalogue/vacancy data, payment/fulfilment providers and operational policies. No live product, vacancy, payment or account service is claimed.
-
-## Security boundary
-- No ERP service-role key, private ERP routes, customer records, supplier pricing, employee records or internal finance data are included.
-- The public site does not connect directly to the ERP database.
-- Future ERP integration must use allowlisted server-to-server APIs and least-privilege authorisation; never expose ERP credentials as `NEXT_PUBLIC` variables.
-- Do not submit confidential, financial or identity information through the public enquiry form.
+The six channel routes are UX/product foundations, not completed business transaction systems. Customer/supplier onboarding, careers applications, B2B orders, storefront checkout/payments, investor document rooms, live CMS editing, analytics provider and ERP API operations are not activated. Sensitive operational tables have no anon/authenticated write grants. See `docs/digital-platform-architecture.md`.
 
 ## Local development
 Run `npm install`, then `npm run dev`; use `npm run build` for production verification.
 
 ## Deployment
-Use the separate Vercel project `palma-corporate-website` with Root Directory `corporate-site`. The corporate domain and email infrastructure have not yet been purchased/configured. Set `NEXT_PUBLIC_SITE_URL` only after the production domain is confirmed.
+Separate Vercel project: `palma-corporate-website`, Root Directory `corporate-site`. The corporate domain and company email have not yet been purchased/configured. Deployment is currently constrained by the Vercel deployment quota.
 
 ## Before launch
-Verify the company address, official phone/email, leadership biographies, approved corporate statements, legal details and Amharic copy. Publish only verified divisions, products, licences, subsidiaries, announcements and vacancies.
+Verify legal name/address, official contact details, leadership, approved claims, Amharic translations, actual divisions/products, licences and vacancies. Configure SMTP and redirect URLs, provision authorised users, implement channel workflows and test access isolation.
