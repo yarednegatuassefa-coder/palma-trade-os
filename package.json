@@ -11,7 +11,7 @@
     "test:finance": "node --test src/lib/finance/ledger.test.mjs",
     "test:procurement": "node --test src/lib/finance/procurement.test.mjs",
     "test": "npm run test:finance && npm run test:procurement && npm run test:regulatory && npm run test:monitor && npm run test:service",
-    "test:regulatory": "node --test src/lib/regulatory/registry.test.mjs src/lib/regulatory/intelligence.test.mjs src/lib/regulatory/interpretation-contract.test.mjs src/lib/regulatory/extraction.test.mjs",
+    "test:regulatory": "node --test src/lib/regulatory/registry.test.mjs src/lib/regulatory/intelligence.test.mjs src/lib/regulatory/interpretation-contract.test.mjs src/lib/regulatory/interpretation-prompt.test.mjs src/lib/regulatory/extraction.test.mjs",
     "test:monitor": "node --test scripts/regulatory-monitor.test.mjs",
     "test:service": "node --test src/lib/accounting-service/operations.test.mjs"
   },
