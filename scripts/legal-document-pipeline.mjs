@@ -70,13 +70,13 @@ async function fetchOfficialDocument(item, source) {
 }
 
 async function main() {
-  const discoveries = await readJson("data/regulatory/discoveries.json", { items: [] });
+  const monitorState = await readJson("data/regulatory/monitor-state.json", { seenUrls: {} });
   const sources = await readJson("data/regulatory/sources.json", []);
   const state = await readJson("data/regulatory/extraction-state.json", { documents: {} });
   const proposals = await readJson("data/regulatory/impact-proposals.json", { generatedAt: null, items: [] });
   const sourceById = new Map(sources.map(source => [source.id, source]));
-  const candidates = (discoveries.items ?? [])
-    .filter(item => item.status !== "extraction_failed")
+  const candidates = Object.values(monitorState.seenUrls ?? {})
+    .filter(item => item.documentContentHash && state.documents[item.url]?.contentHash !== item.documentContentHash)
     .slice(0, MAX_DOCS_PER_RUN);
   const generated = [];
   for (const item of candidates) {
