@@ -1,11 +1,13 @@
-# Palma Trade Control Tower
+# Palma Enterprise Operating System
 
-Evidence-led operating dashboard for Palma's Addis Ababa distribution validation.
+Diversified-company operating platform for **PALMA TECH SOLUTIONS, TRADING & VENTURES P.L.C.** The current commercial pilot validates an initial Addis Ababa distribution hypothesis; it does not define Palma's full business scope. See [the Palma Group Operating System master scope](docs/palma-group-operating-system-blueprint.md) for the corporate website, shared ERP core, nine business divisions (including manufacturing), digital channels, controls and phased roadmap.
 
-## First-category hypothesis
+## Initial commercial validation hypothesis
+
 Laundry detergent powder and dishwashing liquid. This is a validation hypothesis, not a purchase approval or a claim of proven demand.
 
-## Workflow
+## Current pilot workflow
+
 1. Retailer interviews: observed/evidenced purchases are separated from stated interest.
 2. Supplier verification: physical checks, comparable written quotations, MOQ and lead time.
 3. Transport quotations: actual origins, destinations, vehicle/load and handling.
@@ -13,7 +15,8 @@ Laundry detergent powder and dishwashing liquid. This is a validation hypothesis
 5. Distribution-zone review: evidence gaps and Founder A decision.
 
 ## Data limitations
-- Commercial fieldwork now reads and writes through the authenticated company database. Legacy browser records remain as a local recovery source until explicitly imported. Export/import JSON supports transfer; each register supports CSV export.
+
+- Commercial fieldwork uses the authenticated company database. Legacy browser records remain a local recovery source until explicitly imported. Export/import JSON supports transfer; each register supports CSV export.
 - Procurement and accounting workspaces use authenticated tenant-scoped database reads. Sensitive personal, banking or identity data should not be entered into free-text evidence fields.
 - No GPS, IoT, carrier API, live shipment status, warehouse sensor or 3D container telemetry is connected.
 - Zone diagram is a discovery index, not a surveyed map or verified customer/supplier location.
@@ -21,13 +24,15 @@ Laundry detergent powder and dishwashing liquid. This is a validation hypothesis
 - Founder review is recorded manually. No weighted score or purchase approval is automated. Existing delegated purchasing limits remain in force.
 
 ## Run
+
+```bash
 npm install
 npm run dev
-
+```
 
 ## Authenticated workspace foundation
 
-The application now has a Supabase SSR authentication boundary:
+The application has a Supabase SSR authentication boundary:
 - Email magic-link sign-in and PKCE callback exchange.
 - Server-side session refresh through Next.js middleware.
 - Protected application routes; unauthenticated requests are redirected to `/login`.
@@ -46,14 +51,13 @@ In Supabase Auth, add the production application URL and the `/auth/callback` UR
 
 ### Current boundary
 
-The authenticated homepage, procurement, accounting and commercial fieldwork routes use the signed-in Supabase session. Commercial fieldwork displays existing database records and offers a validated import preview for the current browser backup. The browser backup is never automatically rewritten or deleted. Actual import remains blocked until the reviewed idempotency migration is applied.
+The authenticated homepage, procurement, accounting and commercial fieldwork routes use the signed-in Supabase session. Commercial fieldwork displays database records and offers a validated import preview for the current browser backup. The browser backup is never automatically rewritten or deleted.
 
 Do not provision additional founder or staff memberships until the intended account identities and roles have been confirmed by the company.
 
-
 ## Database-backed commercial fieldwork
 
-The commercial pilot at `/pilot` now uses the signed-in Supabase session for company-scoped reads and writes. PostgreSQL RLS remains the enforcement boundary; the browser never receives a service-role key.
+The commercial pilot at `/pilot` uses the signed-in Supabase session for company-scoped reads and writes. PostgreSQL RLS remains the enforcement boundary; the browser never receives a service-role key.
 
 ### Legacy browser-data migration
 
@@ -66,17 +70,13 @@ The commercial pilot at `/pilot` now uses the signed-in Supabase session for com
 - Uses a generated `fieldwork_row_id` and company-scoped unique index for repeatable imports. Re-imports skip rows already stored.
 - Does not delete or overwrite the browser backup. A validated JSON restore adds records to a preview instead of replacing current records.
 
-### Migration gate
+### Migration status
 
-The migration `20261208170000_palma_fieldwork_import_idempotency_v1.sql` adds the generated source-row identity and unique index. It is included for review only and has not been applied to the production database. The new database-backed page reports the missing migration instead of pretending writes succeeded.
+The migration `20261208172857_palma_fieldwork_import_idempotency_v1.sql` is recorded in the production migration inventory as applied. The inventory is a source-control reconciliation record; it is not a complete fresh-project bootstrap. Do not reapply the migration to production. Before importing historical browser records, verify the live deployment and run the import preview and source-to-destination reconciliation.
 
 ### Known boundary
 
-The import only reads the current browser's localStorage when an authorised user opens the pilot in that browser. It cannot retrieve localStorage from another device, browser profile or computer. Export the original backup there and restore it in the authenticated Palma workspace. Invalid records remain in the original backup and are not silently discarded.
-
-
-Import sequencing: review and apply the idempotency migration before enabling fieldwork imports in production. The migration is not part of the production database migration history yet.
-
+The importer can read localStorage only from the browser/device where the authorised user opens the pilot. It cannot retrieve localStorage from another device, browser profile or computer. Export the original backup there and restore it in the authenticated Palma workspace. Invalid records remain in the original backup and are not silently discarded.
 
 ## Authenticated procurement and accounting modules
 
@@ -88,4 +88,8 @@ Import sequencing: review and apply the idempotency migration before enabling fi
 
 ### Procurement schema gap
 
-The production schema still lacks purchase-order lines, goods-receipt headers/lines, supplier-invoice headers/lines and three-way-match records. The purchase-order trigger also retains an obsolete supplier-month ETB 2,000 ceiling that conflicts with the approved ETB 10,000 monthly Founder B cap. These gaps must be corrected and tested before enabling PO approval, goods receipt, AP or procurement journal posting.
+The production schema still lacks purchase-order lines, goods-receipt headers/lines, supplier-invoice headers/lines and three-way-match records. The purchase-order authority function still needs a durable related-transaction grouping model that prevents splitting across distinct requests while respecting the approved ETB 2,000 per related transaction and ETB 10,000 monthly Founder B limits. Do not enable PO approval, goods receipt, AP or procurement journal posting until the database-level policy and concurrency tests pass.
+
+## Production migration inventory
+
+See [the production migration inventory](docs/production-migration-inventory.md). The listed migrations have already been applied to the current production project; do not reapply them. The original pre-migration schema baseline still needs to be reconstructed and validated before this repository can provision a fresh Supabase project from zero.
