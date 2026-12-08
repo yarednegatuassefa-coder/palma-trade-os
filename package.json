@@ -10,8 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test:finance": "node --test src/lib/finance/ledger.test.mjs",
     "test:procurement": "node --test src/lib/finance/procurement.test.mjs",
-    "test": "npm run test:finance && npm run test:procurement && npm run test:regulatory",
-    "test:regulatory": "node --test src/lib/regulatory/registry.test.mjs"
+    "test": "npm run test:finance && npm run test:procurement && npm run test:regulatory && npm run test:monitor",
+    "test:regulatory": "node --test src/lib/regulatory/registry.test.mjs src/lib/regulatory-monitor.test.mjs",
+    "test:monitor": "node --test scripts/regulatory-monitor.test.mjs"
   },
   "dependencies": {
     "next": "^15.5.0",
