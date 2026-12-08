@@ -35,6 +35,16 @@ Evidence-led operating system for Palma Tech Solutions, Trading & Ventures PLC (
 ## Decision rule
 No inventory purchase until retailer evidence, comparable supplier quotations, fully loaded contribution, cash requirement, tax/licensing checks and founder approval are all documented. A positive gross margin alone is insufficient.
 
+## Addis commercial geography
+- `docs/addis-commercial-geography.md`
+- `templates/retailer-demand-observations.csv`
+- `templates/supplier-location-register.csv`
+- `templates/delivery-quote-register.csv`
+- `templates/distribution-zone-scorecard.csv`
+- `templates/commercial-decision-log.csv`
+
+The workflow compares verified demand, supplier terms, actual delivery quotations and delivered contribution. No zones or businesses are pre-populated; no score is published when critical evidence is missing; Founder A purchase approval remains mandatory.
+
 ## Geospatial intelligence
 - `docs/geospatial-intelligence.md`
 - `templates/geospatial-observations.csv`
