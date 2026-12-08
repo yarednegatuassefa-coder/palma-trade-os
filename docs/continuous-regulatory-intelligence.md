@@ -2,6 +2,18 @@
 
 **Product requirement:** Palma must discover newly published Ethiopian government rules and amendments itself. Users must not need to find, download or upload each legal update manually.
 
+## Implemented first slice (December 2026)
+
+The current engineering branch includes a scheduled discovery monitor and a Regulatory Intelligence page. The monitor is configured to poll the following official indexes every six hours:
+- Federal Ministry of Justice laws, taxation/customs, business/trade/investment, and trade/commercial regulations.
+- Ministry of Revenue domestic law and regulation portal.
+- Federal Law and Justice Institute National Law Hub and regional-law index.
+- Oromia Revenue Bureau official portal.
+
+GitHub Actions runs the monitor on a six-hour schedule and supports manual dispatch. It records source health, discovers new official-host publication links, deduplicates URLs, and rotates through discovered documents to fingerprint content changes. The in-app `/regulatory` page reads the public discovery snapshot and revalidates it every five minutes.
+
+This is a working first discovery layer, not yet full legal-document understanding. It does not yet perform reliable PDF/OCR clause extraction, amendment graph resolution, legal applicability analysis, AI impact briefs, email notifications, or automatic code/configuration proposals. A successful scheduled production run after merge is still required before the service can be described as live.
+
 ## The intended experience
 
 Palma behaves like a continuously refreshed knowledge platform:
