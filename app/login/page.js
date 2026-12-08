@@ -18,7 +18,7 @@ export default function LoginPage() {
       const supabase = createClient();
       const { error: authError } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback`, shouldCreateUser: false },
       });
       if (authError) throw authError;
       setMessage("A secure sign-in link has been sent if this address is permitted by the authentication settings.");
