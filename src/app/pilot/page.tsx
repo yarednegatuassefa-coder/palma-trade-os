@@ -1,36 +1,183 @@
 "use client";
-import {FormEvent,useEffect,useMemo,useState} from "react";
-type Row={id:string;date:string;zone:string;kind:string;name:string;sku:string;status:string;qty:number;price:number;cost:number;notes:string};
-type Tab="overview"|"retailers"|"suppliers"|"delivery"|"economics"|"zones";
-const tabs:Tab[]=["overview","retailers","suppliers","delivery","economics","zones"];
-const zones=["Merkato / Addis Ketema","Shola / Megenagna","Lafto / Haile Garment","Ehil Berenda / Mesalemiya","Other / field identified"];
-const products=["Laundry detergent powder","Dishwashing liquid"];
-const labels:Record<Tab,string>={overview:"Overview",retailers:"Retailer demand",suppliers:"Supplier verification",delivery:"Transport quotes",economics:"SKU economics",zones:"Zone decisions"};
-const money=(n:number)=>new Intl.NumberFormat("en-ET",{style:"currency",currency:"ETB",maximumFractionDigits:2}).format(n||0);
-const id=()=>crypto.randomUUID();
-export default function Home(){
- const [tab,setTab]=useState<Tab>("overview"),[rows,setRows]=useState<Row[]>([]),[ready,setReady]=useState(false),[category,setCategory]=useState("Laundry detergent powder + dishwashing liquid"),[saved,setSaved]=useState(false);
- useEffect(()=>{try{const d=localStorage.getItem("palma-ops-v1");if(d)setRows(JSON.parse(d));const c=localStorage.getItem("palma-category-v1");if(c)setCategory(c)}catch{}setReady(true)},[]);
- useEffect(()=>{if(!ready)return;localStorage.setItem("palma-ops-v1",JSON.stringify(rows));localStorage.setItem("palma-category-v1",category);setSaved(true);const t=setTimeout(()=>setSaved(false),1200);return()=>clearTimeout(t)},[rows,category,ready]);
- const group=(kind:string)=>rows.filter(r=>r.kind===kind);
- const observed=group("retailer").filter(r=>r.status==="Observed purchase").length,stated=group("retailer").filter(r=>r.status==="Stated interest only").length;
- const exportJson=()=>download("palma-fieldwork.json",JSON.stringify({category,rows},null,2),"application/json");
- const exportCsv=()=>{const data=group(tab==="retailers"?"retailer":tab==="suppliers"?"supplier":tab==="delivery"?"delivery":tab==="economics"?"sku":"decision");const keys=["date","zone","name","sku","status","qty","price","cost","notes"];const csv=[keys.join(","),...data.map(r=>keys.map(k=>'"'+String(r[k as keyof Row]??"").replaceAll('"','""')+'"').join(","))].join("\n");download("palma-"+tab+".csv",csv,"text/csv")};
- function download(name:string,body:string,type:string){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
- function save(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);const kind=tab==="retailers"?"retailer":tab==="suppliers"?"supplier":tab==="delivery"?"delivery":tab==="economics"?"sku":"decision";const parts=["supplier","freight","handling","tax","loss","payment","delivery"];const cost=tab==="economics"?parts.reduce((sum,k)=>sum+Number(f.get(k)||0),0):Number(f.get("cost")||0);const notes=tab==="economics"?[String(f.get("notes")||""),...parts.map(k=>k+"="+Number(f.get(k)||0))].filter(Boolean).join(" | "):String(f.get("notes")||"");setRows(r=>[{id:id(),kind,date:String(f.get("date")||""),zone:String(f.get("zone")||""),name:String(f.get("name")||""),sku:String(f.get("sku")||""),status:String(f.get("status")||""),qty:Number(f.get("qty")||0),price:Number(f.get("price")||0),cost,notes},...r]);e.currentTarget.reset()}
- const current=group(tab==="retailers"?"retailer":tab==="suppliers"?"supplier":tab==="delivery"?"delivery":tab==="economics"?"sku":"decision");
- const contribution=useMemo(()=>group("sku").map(r=>r.price-r.cost),[rows]);
- const avg=contribution.length?contribution.reduce((a,b)=>a+b,0)/contribution.length:0;
- return <main className="shell"><aside className="sidebar"><div className="brand"><b>P.</b><span>PALMA<br/><small>TRADE OPERATIONS</small></span></div><div className="side-label">WORKSPACE</div><div className="workspace">● Addis Ababa · Pilot</div><nav>{tabs.map((t,i)=><button key={t} onClick={()=>setTab(t)} className={tab===t?"active":""}><small>0{i+1}</small>{labels[t]}</button>)}</nav><div className="side-foot"><small>OPERATING STANDARD</small><b>Evidence first</b><p>Manual records · no simulated telemetry</p><small>CONTROL TOWER / 0.1</small></div></aside>
- <section className="main"><header><div>PALMA TRADE OS <i>/</i> {labels[tab]}</div><div className="actions"><small>{ready?(saved?"● Saved locally":"● Ready"):"Loading"}</small><button onClick={exportJson}>Export backup ↓</button><label className="upload">Import backup<input type="file" accept="application/json" onChange={e=>{const f=e.target.files?.[0];if(f){const rd=new FileReader();rd.onload=()=>{try{const v=JSON.parse(String(rd.result));setRows(v.rows||[]);setCategory(v.category||category)}catch{alert("Invalid backup")}};rd.readAsText(f)}}}/></label></div></header>
- <div className="content"><div className="hero"><div><small>COMMERCIAL CONTROL TOWER · ADDIS ABABA</small><h1>Move goods.<br/><em>Know the economics.</em></h1><p>Retailer demand → supplier verification → transport → landed cost → founder decision.</p></div><div className="orb"><b>P</b><small>TRADE</small></div></div>
- <div className="category"><div><small>FIRST-CATEGORY HYPOTHESIS · NOT PURCHASE APPROVAL</small><b>{category}</b></div><input aria-label="Edit first-category hypothesis" value={category} onChange={e=>setCategory(e.target.value)}/></div>
- {tab==="overview"?<><div className="section"><div><small>FIELDWORK STATUS</small><h2>Commercial evidence, not dashboard theatre.</h2></div><span className="pill">MANUAL EVIDENCE MODE</span></div><div className="metrics">{[["Retailer interviews",group("retailer").length],["Observed purchases",observed],["Stated interest",stated],["Supplier records",group("supplier").length],["Delivery quotes",group("delivery").length],["SKU models",group("sku").length]].map(x=><div className="metric" key={String(x[0])}><small>{x[0]}</small><b>{x[1]}</b><span>Recorded evidence</span></div>)}</div><div className="twocol"><section className="panel"><small>EVIDENCE PIPELINE</small><h3>From demand to decision</h3>{[["A","Retailer demand",group("retailer").length],["B","Supplier verification",group("supplier").length],["C","Transport quotations",group("delivery").length],["D","SKU contribution",group("sku").length],["E","Founder review",group("decision").length]].map(x=><div className="pipe" key={x[0]}><i>{x[0]}</i><span>{x[1]}</span><b>{x[2]}</b></div>)}</section><section className="panel"><small>COMMERCIAL GEOGRAPHY</small><h3>Addis observation zones</h3><div className="map"><span className="m1">Merkato</span><span className="m2">Shola / Megenagna</span><span className="m3">Lafto</span><span className="m4">Ehil Berenda</span><small>Discovery candidates · unverified locations</small></div><p>Zone names are fieldwork starting points, not verified suppliers, customers, routes or demand.</p></section></div><div className="twocol"><section className="panel"><small>DEMAND QUALITY</small><h3>Observed vs stated</h3><div className="split"><b>{observed}<small>Observed purchase</small></b><b>{stated}<small>Stated interest only</small></b></div><p>Do not combine stated interest with transaction evidence.</p></section><section className="panel"><small>ECONOMIC SIGNAL</small><h3>Average modeled contribution</h3><div className="big">{contribution.length?money(avg):"—"}</div><p>Supplier cost vs. expected selling price only; complete landed costs in the SKU register.</p></section></div></>:<><div className="page-title"><small>FIELDWORK / {tabs.indexOf(tab).toString().padStart(2,"0")}</small><h2>{labels[tab]}</h2><p>{({retailers:"Record observed purchases separately from stated interest.",suppliers:"Record physical verification and comparable written supplier quotations.",delivery:"Capture real origin-destination quotations for realistic loads.",economics:"Calculate landed cost and contribution per saleable unit in ETB.",zones:"Record comparable distribution-zone decisions and Founder A review."} as Record<string,string>)[tab]}</p></div><form className="form" onSubmit={save}><h3>{tab==="retailers"?"New retailer interview":tab==="suppliers"?"New supplier record":tab==="delivery"?"New delivery quotation":tab==="economics"?"New SKU cost model":"Founder A zone review"}</h3><div className="fields"><label>Date<input type="date" name="date" required/></label>{tab!=="economics"&&<label>{tab==="delivery"?"Destination":"Zone"}<select name="zone">{zones.map(z=><option key={z}>{z}</option>)}</select></label>}<label>{tab==="retailers"?"Anonymous shop code":tab==="suppliers"?"Supplier code":tab==="delivery"?"Origin":tab==="economics"?"Pack size":"Founder A reviewer"}<input name="name" placeholder="Enter verified detail"/></label>{tab==="delivery"&&<label>Destination<input name="zone" placeholder="Retailer / delivery zone"/></label>}<label>SKU / Product<select name="sku">{products.map(p=><option key={p}>{p}</option>)}</select></label>
- {tab==="retailers"&&<><label>Purchase evidence<select name="status"><option>Observed purchase</option><option>Stated interest only</option><option>No current demand</option></select></label><label>Observed quantity<input type="number" min="0" name="qty"/></label><label>Stated monthly quantity<input type="number" min="0" name="cost"/></label><label>Current purchase price (ETB)<input type="number" min="0" step=".01" name="price"/></label></>}
- {tab==="suppliers"&&<><label>Verification status<select name="status"><option>Not yet verified</option><option>Premises visited</option><option>Stock physically checked</option><option>Identity and licence checked</option></select></label><label>MOQ<input type="number" min="0" name="qty"/></label><label>Quoted unit price (ETB)<input type="number" min="0" step=".01" name="price"/></label><label>Lead time days<input type="number" min="0" name="cost"/></label></>}
- {tab==="delivery"&&<><label>Load weight kg<input type="number" min="0" name="qty"/></label><label>Vehicle / load type<input name="status" placeholder="Pickup / truck…"/></label><label>Transport quote ETB<input type="number" min="0" step=".01" name="price"/></label><label>Handling ETB<input type="number" min="0" step=".01" name="cost"/></label></>}
- {tab==="economics"&&<><label>Expected net selling price / unit<input type="number" min="0" step=".01" name="price"/></label><label>Supplier cost / unit<input type="number" min="0" step=".01" name="supplier"/></label><label>Freight / unit<input type="number" min="0" step=".01" name="freight"/></label><label>Handling / unit<input type="number" min="0" step=".01" name="handling"/></label><label>Non-recoverable tax & duties / unit<input type="number" min="0" step=".01" name="tax"/></label><label>Expected loss / shrink / unit<input type="number" min="0" step=".01" name="loss"/></label><label>Payment cost / unit<input type="number" min="0" step=".01" name="payment"/></label><label>Variable selling / delivery / unit<input type="number" min="0" step=".01" name="delivery"/></label><label>Pack / unit specification<input name="status" placeholder="1 kg / 750 ml…"/></label></>}
- {tab==="zones"&&<><label>Decision<select name="status"><option>INSUFFICIENT EVIDENCE</option><option>GO TO NEXT VALIDATION</option><option>REVISE</option><option>STOP</option></select></label><label>Founder A written review reference<input name="price" placeholder="Record reference"/></label></>}
- <label className="wide">Evidence reference / notes<textarea name="notes" rows={3} placeholder="Quote reference, receipt evidence, source, limitations, next verification…"/></label></div><button className="primary">Save record</button></form><section className="table-panel"><div className="table-head"><h3>Register <small>{current.length} records</small></h3><button onClick={exportCsv}>Export CSV ↓</button></div>{current.length?<div className="scroll"><table><thead><tr><th>Date</th><th>Zone / origin</th><th>Record</th><th>SKU</th><th>Status</th><th>Qty</th><th>Price</th><th>Cost</th><th>Evidence</th></tr></thead><tbody>{current.map(r=><tr key={r.id}><td>{r.date}</td><td>{r.zone}</td><td>{r.name}</td><td>{r.sku}</td><td>{r.status}</td><td>{r.qty||"—"}</td><td>{r.price?money(r.price):"—"}</td><td>{r.cost?money(r.cost):"—"}</td><td>{r.notes}</td></tr>)}</tbody></table></div>:<div className="empty">No records yet. Blank registers are intentional; no demand, supplier or route data has been fabricated.</div>}</section></>}
- <footer>PALMA TRADE OS · ADDIS ABABA PILOT <span>LOCAL DEVICE STORAGE · NO GPS / IOT / LIVE CARRIER DATA</span></footer></div></section></main>
+
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { createClient } from "../../lib/supabase/client";
+import { mapLegacyRow, validateLegacyPayload } from "../../lib/fieldwork/mapper.mjs";
+
+type FieldRow = { id:string; kind:string; date:string; zone:string; name:string; sku:string; status:string; qty:number; price:number; cost:number; notes:string };
+type Zone = { id:string; name:string; code:string };
+type Product = { id:string; name:string };
+type Membership = { company_id:string; role:string };
+type Assignment = Record<string, Record<string,string>>;
+const TABS = ["overview","retailers","suppliers","delivery","economics","zones"] as const;
+type Tab = typeof TABS[number];
+const LABELS: Record<Tab,string> = {overview:"Overview",retailers:"Retailer demand",suppliers:"Supplier verification",delivery:"Transport quotes",economics:"SKU economics",zones:"Zone decisions"};
+const KINDS: Record<Exclude<Tab,"overview">,string> = {retailers:"retailer",suppliers:"supplier",delivery:"delivery",economics:"sku",zones:"decision"};
+const money = (n:number) => new Intl.NumberFormat("en-ET",{style:"currency",currency:"ETB",maximumFractionDigits:2}).format(n || 0);
+const localRows = () => {
+  try {
+    const raw = localStorage.getItem("palma-ops-v1");
+    if (!raw) return { rows:[] as FieldRow[], error:"" };
+    const parsed = validateLegacyPayload(JSON.parse(raw));
+    return { rows:parsed.rows as FieldRow[], error:parsed.errors.join(" ") };
+  } catch { return { rows:[] as FieldRow[], error:"The saved browser backup is not valid JSON. It has been left untouched." }; }
+};
+const fromDatabase = (records:any[], zones:Zone[]):FieldRow[] => records.map(record => {
+  const saved = record.metadata?.fieldwork_row;
+  if (saved) return {...saved, id:record.fieldwork_row_id || saved.id};
+  const zone = zones.find(z => z.id === record.zone_id || z.id === record.destination_zone_id)?.name || "";
+  const kind = ({retailer_demand:"retailer",supplier_verification:"supplier",delivery_quote:"delivery",sku_cost_model:"sku",geospatial_observation:"decision"} as Record<string,string>)[record.record_type] || "decision";
+  return {id:record.id,kind,date:record.occurred_on,zone,name:record.subject_code || "",sku:"",status:record.status || "",qty:Number(record.quantity || 0),price:Number(record.unit_price_etb || record.supplier_cost_etb || 0),cost:Number(record.handling_etb || 0),notes:record.notes || ""};
+});
+
+export default function CommercialFieldworkPage() {
+  const [tab,setTab] = useState<Tab>("overview");
+  const [userId,setUserId] = useState("");
+  const [memberships,setMemberships] = useState<Membership[]>([]);
+  const [companyId,setCompanyId] = useState("");
+  const [zones,setZones] = useState<Zone[]>([]);
+  const [products,setProducts] = useState<Product[]>([]);
+  const [databaseRows,setDatabaseRows] = useState<FieldRow[]>([]);
+  const [pendingRows,setPendingRows] = useState<FieldRow[]>([]);
+  const [category,setCategory] = useState("Laundry detergent powder + dishwashing liquid");
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState("");
+  const [notice,setNotice] = useState("");
+  const [backupError,setBackupError] = useState("");
+  const [zoneAssignments,setZoneAssignments] = useState<Assignment>({});
+  const [importBusy,setImportBusy] = useState(false);
+  const [formBusy,setFormBusy] = useState(false);
+
+  const loadWorkspace = useCallback(async (selectedCompany?:string) => {
+    setLoading(true); setError("");
+    try {
+      const supabase = createClient();
+      const {data:{user},error:userError} = await supabase.auth.getUser();
+      if (userError || !user) throw new Error("Your session could not be verified. Sign in again.");
+      setUserId(user.id);
+      const {data:memberRows,error:memberError} = await supabase.from("company_memberships").select("company_id,role").eq("user_id",user.id).eq("active",true);
+      if (memberError) throw memberError;
+      if (!memberRows?.length) throw new Error("No active company membership is assigned to this account.");
+      setMemberships(memberRows);
+      const activeCompany = selectedCompany && memberRows.some(m=>m.company_id===selectedCompany) ? selectedCompany : memberRows[0].company_id;
+      setCompanyId(activeCompany);
+      const [zoneResult,productResult,recordResult] = await Promise.all([
+        supabase.from("commercial_zones").select("id,name,code").eq("company_id",activeCompany).order("name"),
+        supabase.from("products").select("id,name").eq("company_id",activeCompany).order("name"),
+        supabase.from("commercial_evidence_records").select("id,company_id,record_type,zone_id,origin_zone_id,destination_zone_id,subject_code,status,occurred_on,evidence_grade,evidence_reference,quantity,unit_price_etb,supplier_cost_etb,freight_etb,handling_etb,tax_duty_etb,expected_loss_etb,payment_cost_etb,variable_delivery_etb,load_weight_kg,notes,metadata,fieldwork_row_id").eq("company_id",activeCompany).order("created_at",{ascending:false}).limit(5000),
+      ]);
+      if (zoneResult.error) throw zoneResult.error;
+      if (productResult.error) throw productResult.error;
+      if (recordResult.error) throw new Error(recordResult.error.message.includes("fieldwork_row_id") ? "The fieldwork import migration is not yet installed. Database viewing is available after the migration is approved and applied." : recordResult.error.message);
+      setZones(zoneResult.data || []); setProducts(productResult.data || []);
+      const db = fromDatabase(recordResult.data || [],zoneResult.data || []);
+      setDatabaseRows(db);
+      const local = localRows(); setBackupError(local.error);
+      const imported = new Set((recordResult.data || []).map(r=>r.fieldwork_row_id).filter(Boolean));
+      setPendingRows(local.rows.filter(r=>!imported.has(r.id)));
+      try { const savedCategory=localStorage.getItem("palma-category-v1"); if(savedCategory) setCategory(savedCategory); } catch {}
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load the company workspace."); }
+    finally { setLoading(false); }
+  },[]);
+
+  useEffect(()=>{void loadWorkspace();},[loadWorkspace]);
+
+  useEffect(()=>{
+    if (!loading) {
+      try { localStorage.setItem("palma-ops-v1",JSON.stringify({rows:[...pendingRows,...databaseRows]})); localStorage.setItem("palma-category-v1",category); } catch {}
+    }
+  },[pendingRows,databaseRows,category,loading]);
+
+  const allRows = useMemo(()=>[...databaseRows,...pendingRows], [databaseRows,pendingRows]);
+  const group = (kind:string)=>allRows.filter(r=>r.kind===kind);
+  const current = group(tab==="retailers"?"retailer":tab==="suppliers"?"supplier":tab==="delivery"?"delivery":tab==="economics"?"sku":"decision");
+  const observed = group("retailer").filter(r=>r.status==="Observed purchase").length;
+  const stated = group("retailer").filter(r=>r.status==="Stated interest only").length;
+  const contribution = group("sku").map(r=>r.price-r.cost);
+  const avg = contribution.length ? contribution.reduce((a,b)=>a+b,0)/contribution.length : 0;
+  const zoneName = (id:string) => zones.find(z=>z.id===id)?.name || "";
+
+  const autoZone = (label:string) => zones.find(z=>z.name.trim().toLowerCase()===label.trim().toLowerCase())?.id || "";
+  const assign = (rowId:string,key:string,value:string) => setZoneAssignments(prev=>({...prev,[rowId]:{...(prev[rowId]||{}),[key]:value}}));
+
+  const backup = () => {
+    const blob = new Blob([JSON.stringify({category,rows:[...pendingRows,...databaseRows]},null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="palma-fieldwork-backup.json"; a.click(); URL.revokeObjectURL(url);
+  };
+
+  async function importLegacy() {
+    if (!pendingRows.length || importBusy) return;
+    const batchId = crypto.randomUUID();
+    const mapped = pendingRows.map(row=>({row,...mapLegacyRow(row,{companyId,userId,zones,products,zoneAssignments,batchId})}));
+    const invalid = mapped.filter(x=>!x.record);
+    if (invalid.length) { setError(`${invalid.length} record(s) still need a valid zone mapping. No records were imported.`); return; }
+    setImportBusy(true); setError(""); setNotice("");
+    try {
+      const supabase=createClient();
+      const payload=mapped.map(x=>x.record);
+      for(let i=0;i<payload.length;i+=50) {
+        const {error:insertError}=await supabase.from("commercial_evidence_records").upsert(payload.slice(i,i+50),{onConflict:"company_id,fieldwork_row_id",ignoreDuplicates:true});
+        if(insertError) throw insertError;
+      }
+      setNotice(`Import submitted for ${payload.length} legacy records. Existing source IDs were safely skipped. Your browser backup remains intact.`);
+      await loadWorkspace(companyId);
+    } catch(e) { setError(e instanceof Error ? e.message : "Import failed. The original browser records were preserved."); }
+    finally { setImportBusy(false); }
+  }
+
+  async function saveRecord(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if(formBusy) return;
+    const form=new FormData(event.currentTarget);
+    const kind=KINDS[tab as Exclude<Tab,"overview">];
+    const row:FieldRow={id:crypto.randomUUID(),kind,date:String(form.get("date")||""),zone:String(form.get("zone")||""),name:String(form.get(kind==="delivery"?"origin":"name")||""),sku:String(form.get("sku")||""),status:String(form.get("status")||""),qty:Number(form.get("qty")||0),price:Number(form.get("price")||0),cost:Number(form.get("cost")||0),notes:String(form.get("notes")||"")};
+    const batchId=crypto.randomUUID();
+    const mapped=mapLegacyRow(row,{companyId,userId,zones,products,zoneAssignments:{[row.id]:{zone:String(form.get("zone")||""),origin:String(form.get("origin")||""),destination:String(form.get("zone")||"")}},batchId});
+    if(!mapped.record) { setError(mapped.error || "Record could not be mapped to a company zone."); return; }
+    setFormBusy(true);setError("");setNotice("");
+    try {
+      const supabase=createClient();
+      const {error:insertError}=await supabase.from("commercial_evidence_records").insert(mapped.record);
+      if(insertError) throw insertError;
+      setDatabaseRows(prev=>[row,...prev]); setNotice("Record saved to the company database.");
+      event.currentTarget.reset();
+    } catch(e) { setError(e instanceof Error ? e.message : "Record was not saved. No local-only success was reported."); }
+    finally { setFormBusy(false); }
+  }
+
+  const exportCsv=()=>{
+    const keys=["date","zone","name","sku","status","qty","price","cost","notes"];
+    const csv=[keys.join(","),...current.map(row=>keys.map(key=>'"'+String(row[key as keyof FieldRow]??"").replaceAll('"','""')+'"').join(","))].join("\n");
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="palma-"+tab+".csv";a.click();URL.revokeObjectURL(url);
+  };
+
+  if(loading) return <main className="workspace-shell"><section className="workspace-card"><p className="eyebrow">PALMA / COMMERCIAL CONTROL</p><h1>Loading verified company records…</h1></section></main>;
+  if(error && !companyId) return <main className="workspace-shell"><section className="workspace-card"><h1>Commercial workspace unavailable</h1><p>{error}</p><a href="/login">Return to sign in</a></section></main>;
+
+  return <main className="fieldwork-shell">
+    <aside className="fieldwork-sidebar"><div className="brand-lockup"><span>P.</span><div><b>PALMA</b><small>TRADE OPERATIONS</small></div></div><p className="eyebrow">WORKSPACE</p>{memberships.length>1?<select aria-label="Company workspace" value={companyId} onChange={e=>void loadWorkspace(e.target.value)}>{memberships.map(m=><option key={m.company_id} value={m.company_id}>{m.company_id.slice(0,8)} · {m.role}</option>)}</select>:<div className="fieldwork-workspace">● Company workspace</div>}<nav>{TABS.map((t,i)=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}><small>0{i+1}</small>{LABELS[t]}</button>)}</nav><div className="fieldwork-sidefoot"><small>OPERATING STANDARD</small><b>Evidence first</b><p>Database records · source traceability · no simulated telemetry</p></div></aside>
+    <section className="fieldwork-main"><header className="fieldwork-header"><div>PALMA TRADE OS <i>/</i> {LABELS[tab]}</div><div className="fieldwork-actions"><span className="sync-indicator">● Connected to company database</span><button onClick={backup}>Export backup ↓</button><button onClick={()=>void loadWorkspace(companyId)}>Refresh ↻</button></div></header>
+    <div className="fieldwork-content">
+      <div className="fieldwork-hero"><div><small>COMMERCIAL CONTROL TOWER · ADDIS ABABA</small><h1>Move goods.<br/><em>Know the economics.</em></h1><p>Retailer demand → supplier verification → transport → landed cost → founder decision.</p></div><div className="fieldwork-orb"><b>P</b><small>TRADE</small></div></div>
+      <div className="fieldwork-category"><div><small>FIRST-CATEGORY HYPOTHESIS · NOT PURCHASE APPROVAL</small><b>{category}</b></div><input aria-label="Edit category hypothesis" value={category} onChange={e=>setCategory(e.target.value)}/></div>
+      {error&&<div className="fieldwork-alert" role="alert">{error}</div>}{notice&&<div className="fieldwork-notice" role="status">{notice}</div>}{backupError&&<div className="fieldwork-alert" role="status">{backupError} The database remains unaffected.</div>}
+      <section className="fieldwork-import"><div><small>LEGACY DATA MIGRATION</small><h2>{pendingRows.length} browser record(s) awaiting import</h2><p>Records are validated and mapped to existing company zones before import. The local backup is retained even after successful import.</p></div><button disabled={!pendingRows.length||importBusy||!zones.length} onClick={()=>void importLegacy()}>{importBusy?"Importing…":"Import validated records →"}</button></section>
+      {pendingRows.length>0&&<section className="fieldwork-mapping"><div className="fieldwork-sectionhead"><div><small>IMPORT PREVIEW / ZONE MAPPING</small><h2>Resolve source locations</h2></div><span>{pendingRows.length} pending</span></div>{pendingRows.map(row=>{
+        const delivery=row.kind==="delivery";
+        const primaryKey=delivery?"destination":"zone";
+        const primaryValue=zoneAssignments[row.id]?.[primaryKey]||autoZone(row.zone);
+        const originValue=zoneAssignments[row.id]?.origin||autoZone(row.name);
+        return <div className="mapping-row" key={row.id}><div><b>{row.kind.toUpperCase()} · {row.name||row.sku||row.id}</b><small>{row.date} · Original zone: {row.zone||"not specified"}</small></div><label>{delivery?"Destination zone":"Assign zone"}<select value={primaryValue} onChange={e=>assign(row.id,primaryKey,e.target.value)}><option value="">Choose verified zone…</option>{zones.map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select></label>{delivery&&<label>Origin zone<select value={originValue} onChange={e=>assign(row.id,"origin",e.target.value)}><option value="">Choose verified origin…</option>{zones.map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select></label>}</div>;
+      })}</section>}
+      {tab==="overview"?<><div className="fieldwork-sectionhead"><div><small>FIELDWORK STATUS</small><h2>Commercial evidence, not dashboard theatre.</h2></div><span className="fieldwork-pill">DATABASE MODE</span></div><div className="fieldwork-metrics">{[["Retailer interviews",group("retailer").length],["Observed purchases",observed],["Stated interest",stated],["Supplier records",group("supplier").length],["Delivery quotes",group("delivery").length],["SKU models",group("sku").length]].map(([label,value])=><div className="fieldwork-metric" key={String(label)}><small>{label}</small><b>{value}</b><span>Company records</span></div>)}</div><div className="fieldwork-panels"><section><small>EVIDENCE PIPELINE</small><h3>From demand to decision</h3>{[["A","Retailer demand","retailer"],["B","Supplier verification","supplier"],["C","Transport quotations","delivery"],["D","SKU contribution","sku"],["E","Founder review","decision"]].map(x=><div className="fieldwork-pipe" key={x[0]}><i>{x[0]}</i><span>{x[1]}</span><b>{group(x[2]).length}</b></div>)}</section><section><small>COMMERCIAL GEOGRAPHY</small><h3>Addis observation zones</h3><div className="fieldwork-zone-list">{zones.map(z=><span key={z.id}>{z.name}<small>Discovery / fieldwork zone</small></span>)}</div><p>Zone names are discovery candidates, not verified customers, suppliers or routes.</p></section></div><div className="fieldwork-panels"><section><small>DEMAND QUALITY</small><h3>Observed vs stated</h3><div className="fieldwork-split"><b>{observed}<small>Observed purchase</small></b><b>{stated}<small>Stated interest only</small></b></div></section><section><small>ECONOMIC SIGNAL</small><h3>Average modeled contribution</h3><div className="fieldwork-big">{contribution.length?money(avg):"—"}</div><p>Indicative model from entered records, not a verified financial result.</p></section></div></>:<><div className="fieldwork-page-title"><small>FIELDWORK / {TABS.indexOf(tab).toString().padStart(2,"0")}</small><h2>{LABELS[tab]}</h2><p>{({retailers:"Record observed purchases separately from stated interest.",suppliers:"Record physical verification and comparable supplier quotations.",delivery:"Capture real origin-destination quotations for realistic loads.",economics:"Calculate landed cost and contribution per saleable unit in ETB.",zones:"Record Founder A zone decisions; a decision log is not purchase approval."} as Record<string,string>)[tab]}</p></div>
+      <form className="fieldwork-form" onSubmit={saveRecord}><h3>{tab==="retailers"?"New retailer interview":tab==="suppliers"?"New supplier record":tab==="delivery"?"New delivery quotation":tab==="economics"?"New SKU cost model":"Founder A zone decision log"}</h3><div className="fieldwork-fields"><label>Date<input type="date" name="date" required defaultValue={new Date().toISOString().slice(0,10)}/></label>{tab!=="delivery"&&<label>Zone<select name="zone" required><option value="">Choose zone…</option>{zones.map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select></label>}{tab==="delivery"&&<><label>Origin zone<select name="origin" required><option value="">Choose origin…</option>{zones.map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select></label><label>Destination zone<select name="zone" required><option value="">Choose destination…</option>{zones.map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select></label></>}<label>{tab==="retailers"?"Anonymous shop code":tab==="suppliers"?"Supplier code":tab==="delivery"?"Carrier / quote reference":tab==="economics"?"Pack size":"Decision rationale title"}<input name="name" placeholder="Enter verified detail"/></label><label>SKU / Product<select name="sku"><option value="">Unassigned / not applicable</option>{products.map(p=><option key={p.id} value={p.name}>{p.name}</option>)}</select></label>
+      {tab==="retailers"&&<><label>Purchase evidence<select name="status"><option>Observed purchase</option><option>Stated interest only</option><option>No current demand</option></select></label><label>Observed quantity<input type="number" min="0" step="0.001" name="qty"/></label><label>Current unit purchase price (ETB)<input type="number" min="0" step=".01" name="price"/></label><label>Stated monthly quantity (preserved in notes)<input type="number" min="0" step=".001" name="cost"/></label></>}
+      {tab==="suppliers"&&<><label>Verification status<select name="status"><option>Not yet verified</option><option>Premises visited</option><option>Stock physically checked</option><option>Identity and licence checked</option></select></label><label>Minimum order quantity<input type="number" min="0" step=".001" name="qty"/></label><label>Quoted unit price (ETB)<input type="number" min="0" step=".01" name="price"/></label><label>Lead time days<input type="number" min="0" step="1" name="cost"/></label></>}
+      {tab==="delivery"&&<><label>Load weight kg<input type="number" min="0" step=".01" name="qty"/></label><label>Transport quote ETB<input type="number" min="0" step=".01" name="price"/></label><label>Handling ETB<input type="number" min="0" step=".01" name="cost"/></label></>}
+      {tab==="economics"&&<><label>Expected net selling price / unit<input type="number" min="0" step=".01" name="price"/></label><label>Supplier cost / unit<input type="number" min="0" step=".01" name="supplier"/></label><label>Freight / unit<input type="number" min="0" step=".01" name="freight"/></label><label>Handling / unit<input type="number" min="0" step=".01" name="handling"/></label><label>Non-recoverable tax & duties / unit<input type="number" min="0" step=".01" name="tax"/></label><label>Expected loss / shrink / unit<input type="number" min="0" step=".01" name="loss"/></label><label>Payment cost / unit<input type="number" min="0" step=".01" name="payment"/></label><label>Variable delivery / unit<input type="number" min="0" step=".01" name="delivery"/></label></>}
+      {tab==="zones"&&<label>Decision<select name="status"><option>INSUFFICIENT EVIDENCE</option><option>GO TO NEXT VALIDATION</option><option>REVISE</option><option>STOP</option></select></label>}
+      <label className="fieldwork-wide">Evidence reference / notes<textarea name="notes" rows={3} placeholder="Quote reference, receipt evidence, source, limitations, next verification…"/></label></div><button className="fieldwork-primary" disabled={formBusy}>{formBusy?"Saving…":"Save to company database"}</button></form>
+      <section className="fieldwork-table"><div className="fieldwork-tablehead"><h3>Register <small>{current.length} records</small></h3><button onClick={exportCsv}>Export CSV ↓</button></div>{current.length?<div className="fieldwork-scroll"><table><thead><tr><th>Date</th><th>Zone / route</th><th>Record</th><th>SKU</th><th>Status</th><th>Qty</th><th>Price</th><th>Cost</th><th>Evidence</th></tr></thead><tbody>{current.map(r=><tr key={r.id}><td>{r.date}</td><td>{r.kind==="delivery"?r.name+" → "+r.zone:r.zone}</td><td>{r.name}</td><td>{r.sku}</td><td>{r.status}</td><td>{r.qty||"—"}</td><td>{r.price?money(r.price):"—"}</td><td>{r.cost?money(r.cost):"—"}</td><td>{r.notes}</td></tr>)}</tbody></table></div>:<div className="fieldwork-empty">No records yet. Blank registers are intentional; no demand, supplier or route data has been fabricated.</div>}</section></>}
+      <footer className="fieldwork-footer">PALMA TRADE OS · COMPANY-SCOPED DATABASE <span>LOCAL STORAGE RETAINED AS RECOVERY BACKUP</span></footer>
+    </div></section>
+  </main>;
 }
