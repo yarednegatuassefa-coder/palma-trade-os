@@ -34,7 +34,7 @@ jobs:
         run: node scripts/legal-document-pipeline.mjs
       - name: Persist source health and discovery inbox
         run: |
-          if git diff --quiet -- data/regulatory; then
+if [ -z "$(git status --porcelain -- data/regulatory)" ]; then
             echo "No source-state changes."
             exit 0
           fi
