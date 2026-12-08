@@ -23,3 +23,28 @@ Laundry detergent powder and dishwashing liquid. This is a validation hypothesis
 ## Run
 npm install
 npm run dev
+
+
+## Authenticated workspace foundation
+
+The application now has a Supabase SSR authentication boundary:
+- Email magic-link sign-in and PKCE callback exchange.
+- Server-side session refresh through Next.js middleware.
+- Protected application routes; unauthenticated requests are redirected to `/login`.
+- Company membership is checked on the server before company data is displayed.
+- Company and commercial-evidence reads use the user's Supabase session and existing PostgreSQL RLS policies. No service-role key is used in the browser or application routes.
+- Accounts without an active company membership are denied company workspace access.
+
+### Required deployment configuration
+
+Set these Vercel environment variables for the deployment environments:
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or the project's publishable key)
+
+In Supabase Auth, add the production application URL and the `/auth/callback` URL to the allowed redirect URLs. Configure the email provider and templates before inviting users.
+
+### Current boundary
+
+The authenticated homepage is database-connected. The legacy fieldwork pilot is available at `/pilot` but still stores its working records in that browser's local storage. It is deliberately not represented as database-backed. Migration of that pilot into `commercial_evidence_records` is a separate increment requiring tested mappings, duplicate handling and preservation of existing user-entered data. No local data is silently uploaded or deleted by this release.
+
+Do not provision additional founder or staff memberships until the intended account identities and roles have been confirmed by the company.
