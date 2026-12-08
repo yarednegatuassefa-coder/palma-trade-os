@@ -2,12 +2,13 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
-const ROOT = process.cwd();
 const SOURCE_FILE = "data/regulatory/sources.json";
 const STATE_FILE = "data/regulatory/monitor-state.json";
 const INBOX_FILE = "data/regulatory/discoveries.json";
 const KEYWORDS = /proclamation|regulation|directive|law|gazette|tax|customs|trade|labor|labour|investment|pension|vat|income|licen|agribusiness|ደንብ|አዋጅ|መመሪያ/i;
 const MAX_LINKS_PER_SOURCE = 250;
+const MAX_DOCUMENT_CHECKS_PER_RUN = 30;
+const MAX_DOCUMENT_BYTES = 12 * 1024 * 1024;
 const MAX_INBOX_ITEMS = 300;
 const USER_AGENT = "Palma-RegulatoryMonitor/1.0 (+https://github.com/yarednegatuassefa-coder/palma-trade-os)";
 
@@ -75,15 +76,45 @@ async function fetchSource(source, prior = {}) {
   }
 }
 
+async function fetchPublication(item, source, previous) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  const headers = { "user-agent": USER_AGENT, accept: "application/pdf,text/html,application/octet-stream,*/*;q=0.5" };
+  if (previous?.documentEtag) headers["if-none-match"] = previous.documentEtag;
+  if (previous?.documentLastModified) headers["if-modified-since"] = previous.documentLastModified;
+  try {
+    const response = await fetch(item.url, { headers, signal: controller.signal, redirect: "follow" });
+    const checkedAt = new Date().toISOString();
+    if (response.status === 304) return { checkedAt, unchanged: true };
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const finalUrl = new URL(response.url || item.url);
+    if (!source.allowedHosts.includes(finalUrl.hostname)) throw new Error("Redirected outside the source's allowed official hosts");
+    const declaredSize = Number(response.headers.get("content-length") || 0);
+    if (declaredSize > MAX_DOCUMENT_BYTES) throw new Error("Document exceeds 12 MB monitor limit");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > MAX_DOCUMENT_BYTES) throw new Error("Document exceeds 12 MB monitor limit");
+    return {
+      checkedAt, unchanged: false, contentHash: sha256(bytes),
+      contentType: response.headers.get("content-type") ?? "unknown",
+      documentEtag: response.headers.get("etag"),
+      documentLastModified: response.headers.get("last-modified"),
+      documentBytes: bytes.byteLength,
+      finalUrl: finalUrl.toString(),
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function main() {
   const sources = await readJson(SOURCE_FILE, []);
-  const priorState = await readJson(STATE_FILE, { sources: {}, seenUrls: {}, lastRunAt: null });
+  const priorState = await readJson(STATE_FILE, { sources: {}, seenUrls: {}, lastRunAt: null, documentPollCursor: 0 });
   const previousInbox = await readJson(INBOX_FILE, { generatedAt: null, items: [], sourceHealth: [] });
   const firstRun = !priorState.lastRunAt;
   const nextState = { ...priorState, sources: { ...priorState.sources }, seenUrls: { ...priorState.seenUrls } };
+  const sourceById = new Map(sources.map(source => [source.id, source]));
   const health = [];
   const discoveries = [];
-  const newlySeen = [];
   const now = new Date().toISOString();
 
   for (const source of sources.filter(item => item.enabled !== false)) {
@@ -103,9 +134,11 @@ async function main() {
         for (const link of result.links) {
           const existing = nextState.seenUrls[link.url];
           if (!existing) {
-            const candidate = { ...link, firstSeenAt: now, lastSeenAt: now, status: "discovered_unreviewed" };
-            nextState.seenUrls[link.url] = candidate;
-            newlySeen.push(candidate);
+            nextState.seenUrls[link.url] = {
+              ...link, firstSeenAt: now, lastSeenAt: now,
+              status: "discovered_unreviewed", documentCheckedAt: null,
+              documentContentHash: null,
+            };
           } else {
             nextState.seenUrls[link.url] = { ...existing, lastSeenAt: now };
           }
@@ -125,17 +158,69 @@ async function main() {
       nextState.sources[source.id] = entry;
       health.push(entry);
     }
-    await new Promise(resolve => setTimeout(resolve, 900));
+    await new Promise(resolve => setTimeout(resolve, 700));
   }
 
-  const ordered = newlySeen.sort((a, b) => a.url.localeCompare(b.url));
-  const eventItems = firstRun ? [] : ordered;
-  const items = [...eventItems, ...(previousInbox.items ?? [])].slice(0, MAX_INBOX_ITEMS);
+  const allItems = Object.values(nextState.seenUrls);
+  const cursor = allItems.length ? (priorState.documentPollCursor ?? 0) % allItems.length : 0;
+  const batch = [...allItems.slice(cursor), ...allItems.slice(0, cursor)].slice(0, MAX_DOCUMENT_CHECKS_PER_RUN);
+  const firstRunEvents = [];
+  for (const item of batch) {
+    const source = sourceById.get(item.sourceId);
+    if (!source) continue;
+    const prior = priorState.seenUrls[item.url] ?? item;
+    try {
+      const result = await fetchPublication(item, source, prior);
+      if (!result.unchanged) {
+        const changed = Boolean(prior.documentContentHash && prior.documentContentHash !== result.contentHash);
+        const updated = {
+          ...item,
+          documentCheckedAt: result.checkedAt,
+          documentContentHash: result.contentHash,
+          documentContentType: result.contentType,
+          documentBytes: result.documentBytes,
+          documentEtag: result.documentEtag,
+          documentLastModified: result.documentLastModified,
+          finalUrl: result.finalUrl,
+          status: changed ? "document_changed_unreviewed" : item.status,
+        };
+        nextState.seenUrls[item.url] = updated;
+        if (changed) firstRunEvents.push({
+          ...updated, changeType: "official_document_content_changed",
+          previousContentHash: prior.documentContentHash,
+        });
+        else if (!prior.documentCheckedAt && !firstRun && item.firstSeenAt) firstRunEvents.push({
+          ...updated, changeType: "new_official_publication_candidate",
+        });
+      } else {
+        nextState.seenUrls[item.url] = { ...item, documentCheckedAt: result.checkedAt };
+      }
+    } catch (error) {
+      nextState.seenUrls[item.url] = {
+        ...item, documentCheckedAt: new Date().toISOString(),
+        documentCheckError: String(error?.message ?? error).slice(0, 200),
+      };
+    }
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
+  nextState.documentPollCursor = allItems.length ? (cursor + batch.length) % allItems.length : 0;
+
+  const newLinkEvents = [];
+  if (!firstRun) {
+    for (const item of allItems) {
+      const old = priorState.seenUrls[item.url];
+      if (!old) newLinkEvents.push({ ...item, changeType: "new_official_publication_candidate" });
+    }
+  }
+  const newEvents = [...newLinkEvents, ...firstRunEvents];
+  const existingUrls = new Set((previousInbox.items ?? []).map(item => item.url + "|" + (item.changeType ?? "")));
+  const distinctEvents = newEvents.filter(item => !existingUrls.has(item.url + "|" + item.changeType));
+  const items = [...distinctEvents, ...(previousInbox.items ?? [])].slice(0, MAX_INBOX_ITEMS);
   const inbox = {
     generatedAt: now,
     monitorMode: firstRun ? "baseline" : "scheduled_discovery",
     note: "Discovery candidates only. Publication, enactment, commencement, applicability and legal effect require source and clause review.",
-    newCandidatesThisRun: eventItems.length,
+    newCandidatesThisRun: firstRun ? 0 : distinctEvents.length,
     sourceHealth: health,
     items,
   };
@@ -152,16 +237,15 @@ async function main() {
 
   const summary = [
     `Regulatory source monitor: ${health.filter(item => item.status === "healthy").length}/${health.length} sources healthy`,
-    `New publication candidates: ${eventItems.length}`,
+    `New publication/change candidates: ${inbox.newCandidatesThisRun}`,
+    `Documents checked this run: ${batch.length}`,
     ...health.filter(item => item.status !== "healthy").map(item => `SOURCE ERROR: ${item.name}: ${item.lastError}`),
-    ...eventItems.slice(0, 20).map(item => `NEW: ${item.title} — ${item.url}`),
+    ...distinctEvents.slice(0, 25).map(item => `NEW: ${item.title} — ${item.url}`),
   ].join("\n");
   console.log(summary);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    await writeFile(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
-  }
+  if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
 }
 
-if (import.meta.url === new URL(process.argv[1], "file:").href) {
+if (process.argv[1] && import.meta.url === new URL(process.argv[1], "file:").href) {
   main().catch(error => { console.error(error); process.exitCode = 1; });
 }
