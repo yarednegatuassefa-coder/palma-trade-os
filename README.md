@@ -49,3 +49,27 @@ In Supabase Auth, add the production application URL and the `/auth/callback` UR
 The authenticated homepage is database-connected. The legacy fieldwork pilot is available at `/pilot` but still stores its working records in that browser's local storage. It is deliberately not represented as database-backed. Migration of that pilot into `commercial_evidence_records` is a separate increment requiring tested mappings, duplicate handling and preservation of existing user-entered data. No local data is silently uploaded or deleted by this release.
 
 Do not provision additional founder or staff memberships until the intended account identities and roles have been confirmed by the company.
+
+
+## Database-backed commercial fieldwork
+
+The commercial pilot at `/pilot` now uses the signed-in Supabase session for company-scoped reads and writes. PostgreSQL RLS remains the enforcement boundary; the browser never receives a service-role key.
+
+### Legacy browser-data migration
+
+- Supports the original `palma-ops-v1` localStorage array and exported `{ category, rows }` JSON backups.
+- Validates IDs, duplicate IDs, record kinds, ISO dates, text fields and non-negative numeric values before import.
+- Requires explicit zone mapping when a source label cannot be matched to a company zone. Transport quotes require both origin and destination mapping.
+- Maps retailer demand, supplier verification, transport quotations and SKU cost models into the existing `commercial_evidence_records` record types.
+- Retains founder zone decisions as `geospatial_observation` evidence with `record_purpose=founder_zone_decision_log`; this is a historical evidence log, not an activated operational approval.
+- Preserves the full source row in JSONB metadata, including source ID and import batch ID. SKU cost components are also normalized into their matching ETB columns.
+- Uses a generated `fieldwork_row_id` and company-scoped unique index for repeatable imports. Re-imports skip rows already stored.
+- Does not delete or overwrite the browser backup. A validated JSON restore adds records to a preview instead of replacing current records.
+
+### Migration gate
+
+The migration `20261208170000_palma_fieldwork_import_idempotency_v1.sql` adds the generated source-row identity and unique index. It is included for review only and has not been applied to the production database. The new database-backed page reports the missing migration instead of pretending writes succeeded.
+
+### Known boundary
+
+The import only reads the current browser's localStorage when an authorised user opens the pilot in that browser. It cannot retrieve localStorage from another device, browser profile or computer. Export the original backup there and restore it in the authenticated Palma workspace. Invalid records remain in the original backup and are not silently discarded.
