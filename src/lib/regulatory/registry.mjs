@@ -8,7 +8,7 @@
  */
 
 const STATUSES = new Set(["unverified", "pending_validation", "verified", "superseded", "repealed"]);
-const ISO_DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
 function validDate(value, label) {
   if (typeof value !== "string" || !ISO_DATE.test(value) ||
