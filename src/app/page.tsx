@@ -1,5 +1,5 @@
-import Link from "next/link";
 "use client";
+import Link from "next/link";
 import {FormEvent,useEffect,useMemo,useState} from "react";
 type Row={id:string;date:string;zone:string;kind:string;name:string;sku:string;status:string;qty:number;price:number;cost:number;notes:string};
 type Tab="overview"|"retailers"|"suppliers"|"delivery"|"economics"|"zones";
