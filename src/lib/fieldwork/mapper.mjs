@@ -3,7 +3,7 @@ export const FIELDWORK_KINDS = ["retailer", "supplier", "delivery", "sku", "deci
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const finiteNonNegative = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
-const validDate = value => { if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false; const parsed = new Date(value + "T00:00:00Z"); return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0,10) === value; };
+const validDate = value => { if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const parsed = new Date(value + "T00:00:00Z"); return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0,10) === value; };
 const cleanText = (value, max = 2000) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
 export function validateLegacyPayload(payload) {
