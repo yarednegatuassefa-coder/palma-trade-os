@@ -49,4 +49,4 @@ The chart is configurable by Founder A / Finance. Account codes are unique per c
 - Lock the accounting period after review and retain a signed close pack.
 
 ## Important exclusions
-This first migration does not yet implement invoice-line automation, payment allocation, inventory costing automation, tax returns, bank-feed integration, payroll, statutory financial statements or purchase-order amount enforcement. These are separate implementation gates.
+This first finance module does not yet implement invoice-line automation, payment allocation, inventory costing automation, tax returns, bank-feed integration, payroll, statutory financial statements or purchase-order line items and goods-receipt automation. Purchase-order authority limits are implemented in a separate database migration. These are separate implementation gates.
