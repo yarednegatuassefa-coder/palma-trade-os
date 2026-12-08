@@ -42,3 +42,10 @@ No inventory purchase until retailer evidence, comparable supplier quotations, f
 - `templates/retailer-evidence-register.csv`
 - `templates/supplier-quote-comparison.csv`
 - `templates/fieldwork-daily-log.csv`
+
+
+## ERP foundation
+- Finance control model: `docs/finance-control-model.md`
+- ERP readiness audit: `docs/erp-readiness-audit-2026-12-08.md`
+- Implementation roadmap: `docs/implementation-roadmap.md`
+- Applied database migration scripts: `database/migrations/`
