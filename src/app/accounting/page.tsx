@@ -23,7 +23,7 @@ export default function AccountingPage(){
  const [refreshedAt,setRefreshedAt]=useState("");
 
  const load=useCallback(async(selected?:string)=>{
-  setLoading(true);setError("");
+  setLoading(true);setError("");setCompanyId("");setAccounts([]);setPeriods([]);setEntries([]);setLines([]);
   try{
    const db=createClient();const {data:{user},error:userError}=await db.auth.getUser();
    if(userError||!user)throw new Error("Session expired. Sign in again.");
