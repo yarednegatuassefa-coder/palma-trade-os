@@ -88,12 +88,12 @@ export function mapLegacyRow(row, context) {
       fieldwork_row: original,
       import_batch_id: batchId,
       original_zone_label: row.zone || null,
-      original_origin_label: row.kind === "delivery" ? row.name || null : null,
+      original_origin_label: row.kind === "delivery" ? (row.originZone || row.name || null) : null,
     },
   };
 
   if (row.kind === "delivery") {
-    const origin = resolveZone(row.name, "origin");
+    const origin = resolveZone(row.originZone || row.name, "origin");
     const destination = resolveZone(row.zone, "destination");
     if (!origin || !destination) return { error: "Transport quote requires explicit origin and destination zone mapping." };
     return { record: { ...base, record_type: "delivery_quote", origin_zone_id: origin, destination_zone_id: destination, unit_price_etb: row.price || 0, handling_etb: row.cost || 0, load_weight_kg: row.qty || 0 } };
