@@ -5,7 +5,7 @@ import { dirname } from "node:path";
 const SOURCE_FILE = "data/regulatory/sources.json";
 const STATE_FILE = "data/regulatory/monitor-state.json";
 const INBOX_FILE = "data/regulatory/discoveries.json";
-const KEYWORDS = /proclamation|regulation|directive|law|gazette|tax|customs|trade|labor|labour|investment|pension|vat|income|licen|agribusiness|ደንብ|አዋጅ|መመሪያ/i;
+const KEYWORDS = /proclamation|regulation|directive|law|gazette|tax|customs|trade|labor|labour|investment|pension|vat|income|licen|agribusiness|oromia|addis|ደንብ|አዋጅ|መመሪያ/i;
 const MAX_LINKS_PER_SOURCE = 250;
 const MAX_DOCUMENT_CHECKS_PER_RUN = 30;
 const MAX_DOCUMENT_BYTES = 12 * 1024 * 1024;
