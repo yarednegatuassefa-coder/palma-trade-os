@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { signOut } from "./actions";
 import { createClient } from "../lib/supabase/server";
 export const dynamic = "force-dynamic";
@@ -5,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) redirect("/login");
 
   const { data: memberships, error: membershipError } = await supabase
     .from("company_memberships").select("company_id, role, active")
