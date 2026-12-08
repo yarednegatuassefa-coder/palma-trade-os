@@ -13,12 +13,13 @@ The initial database already contained 18 public tables: companies, company memb
 All 18 tables had RLS enabled. The original schema had no recorded migration history, no Auth users and no company memberships. It contained one proposed Palma company record, marked `pre_operational`, and no operational transactions.
 
 ## Work applied
-Five migrations are now recorded:
+Six migrations are now recorded:
 1. `palma_finance_core_v1` — accounting periods, chart of accounts, journal entries and journal lines; immutable balanced posting controls; 24 starter chart accounts.
 2. `palma_access_approval_hardening_v1` — least-privilege client grants and database guards that prevent requesters from self-approving.
 3. `palma_approval_policy_performance_v1` — consolidated RLS update policies and indexes for finance foreign keys.
 4. `palma_purchase_authority_controls_v1` — enforces authenticated purchase-order workflow, approved request linkage, Founder B transaction/monthly caps and immutable approved commercial terms.
 5. `palma_retailer_evidence_integrity_v1` — adds structured A/B/C evidence grade, document-review and follow-up fields, plus unique anonymous retailer codes.
+6. `palma_purchase_authority_addis_month_v1` — aligns Founder B's monthly cap calculations to the Africa/Addis_Ababa calendar and indexes the authority checks.
 
 ## Verification
 - 24 chart-of-account rows seeded for the proposed Palma company.
@@ -27,7 +28,7 @@ Five migrations are now recorded:
 - Anonymous role has no table grants in the public schema.
 - Authenticated role has no TRUNCATE table privilege.
 - All 22 public business tables have RLS enabled after the finance migrations.
-- Supabase security and performance checks returned no current findings at the final check. The latest info-level performance output reports unused indexes, expected in an empty pre-operational database.
+- Supabase security check returned no findings. Performance review reports only unused-index information expected in an empty pre-operational database.
 
 ## Production blockers
 1. The initial 18-table schema predates migration tracking. Its full baseline must be reconstructed and committed before claiming reproducible environment creation.
