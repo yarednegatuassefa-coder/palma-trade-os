@@ -2,6 +2,8 @@
 
 Diversified-company operating platform for **PALMA TECH SOLUTIONS, TRADING & VENTURES P.L.C.** The current commercial pilot validates an initial Addis Ababa distribution hypothesis; it does not define Palma's full business scope. See [the Palma Group Operating System master scope](docs/palma-group-operating-system-blueprint.md) for the corporate website, shared ERP core, nine business divisions (including manufacturing), digital channels, controls and phased roadmap.
 
+The wider portfolio's industry-specific country benchmarks are defined in the [Portfolio Country Benchmark Policy](docs/portfolio-country-benchmark-policy.md). This policy sets strategic learning references; it does not imply common ownership or create a holding company.
+
 ## Initial commercial validation hypothesis
 
 Laundry detergent powder and dishwashing liquid. This is a validation hypothesis, not a purchase approval or a claim of proven demand.
