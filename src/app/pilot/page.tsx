@@ -102,6 +102,20 @@ export default function CommercialFieldworkPage() {
   const autoZone = (label:string) => zones.find(z=>z.name.trim().toLowerCase()===label.trim().toLowerCase())?.id || "";
   const assign = (rowId:string,key:string,value:string) => setZoneAssignments(prev=>({...prev,[rowId]:{...(prev[rowId]||{}),[key]:value}}));
 
+  async function restoreBackup(file:File) {
+    if(file.size>5*1024*1024) { setError("Backup file exceeds the 5 MB import limit. The original file has not been changed."); return; }
+    try {
+      const parsed=validateLegacyPayload(JSON.parse(await file.text()));
+      if(parsed.errors.length) { setError("Backup validation failed: "+parsed.errors.slice(0,8).join(" ")); return; }
+      const known=new Set([...databaseRows,...pendingRows].map(r=>r.id));
+      const additions=parsed.rows.filter(r=>!known.has(r.id)) as FieldRow[];
+      setPendingRows(prev=>[...prev,...additions]);
+      if(parsed.category) setCategory(parsed.category);
+      setError("");
+      setNotice(`Backup validated. ${additions.length} new record(s) added to the import preview; existing records were not overwritten.`);
+    } catch { setError("Backup could not be parsed as valid JSON. No existing data was changed."); }
+  }
+
   const backup = () => {
     const blob = new Blob([JSON.stringify({category,rows:[...pendingRows,...databaseRows]},null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="palma-fieldwork-backup.json"; a.click(); URL.revokeObjectURL(url);
@@ -160,7 +174,7 @@ export default function CommercialFieldworkPage() {
 
   return <main className="fieldwork-shell">
     <aside className="fieldwork-sidebar"><div className="brand-lockup"><span>P.</span><div><b>PALMA</b><small>TRADE OPERATIONS</small></div></div><p className="eyebrow">WORKSPACE</p>{memberships.length>1?<select aria-label="Company workspace" value={companyId} onChange={e=>void loadWorkspace(e.target.value)}>{memberships.map(m=><option key={m.company_id} value={m.company_id}>{m.company_id.slice(0,8)} · {m.role}</option>)}</select>:<div className="fieldwork-workspace">● Company workspace</div>}<nav>{TABS.map((t,i)=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}><small>0{i+1}</small>{LABELS[t]}</button>)}</nav><div className="fieldwork-sidefoot"><small>OPERATING STANDARD</small><b>Evidence first</b><p>Database records · source traceability · no simulated telemetry</p></div></aside>
-    <section className="fieldwork-main"><header className="fieldwork-header"><div>PALMA TRADE OS <i>/</i> {LABELS[tab]}</div><div className="fieldwork-actions"><span className="sync-indicator">● Connected to company database</span><button onClick={backup}>Export backup ↓</button><button onClick={()=>void loadWorkspace(companyId)}>Refresh ↻</button></div></header>
+    <section className="fieldwork-main"><header className="fieldwork-header"><div>PALMA TRADE OS <i>/</i> {LABELS[tab]}</div><div className="fieldwork-actions"><span className="sync-indicator">● Connected to company database</span><button onClick={backup}>Export backup ↓</button><label className="fieldwork-filebutton">Restore backup<input type="file" accept="application/json,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void restoreBackup(file);e.currentTarget.value="";}}/></label><button onClick={()=>void loadWorkspace(companyId)}>Refresh ↻</button></div></header>
     <div className="fieldwork-content">
       <div className="fieldwork-hero"><div><small>COMMERCIAL CONTROL TOWER · ADDIS ABABA</small><h1>Move goods.<br/><em>Know the economics.</em></h1><p>Retailer demand → supplier verification → transport → landed cost → founder decision.</p></div><div className="fieldwork-orb"><b>P</b><small>TRADE</small></div></div>
       <div className="fieldwork-category"><div><small>FIRST-CATEGORY HYPOTHESIS · NOT PURCHASE APPROVAL</small><b>{category}</b></div><input aria-label="Edit category hypothesis" value={category} onChange={e=>setCategory(e.target.value)}/></div>
