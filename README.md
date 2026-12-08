@@ -49,3 +49,14 @@ No inventory purchase until retailer evidence, comparable supplier quotations, f
 - ERP readiness audit: `docs/erp-readiness-audit-2026-12-08.md`
 - Implementation roadmap: `docs/implementation-roadmap.md`
 - Applied database migration scripts: `database/migrations/`
+
+
+## Palma ERP application
+The repository now contains a private Next.js 16 application using Supabase Auth SSR and the existing Palma-ERP-Production database.
+
+- App setup: `docs/app-setup.md`
+- Finance controls: `docs/finance-control-model.md`
+- Live readiness audit: `docs/erp-readiness-audit-2026-12-08.md`
+- Roadmap: `docs/implementation-roadmap.md`
+
+The first UI modules cover overview, anonymous retailer interviews, suppliers/products/quotes, purchase requests, inventory movement visibility, sales/cash visibility and the chart of accounts. The app does not create purchase orders, receive stock, issue sales invoices or post journals yet; those workflows remain gated until line-level controls and user access are verified.
