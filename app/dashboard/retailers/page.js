@@ -35,9 +35,10 @@ export default async function RetailersPage({ searchParams }) {
           <div className="form-field"><label>Delivery cost (ETB)</label><input type="number" min="0" step="0.01" name="delivery_cost" /></div>
           <div className="form-field"><label>Tax basis</label><select name="tax_basis"><option value="unknown">Unknown / not verified</option><option value="included">Included</option><option value="excluded">Excluded</option></select></div>
           <div className="form-field"><label>Current supplier (business name only)</label><input name="current_supplier" placeholder="Optional" /></div>
-          <div className="form-field"><label>Evidence grade</label><select name="evidence_grade" required><option value="A">A — document verified</option><option value="B">B — specific verbal evidence</option><option value="C">C — general interest only</option></select></div>
+          <div className="form-field"><label>Evidence grade</label><select name="evidence_grade" required defaultValue="C"><option value="C">C — general interest only</option><option value="B">B — specific verbal evidence</option><option value="A">A — document verified (document required)</option></select></div>
           <div className="form-field"><label>Redacted source record reviewed?</label><select name="document_seen"><option value="no">No</option><option value="yes">Yes, with permission</option></select></div>
           <div className="form-field"><label>Permission to follow up?</label><select name="follow_up_permission"><option value="no">No / not stated</option><option value="yes">Yes</option></select></div>
+          <div className="form-field"><label>Willingness to trial</label><select name="willingness_to_trial"><option value="no">No / not stated</option><option value="yes">Yes</option></select></div>
           <div className="form-field full"><label>Stockouts, quality, payment terms and pain points</label><textarea name="pain_points" placeholder="Record specific, recent examples. Avoid personal information." /></div>
           <div className="form-field full"><label>Evidence notes / unresolved questions</label><textarea name="evidence_notes" placeholder="Source, recency, reliability and gaps." /></div>
           <div className="form-actions"><button className="primary-button">Save interview</button></div>
