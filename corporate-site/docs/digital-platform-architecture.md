@@ -1,39 +1,50 @@
-# Palma public digital platform — implementation boundary
+# Palma public platform architecture and delivery plan
 
-## Application boundary
-- The corporate site is a standalone Next.js Vercel project rooted at `corporate-site/`.
-- It must not import ERP server modules, connect directly to the ERP database, or contain ERP service-role credentials.
-- Customer, supplier, candidate, investor and buyer data must live behind a dedicated public-platform backend with independent authentication and data access policies. Do not reuse broad ERP credentials in the browser.
-- ERP integration must be a server-to-server adapter with a narrow allowlist of operations, short-lived credentials, request validation, rate limits, audit events and explicit mapping of only the fields a channel is authorised to see.
+## System boundary
+The corporate site is a standalone Next.js application in `corporate-site/`. Its backend is the separate Supabase project **Palma-Public-Platform** (`mloqgekrmkvvykimrewp`) in `eu-central-1`. It is not the Palma ERP Supabase project. The public app has only the Supabase publishable key and project URL. No service-role key or ERP credential is included in application configuration.
 
-## Channel delivery sequence
-1. Public information: corporate profile, approved news, verified catalogue and approved vacancies.
-2. Identity and access: customer, supplier, candidate and partner authentication; MFA for privileged roles; verified organisation membership; role and record-level authorisation.
-3. Transactions: supplier onboarding, B2B quotations/orders, customer order visibility, storefront cart/checkout and careers applications.
-4. ERP integration: read-only scoped queries first; transactional commands only after idempotency, approvals, reconciliation and audit controls are implemented.
+The ERP database is not directly reachable from the public application. Any future ERP integration must use a server-to-server adapter with an explicit operation allowlist, request validation, organisation and record authorisation, idempotency for commands, rate limiting, audit events and data minimisation.
 
-## Editorial CMS and publication approvals
-- Content states: draft -> submitted -> review -> approved -> scheduled/published -> archived.
-- Author, editor, approver and publisher are distinct permissions. A content author cannot approve and publish their own high-impact corporate, legal, financial, product, vacancy or investment content.
-- Every revision records author, timestamp, change summary and source evidence. Approval records identify approver and approved revision hash.
-- Public routes read only published revisions. Drafts and preview tokens are never indexed or exposed through public APIs.
-- Rollback republishes a previously approved revision; it does not erase the audit trail.
+## Implemented database foundation
+- Portal profile linked to Supabase Auth user.
+- Customer, supplier, partner and investor organisation records with pending/approved/rejected/suspended lifecycle.
+- Organisation memberships with owner/admin/member/viewer roles and active/pending/suspended status.
+- CMS permissions and article revisions.
+- CMS workflow: draft -> review -> approved -> published; author cannot approve their own article; only approved revisions can be published.
+- Public vacancy catalogue and private career application records.
+- Private enquiry intake table.
+- Private document storage bucket.
+- RLS enabled on all public tables. Public access is limited to published CMS articles and vacancies. Profile reads/updates are self-scoped. Organisation visibility is membership-scoped. Sensitive applications, enquiries, membership writes and private records have no anon/authenticated table grants or client write policies.
+- SECURITY DEFINER functions have fixed search_path and explicit role checks. Execute is revoked from anon and granted only to authenticated where required.
 
-## Data classification
-- Public: approved corporate facts, public products, published vacancies and public announcements.
-- Restricted: supplier applications, customer account data, candidate data, negotiated pricing, investor correspondence and partner documents.
-- Confidential: ERP ledger, bank data, payroll, employee files, supplier bank details, internal approvals and management reports.
-- Restricted/confidential data must never be included in public HTML, static generation, client bundles, public search indexes or analytics events.
+## Authentication
+The website uses Supabase SSR cookies and email one-time sign-in links. Public self-registration is disabled in the sign-in request (`shouldCreateUser: false`); accounts must be provisioned/invited. The sign-in flow requires company SMTP delivery and a configured Supabase Auth redirect allowlist. The site cannot complete email sign-in until those are configured and tested.
 
-## Analytics and privacy
-- Optional analytics are disabled by default and must not load before consent.
-- Do not send names, email addresses, account identifiers, order contents, candidate data, supplier data or free-text enquiry contents to analytics.
-- Provide reject/accept controls and persist the preference. Analytics provider, retention period, legal basis and privacy notice must be approved before activation.
+## CMS governance
+Content lifecycle is draft -> review -> approved -> published -> archived. Authors, reviewers and publishers are separate permissions. Authors cannot approve their own content. Revisions are recorded with the acting user and change note. Public pages must render published content only. High-impact legal, financial, product, vacancy and investment statements require evidence and human approval before publication.
 
-## Performance, language and SEO
-- Mobile-first layout, responsive images, minimal client JavaScript, compressed assets and server-rendered public content.
-- English and Amharic content must be reviewed by a fluent human before publication.
-- Public pages use canonical metadata, sitemap and structured data. Account and private portal paths are excluded from indexing.
+## Privacy and analytics
+Optional analytics are off by default; no analytics provider is activated. Do not send personal data, customer/supplier/candidate identifiers, order details or free-text enquiries to analytics. Consent must precede any optional tracking. Retention, privacy notice and legal basis must be approved before activation.
 
-## Current implementation state
-The channel routes are UX foundations and explain the intended functions. They do not yet authenticate users, accept applications, process orders/payments, store customer/supplier records, publish CMS content or call ERP APIs. Those capabilities require a configured backend, identity provider, verified company data, payment/fulfilment providers and operational policies. No transaction is represented as active until end-to-end tests pass.
+## Channel roadmap
+1. Customer: verified customer identity, organisation membership, approved order/invoice views and support requests.
+2. Supplier: legal entity verification, qualification documents, purchase orders, goods-received discrepancies and invoice status.
+3. B2B: customer-specific catalogues/pricing, quotes, order capture, fulfilment status and reconciliation.
+4. Storefronts: division catalogue, stock/pricing authority, checkout, payment provider, tax and returns.
+5. Investor/partner: approved public disclosures, enquiry intake and tightly controlled document rooms.
+6. Careers: published vacancies, applications, CV uploads, retention policy and recruitment workflow.
+
+Each channel remains read-only or non-transactional until its underlying workflow is fully authorised, tested and operated.
+
+## Launch blockers
+- Purchase/confirm the corporate domain.
+- Create company email and configure SMTP sender identity.
+- Add the final Vercel URL/domain to Supabase Auth redirect allowlist and set the canonical site URL.
+- Provision authorised staff accounts and assign CMS roles after verifying the designated people.
+- Implement server-side intake with anti-abuse/rate limits, secure file upload and operational ownership.
+- Implement and test narrowly scoped ERP API integration; never connect the browser to the ERP database.
+- Configure actual CMS editorial UI, verified company content, vacancies and product catalogue.
+- Vercel deployment quota must permit a new deployment before public verification.
+
+## Not yet operational
+This is an architecture and backend foundation, not a completed business portal suite. Customer/supplier onboarding, candidate applications, B2B order creation, e-commerce payments, investor document rooms, CMS user interface, analytics and ERP transaction APIs are not yet live. No public account can access business records until an organisation membership and explicit permissions are provisioned.
