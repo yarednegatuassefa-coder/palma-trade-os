@@ -1,7 +1,7 @@
 # Palma Group Operating System — Master Scope and Delivery Register
 
 **Legal identity:** PALMA TECH SOLUTIONS, TRADING & VENTURES P.L.C.  
-**Amharic legal name:** ፓልማ ቴክ ሶሉሽንስ፣ ትሬዲንግ ኤንድ ቬንቸርስ ኃ.የተ.የግ.ማ.  
+**Registered Amharic name:** Use the exact wording on Palma's approved Memorandum and Articles of Association; the English legal name above is the current authoritative wording in this product brief.  
 **Document status:** Target-state architecture and delivery register. This document is a planning baseline, not a statement that every capability is implemented, licensed, deployed or operational.
 
 ## 1. Strategic objective
