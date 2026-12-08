@@ -69,7 +69,8 @@ export function updateCloseTask(close, taskId, update, actor) {
     if (!Array.isArray(update.evidenceIds) || update.evidenceIds.length === 0) {
       throw new Error("A task cannot be completed without evidence references");
     }
-    if (!["operator", "reviewer", "approver", "client"].includes(actor.role)) throw new Error("Role cannot complete tasks");
+    if (actor.role !== task.ownerRole) throw new Error("Only the task owner role can complete this task");
+    if (task.taskId === "close_period" && !assessMonthlyClose(close).readyToClose) throw new Error("All other monthly close tasks must be completed first");
     task.status = "completed";
     task.evidenceIds = [...new Set(update.evidenceIds)];
     task.completedBy = actor.userId;
@@ -81,13 +82,13 @@ export function updateCloseTask(close, taskId, update, actor) {
 }
 
 export function approveJournalProposal({ preparerId, approverId, proposal, accountingPeriodOpen }) {
-  if (!proposal?.balanced || proposal?.status !== "proposed") throw new Error("Only balanced proposed journals can be approved");
+  if (!proposal?.balanced || proposal?.status !== "proposed" || proposal?.evidenceComplete !== true || proposal?.accountMappingApproved !== true) throw new Error("Only balanced proposed journals with complete evidence and approved account mapping can be approved");
   if (!preparerId || !approverId || preparerId === approverId) throw new Error("Independent preparer and approver are required");
   if (accountingPeriodOpen !== true) throw new Error("Accounting period must be open");
   return { ...proposal, status: "approved", approvedBy: approverId, approvedAt: new Date().toISOString(), posted: false };
 }
 
-export function authorizeTaxFiling({ preparerId, reviewerId, submitterId, approvedRuleIds, filingPackage }) {
+export function authorizeTaxFiling({ preparerId, reviewerId, submitterId, approvedRules, filingPeriodStart, filingPeriodEnd, filingPackage }) {
   if (!preparerId || !reviewerId || !submitterId ||
       new Set([preparerId, reviewerId, submitterId]).size !== 3) {
     throw new Error("Tax preparation, independent review and submission authorization require three distinct identities");
@@ -101,7 +102,7 @@ export function authorizeTaxFiling({ preparerId, reviewerId, submitterId, approv
   return {
     status: "authorized_for_external_submission",
     filingPackageId: filingPackage.id,
-    approvedRuleIds: [...approvedRuleIds],
+    approvedRuleIds: approvedRules.map(rule => rule.id),
     preparedBy: preparerId, reviewedBy: reviewerId, authorizedBy: submitterId,
     authorizedAt: new Date().toISOString(),
     submittedAt: null,
@@ -117,4 +118,15 @@ export function assessMonthlyClose(close) {
     taskCount: close.tasks.length,
     completedTaskCount: close.tasks.length - incomplete.length,
   };
+}
+
+export function finalizeMonthlyClose(close, actor) {
+  if (!actor?.userId || actor.role !== "approver") throw new Error("An authorized approver is required to close the period");
+  if (close.status !== "open") throw new Error("Only an open period can be closed");
+  const assessment = assessMonthlyClose(close);
+  if (!assessment.readyToClose) throw new Error("Monthly close has incomplete tasks");
+  close.status = "closed";
+  close.closedBy = actor.userId;
+  close.closedAt = new Date().toISOString();
+  return close;
 }
