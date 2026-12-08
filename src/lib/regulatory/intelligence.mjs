@@ -53,8 +53,11 @@ export function extractClauses(input, { documentId, language = "unknown", page =
     if (match) {
       push();
       const number = match[1] ?? match[2].trim();
-      current = { number, heading: (match[3] ?? "").replace(/^[.)]\\s*/, "").trim(), body: [] };
-    } else if (current) current.body.push(line);
+      id: `${documentId}:${current.number}`,
+      documentId, clauseNumber: current.number, heading: (match[3] ?? "").replace(/^[.)]/, "").trim(),
+      text: body, language, page,
+      contentHash: hash(body),
+    });
     else preamble.push(line);
   }
   push();
@@ -62,7 +65,6 @@ export function extractClauses(input, { documentId, language = "unknown", page =
     clauses.push({
       id: `${documentId}:document`, documentId, clauseNumber: "document",
       heading: "Full document", text, language, page, contentHash: hash(text),
-    });
   } else if (preamble.join("\n").trim()) {
     clauses.unshift({
       id: `${documentId}:preamble`, documentId, clauseNumber: "preamble",
