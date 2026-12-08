@@ -10,7 +10,7 @@ export default function LoginPage() {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + "/auth/callback?next=/" } });
+      const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + "/auth/callback?next=/", shouldCreateUser: false } });
       setMessage(error ? error.message : "Check your email for a secure sign-in link.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to start sign-in."); }
     finally { setBusy(false); }
