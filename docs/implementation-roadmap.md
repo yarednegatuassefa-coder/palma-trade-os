@@ -18,8 +18,10 @@
 ## Phase 2 — trading operations
 - [x] Retailer research capture with anonymous IDs and structured evidence grades A/B/C
 - [ ] Full retailer CRM with controlled contact data and follow-up history
-- [ ] Supplier master, verification status and comparable quote workflow
-- [ ] Purchase request → approval → purchase order → goods receipt
+- [x] Supplier and product master capture plus comparable quote capture
+- [ ] Supplier licence, TIN and product-compliance verification workflow
+- [x] Purchase request submission
+- [ ] Founder A approval UI → itemised purchase order → goods receipt
 - [ ] Purchase-order line items and partial deliveries
 - [ ] Stock ledger by SKU, location, batch and movement type
 - [ ] Weighted-average cost and stock valuation
