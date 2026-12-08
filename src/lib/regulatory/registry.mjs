@@ -26,7 +26,7 @@ export function validateRegulatoryRecord(record) {
   }
   if (!STATUSES.has(record.status)) throw new RangeError("unsupported regulatory status");
   if (!Array.isArray(record.sourceUrls) || record.sourceUrls.length === 0 ||
-      record.sourceUrls.some(url => typeof url !== "string" || !/^https:\\/\\//.test(url))) {
+      record.sourceUrls.some(url => typeof url !== "string" || !url.startsWith("https://"))) {
     throw new TypeError("at least one HTTPS source URL is required");
   }
   validDate(record.publishedOn, "publishedOn");
