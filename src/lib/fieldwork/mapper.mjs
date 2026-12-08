@@ -8,9 +8,10 @@ const cleanText = (value, max = 2000) => typeof value === "string" ? value.trim(
 
 export function validateLegacyPayload(payload) {
   const errors = [];
-  if (!isObject(payload)) return { errors: ["Backup must be a JSON object."], rows: [], category: "" };
-  if (!Array.isArray(payload.rows)) return { errors: ["Backup is missing its rows array."], rows: [], category: cleanText(payload.category, 200) };
-  if (payload.rows.length > 2000) errors.push("A single import is limited to 2,000 records. Split the backup before importing.");
+  const legacyRows = Array.isArray(payload) ? payload : isObject(payload) ? payload.rows : null;
+  const category = isObject(payload) ? cleanText(payload.category, 200) : "";
+  if (!Array.isArray(legacyRows)) return { errors: ["Backup must be a record array or an object containing a rows array."], rows: [], category };
+  if (legacyRows.length > 2000) errors.push("A single import is limited to 2,000 records. Split the backup before importing.");
   const ids = new Set();
   const rows = [];
   for (let index = 0; index < Math.min(legacyRows.length, 2000); index += 1) {
@@ -29,16 +30,17 @@ export function validateLegacyPayload(payload) {
     for (const key of ["zone", "name", "sku", "status", "notes"]) {
       if (row[key] !== undefined && typeof row[key] !== "string") rowErrors.push(`${key} must be text`);
     }
+    if (row.originZone !== undefined && typeof row.originZone !== "string") rowErrors.push("originZone must be text");
     if (rowErrors.length) errors.push(`${prefix}: ${rowErrors.join("; ")}.`);
     else rows.push({
       id: row.id, kind: row.kind, date: row.date, zone: cleanText(row.zone, 200),
-      name: cleanText(row.name, 200), sku: cleanText(row.sku, 200),
-      status: cleanText(row.status, 200), qty: row.qty ?? 0, price: row.price ?? 0,
-      cost: row.cost ?? 0, notes: cleanText(row.notes, 5000),
+      name: cleanText(row.name, 200), originZone: cleanText(row.originZone, 200),
+      sku: cleanText(row.sku, 200), status: cleanText(row.status, 200),
+      qty: row.qty ?? 0, price: row.price ?? 0, cost: row.cost ?? 0, notes: cleanText(row.notes, 5000),
     });
   }
-  if (payload.rows.length > 2000) errors.push("Records after row 2,000 were not examined.");
-  return { errors, rows, category: cleanText(payload.category, 200) };
+  if (legacyRows.length > 2000) errors.push("Records after row 2,000 were not examined.");
+  return { errors, rows, category };
 }
 
 function parseCostComponents(notes) {
