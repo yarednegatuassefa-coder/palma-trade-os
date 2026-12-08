@@ -35,7 +35,7 @@ export function extractClauses(input, { documentId, language = "unknown", page =
   const clauses = [];
   let current = null;
   let preamble = [];
-  const startPattern = /^\s*(?:(?:article|art\.?|section|sec\.?|አንቀጽ)\s*[-.:#]?\s*([\p{L}\d.-]+)|((?:\d{1,3})(?:\.\d+){0,3})[.)]?\s+)(.*)$/iu;
+  const startPattern = /^\s*(?:(?:article|art\.?|section|sec\.?|አንቀጽ)\s*[-.:#]?\s*([\p{L}\d-]+(?:\.\d+)*)|((?:\d{1,3})(?:\.\d+){0,3})[.)]?\s+)(.*)$/iu;
 
   const push = () => {
     if (!current) return;
