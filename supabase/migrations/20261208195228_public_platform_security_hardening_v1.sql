@@ -1,0 +1,18 @@
+revoke execute on function public.is_org_member(uuid) from public,anon;revoke execute on function public.is_org_admin(uuid) from public,anon;revoke execute on function public.cms_has_role(text[]) from public,anon;revoke execute on function public.submit_cms_article(uuid) from public,anon;revoke execute on function public.approve_cms_article(uuid) from public,anon;revoke execute on function public.publish_cms_article(uuid) from public,anon;revoke execute on function public.create_cms_article(text,text,text,text,jsonb,text) from public,anon;revoke execute on function public.update_cms_article(uuid,text,text,jsonb,text) from public,anon;
+grant execute on function public.is_org_member(uuid) to authenticated;grant execute on function public.is_org_admin(uuid) to authenticated;grant execute on function public.cms_has_role(text[]) to authenticated;grant execute on function public.submit_cms_article(uuid) to authenticated;grant execute on function public.approve_cms_article(uuid) to authenticated;grant execute on function public.publish_cms_article(uuid) to authenticated;grant execute on function public.create_cms_article(text,text,text,text,jsonb,text) to authenticated;grant execute on function public.update_cms_article(uuid,text,text,jsonb,text) to authenticated;
+drop policy if exists cms_articles_public_read on public.cms_articles;
+create policy cms_articles_anon_public_read on public.cms_articles for select to anon using(status='published');
+create policy cms_articles_authenticated_read on public.cms_articles for select to authenticated using(status='published' or public.cms_has_role(array['author','editor','reviewer','publisher','admin']));
+drop policy if exists profile_read_self on public.portal_profiles;drop policy if exists profile_insert_self on public.portal_profiles;drop policy if exists profile_update_self on public.portal_profiles;
+create policy profile_read_self on public.portal_profiles for select to authenticated using(user_id=(select auth.uid()));
+create policy profile_insert_self on public.portal_profiles for insert to authenticated with check(user_id=(select auth.uid()));
+create policy profile_update_self on public.portal_profiles for update to authenticated using(user_id=(select auth.uid())) with check(user_id=(select auth.uid()));
+drop policy if exists membership_read_org on public.organization_memberships;
+create policy membership_read_org on public.organization_memberships for select to authenticated using(user_id=(select auth.uid()) or public.is_org_member(organization_id));
+drop policy if exists cms_permissions_read_self on public.cms_permissions;
+create policy cms_permissions_read_self on public.cms_permissions for select to authenticated using(user_id=(select auth.uid()));
+create index if not exists career_applications_applicant_user_idx on public.career_applications(applicant_user_id);
+create index if not exists cms_article_revisions_changed_by_idx on public.cms_article_revisions(changed_by);
+create index if not exists cms_articles_approved_by_idx on public.cms_articles(approved_by);
+create index if not exists cms_articles_author_id_idx on public.cms_articles(author_id);
+create index if not exists cms_articles_published_by_idx on public.cms_articles(published_by);

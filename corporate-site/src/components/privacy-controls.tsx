@@ -1,0 +1,8 @@
+"use client";
+import {useEffect,useState} from "react";
+type Preferences={necessary:true;analytics:boolean};
+const KEY="palma-privacy-preferences-v1";
+export default function PrivacyControls(){const [choice,setChoice]=useState<Preferences|null>(null),[open,setOpen]=useState(false),[analytics,setAnalytics]=useState(false);
+useEffect(()=>{try{const raw=localStorage.getItem(KEY);if(raw){const parsed=JSON.parse(raw) as Preferences;setChoice({necessary:true,analytics:parsed.analytics===true});setAnalytics(parsed.analytics===true);}}catch{}},[]);
+function save(value:boolean){const next={necessary:true as const,analytics:value};try{localStorage.setItem(KEY,JSON.stringify(next));}catch{}setChoice(next);setAnalytics(value);setOpen(false);}
+return <><button className="privacy-trigger" onClick={()=>setOpen(v=>!v)} aria-expanded={open}>Privacy settings</button>{(!choice||open)&&<section className="privacy-panel" aria-label="Privacy preferences"><button className="privacy-close" onClick={()=>setOpen(false)} aria-label="Close privacy settings">×</button><b>Privacy preferences</b><p>Necessary storage supports site operation. Optional analytics remain off unless you opt in. No analytics provider is currently active.</p><label><input type="checkbox" checked readOnly/> Necessary storage (always on)</label><label><input type="checkbox" checked={analytics} onChange={e=>setAnalytics(e.target.checked)}/> Optional analytics (not active yet)</label><div><button onClick={()=>save(false)}>Reject optional</button><button onClick={()=>save(analytics)}>Save choices</button><button onClick={()=>save(true)}>Accept optional</button></div></section>}</>}
