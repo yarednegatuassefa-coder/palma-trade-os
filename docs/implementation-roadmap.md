@@ -12,7 +12,7 @@
 - [ ] Founder A and Founder B Auth onboarding using their real email addresses
 - [ ] Verified membership bootstrap with Founder A / Founder B roles
 - [ ] Role-based application navigation and access tests
-- [ ] Enforce Founder B's ETB 2,000 transaction and ETB 10,000 monthly purchase authority in database triggers
+- [x] Enforce Founder B's ETB 2,000 transaction and ETB 10,000 monthly purchase authority in database triggers (with a conservative supplier-month anti-splitting proxy)
 - [ ] Audit trail for every approval, order state change, stock adjustment and journal posting
 
 ## Phase 2 — trading operations
