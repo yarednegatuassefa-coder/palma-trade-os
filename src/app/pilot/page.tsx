@@ -8,7 +8,7 @@ type FieldRow = { id:string; kind:string; date:string; zone:string; name:string;
 type Zone = { id:string; name:string; code:string };
 type Product = { id:string; name:string };
 type Membership = { company_id:string; role:string };
-type Assignment = Record<string, Record<string,string>>;
+type Assignment = Record<string, Record<string,string>>;\ntype EvidenceRecord = { id:string; fieldwork_row_id:string|null; metadata:{source?:string;fieldwork_row?:FieldRow}|null; record_type:string; zone_id:string|null; origin_zone_id:string|null; destination_zone_id:string|null; occurred_on:string; subject_code:string|null; status:string; quantity:number|string; unit_price_etb:number|string; supplier_cost_etb:number|string; handling_etb:number|string; notes:string|null };
 const TABS = ["overview","retailers","suppliers","delivery","economics","zones"] as const;
 type Tab = typeof TABS[number];
 const LABELS: Record<Tab,string> = {overview:"Overview",retailers:"Retailer demand",suppliers:"Supplier verification",delivery:"Transport quotes",economics:"SKU economics",zones:"Zone decisions"};
@@ -22,7 +22,7 @@ const localRows = () => {
     return { rows:parsed.rows as FieldRow[], error:parsed.errors.join(" ") };
   } catch { return { rows:[] as FieldRow[], error:"The saved browser backup is not valid JSON. It has been left untouched." }; }
 };
-const fromDatabase = (records:any[], zones:Zone[]):FieldRow[] => records.map(record => {
+const fromDatabase = (records:EvidenceRecord[], zones:Zone[]):FieldRow[] => records.map(record => {
   const saved = record.metadata?.fieldwork_row;
   if (saved) return {...saved, id:record.fieldwork_row_id || saved.id,
     zone:record.record_type==="delivery_quote" ? (zones.find(z=>z.id===record.destination_zone_id)?.name || saved.zone) : (zones.find(z=>z.id===record.zone_id)?.name || saved.zone),
