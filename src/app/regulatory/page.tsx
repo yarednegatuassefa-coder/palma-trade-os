@@ -1,3 +1,4 @@
+import Link from "next/link";
 export const revalidate = 300;
 
 type SourceHealth = {
@@ -64,7 +65,7 @@ export default async function RegulatoryInboxPage() {
           <h1 style={{ fontSize: 34, lineHeight: 1.1, margin: "12px 0 8px" }}>Regulatory intelligence</h1>
           <p style={{ margin: 0, color: "#65756c" }}>Automatic discovery from official Ethiopian publication sources.</p>
         </div>
-        <a href="/" style={{ color: "#176b4b", fontWeight: 700 }}>← Back to Trade Control Tower</a>
+        <Link href="/" style={{ color: "#176b4b", fontWeight: 700 }}>← Back to Trade Control Tower</Link>
       </header>
 
       <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, margin: "24px 0" }}>
