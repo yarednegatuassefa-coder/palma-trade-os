@@ -211,7 +211,8 @@ async function main() {
       if (!old) newLinkEvents.push({ ...item, changeType: "new_official_publication_candidate" });
     }
   }
-  const newEvents = [...newLinkEvents, ...firstRunEvents];
+  const baselineEvents = firstRun ? allItems.map(item => ({ ...item, changeType: "baseline_existing_publication" })) : [];
+  const newEvents = [...baselineEvents, ...newLinkEvents, ...firstRunEvents];
   const existingUrls = new Set((previousInbox.items ?? []).map(item => item.url + "|" + (item.changeType ?? "")));
   const distinctEvents = [...new Map(newEvents.filter(item => !existingUrls.has(item.url + "|" + item.changeType)).map(item => [item.url + "|" + item.changeType, item])).values()];
   const items = [...distinctEvents, ...(previousInbox.items ?? [])].slice(0, MAX_INBOX_ITEMS);
