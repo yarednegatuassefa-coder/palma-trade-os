@@ -1,7 +1,7 @@
 # Adversarial Architecture Review Protocol
 
-**Status:** Adopted repository standard  
-**Effective:** 2026-12-08  
+**Status:** Adopted repository standard
+**Effective:** 2026-12-08
 **Applies to:** Consequential architecture, data-model, security, financial-control, compliance, and production-release changes.
 
 ## 1. Purpose
@@ -72,8 +72,8 @@ A reviewer must not downgrade a finding merely because implementation is expensi
 
 ## 6. Implementation and release gates
 
-**Gate A — Design:** independent review before consequential implementation begins.  
-**Gate B — Code:** review the actual diff against the approved specification; run relevant unit, integration, security, migration, and regression tests.  
+**Gate A — Design:** independent review before consequential implementation begins.
+**Gate B — Code:** review the actual diff against the approved specification; run relevant unit, integration, security, migration, and regression tests.
 **Gate C — Operations:** verify deployed behaviour, permissions, logs, reconciliation, rollback readiness, and user-visible workflows in the target environment.
 
 A design pass does not imply code correctness. Passing CI does not prove business correctness. A successful deployment does not prove operational readiness.
