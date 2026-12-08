@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next"; import "./globals.css";
+import type { Metadata, Viewport } from "next"; import "./globals.css"; import PrivacyControls from "@/components/privacy-controls";
 export const metadata: Metadata = { title: "Palma | Technology, Trade & Ventures", description: "The corporate website of Palma Tech Solutions, Trading & Ventures P.L.C., an Ethiopian company building capabilities across trade, manufacturing, technology and other ventures.", applicationName: "Palma Corporate Website", robots: { index: true, follow: true }, openGraph: { type: "website", siteName: "Palma", title: "Palma | Technology, Trade & Ventures", description: "An Ethiopian company building capabilities across trade, manufacturing, technology and ventures." } };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#101c2b" };
-export default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="en"><body>{children}</body></html>; }
+export default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="en"><body>{children}<PrivacyControls/></body></html>; }
