@@ -26,7 +26,7 @@ export default function ServiceOperationsPage() {
         <div>
           <div style={{ fontSize: 12, letterSpacing: 2, color: "#65756c", fontWeight: 700 }}>PALMA TRADE OS / ACCOUNTING SERVICES</div>
           <h1 style={{ fontSize: 34, lineHeight: 1.1, margin: "12px 0 8px" }}>Accounting operations</h1>
-          <p style={{ margin: 0, color: "#65756c" }}>One operating platform for Palma's managed service and future accounting-firm software.</p>
+          <p style={{ margin: 0, color: "#65756c" }}>One operating platform for Palma&apos;s managed service and future accounting-firm software.</p>
         </div>
         <Link href="/" style={{ color: "#176b4b", fontWeight: 700 }}>← Back to Control Tower</Link>
       </header>
