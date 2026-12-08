@@ -114,7 +114,6 @@ async function main() {
   const nextState = { ...priorState, sources: { ...priorState.sources }, seenUrls: { ...priorState.seenUrls } };
   const sourceById = new Map(sources.map(source => [source.id, source]));
   const health = [];
-  const discoveries = [];
   const now = new Date().toISOString();
 
   for (const source of sources.filter(item => item.enabled !== false)) {
