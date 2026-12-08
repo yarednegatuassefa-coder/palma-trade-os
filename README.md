@@ -1,50 +1,25 @@
-# Palma Trade OS
+# Palma Trade Control Tower
 
-Evidence-led operating system for Palma Tech Solutions, Trading & Ventures PLC (proposed; not yet represented as incorporated).
+Evidence-led operating dashboard for Palma's Addis Ababa distribution validation.
 
-## Current operating scope
-- Initial activity under evaluation: domestic trading and distribution in Addis Ababa.
-- Capital discipline: no speculative inventory purchase. Demand, supplier economics, working-capital exposure and legal/licensing readiness must be documented first.
-- Founder governance: preserve the approved 75% / 25% ownership and delegated purchasing limits in separate corporate governance records. This repository does not override the Memorandum of Association or signed resolutions.
+## First-category hypothesis
+Laundry detergent powder and dishwashing liquid. This is a validation hypothesis, not a purchase approval or a claim of proven demand.
 
-## Evidence workflow
-1. Define a narrow product/category hypothesis.
-2. Interview retailers using anonymous retailer IDs; capture observed buying frequency, volume, current sourcing, stockouts, price and payment terms.
-3. Obtain comparable written supplier quotations for the same product specification and delivery basis.
-4. Calculate fully loaded unit economics and cash conversion.
-5. Verify licences, tax treatment, supplier documentation and product-specific permits.
-6. Present a documented go / revise / stop decision to the founders.
-7. Only after approval, issue a purchase order within the approved budget and authority limits.
+## Workflow
+1. Retailer interviews: observed/evidenced purchases are separated from stated interest.
+2. Supplier verification: physical checks, comparable written quotations, MOQ and lead time.
+3. Transport quotations: actual origins, destinations, vehicle/load and handling.
+4. SKU economics: landed cost and contribution per saleable unit.
+5. Distribution-zone review: evidence gaps and Founder A decision.
 
-## Evidence integrity
-- A target is not a completed interview.
-- An informal price mention is not a supplier quotation.
-- A quote is not an order or a guaranteed price.
-- Interest is not a purchase commitment.
-- Do not store retailer personal contacts, supplier bank details, national IDs, or confidential documents in this repository. Keep those in an access-controlled company workspace.
-- Report anonymous IDs and aggregate evidence only to the portfolio dashboard.
-- Never split related purchases to bypass approval thresholds.
+## Data limitations
+- MVP records are stored in browser local storage on the current device. Export/import JSON provides manual backup and transfer; each register supports CSV export.
+- Not yet a multi-user database. Do not enter sensitive supplier identity numbers, private contact data, bank details or customer personal data.
+- No GPS, IoT, carrier API, live shipment status, warehouse sensor or 3D container telemetry is connected.
+- Zone diagram is a discovery index, not a surveyed map or verified customer/supplier location.
+- Empty registers are intentional. No retailers, suppliers, prices, routes, sales or demand have been fabricated.
+- Founder review is recorded manually. No weighted score or purchase approval is automated. Existing delegated purchasing limits remain in force.
 
-## Initial fieldwork target
-- Retailer interviews target: 20.
-- Current completed interviews: Not measured.
-- Verified recurring-demand retailers: Not measured.
-- Comparable supplier quotations: Not measured.
-- Inventory purchase authorization: No.
-
-## Decision rule
-No inventory purchase until retailer evidence, comparable supplier quotations, fully loaded contribution, cash requirement, tax/licensing checks and founder approval are all documented. A positive gross margin alone is insufficient.
-
-## Geospatial intelligence
-- `docs/geospatial-intelligence.md`
-- `templates/geospatial-observations.csv`
-
-OpenInfraMap/OSM features are discovery leads only. They do not verify utility capacity, reliability, road condition, freight capacity or retailer demand. Field verification and commercial evidence remain mandatory.
-
-## Repository map
-- `docs/retailer-interview-guide.md`
-- `docs/supplier-quotation-request.md`
-- `docs/inventory-purchase-gate.md`
-- `templates/retailer-evidence-register.csv`
-- `templates/supplier-quote-comparison.csv`
-- `templates/fieldwork-daily-log.csv`
+## Run
+npm install
+npm run dev
