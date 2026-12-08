@@ -1,0 +1,52 @@
+[
+  {
+    "id": "moj-laws",
+    "name": "Federal Ministry of Justice — Laws Portal",
+    "url": "https://justice.gov.et/en/laws/",
+    "jurisdiction": "ET-FED",
+    "topics": ["federal-law", "tax", "trade", "corporate", "employment", "licensing"],
+    "allowedHosts": ["justice.gov.et"],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "moj-tax-customs",
+    "name": "Ministry of Justice — Taxation and Customs",
+    "url": "https://justice.gov.et/en/sector/taxation-customs/",
+    "jurisdiction": "ET-FED",
+    "topics": ["tax", "customs", "import", "export"],
+    "allowedHosts": ["justice.gov.et"],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "moj-business-trade",
+    "name": "Ministry of Justice — Business, Trade and Investment",
+    "url": "https://justice.gov.et/en/sector/business-trade-investment/",
+    "jurisdiction": "ET-FED",
+    "topics": ["company-law", "trade", "investment", "licensing"],
+    "allowedHosts": ["justice.gov.et"],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "moj-trade-commercial",
+    "name": "Ministry of Justice — Trade and Commercial Regulations",
+    "url": "https://justice.gov.et/en/sector/trade-commercial-regulations/",
+    "jurisdiction": "ET-FED",
+    "topics": ["trade", "commercial-law", "consumer-protection", "licensing"],
+    "allowedHosts": ["justice.gov.et"],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "mor-domestic-law",
+    "name": "Ministry of Revenue — Domestic Law and Regulation",
+    "url": "https://www.mor.gov.et/domestic-law-regulation",
+    "jurisdiction": "ET-FED",
+    "topics": ["tax", "customs", "tax-administration"],
+    "allowedHosts": ["www.mor.gov.et", "mor.gov.et"],
+    "enabled": true,
+    "pollHours": 6
+  }
+]
