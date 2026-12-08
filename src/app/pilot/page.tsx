@@ -127,9 +127,12 @@ export default function CommercialFieldworkPage() {
 
   async function saveRecord(event:FormEvent<HTMLFormElement>) {
     event.preventDefault(); if(formBusy) return;
-    const form=new FormData(event.currentTarget);
+    const formElement=event.currentTarget; const form=new FormData(formElement);
     const kind=KINDS[tab as Exclude<Tab,"overview">];
-    const row:FieldRow={id:crypto.randomUUID(),kind,date:String(form.get("date")||""),zone:String(form.get("zone")||""),name:String(form.get(kind==="delivery"?"origin":"name")||""),sku:String(form.get("sku")||""),status:String(form.get("status")||""),qty:Number(form.get("qty")||0),price:Number(form.get("price")||0),cost:Number(form.get("cost")||0),notes:String(form.get("notes")||"")};
+    const components = kind==="sku" ? ["supplier","freight","handling","tax","loss","payment","delivery"].map(key=>key+"="+Number(form.get(key)||0)) : [];
+    const notes = [String(form.get("notes")||""),...components].filter(Boolean).join(" | ");
+    const cost = kind==="sku" ? ["supplier","freight","handling","tax","loss","payment","delivery"].reduce((sum,key)=>sum+Number(form.get(key)||0),0) : Number(form.get("cost")||0);
+    const row:FieldRow={id:crypto.randomUUID(),kind,date:String(form.get("date")||""),zone:String(form.get("zone")||""),name:String(form.get(kind==="delivery"?"origin":"name")||""),sku:String(form.get("sku")||""),status:String(form.get("status")||""),qty:Number(form.get("qty")||0),price:Number(form.get("price")||0),cost,notes};
     const batchId=crypto.randomUUID();
     const mapped=mapLegacyRow(row,{companyId,userId,zones,products,zoneAssignments:{[row.id]:{zone:String(form.get("zone")||""),origin:String(form.get("origin")||""),destination:String(form.get("zone")||"")}},batchId});
     if(!mapped.record) { setError(mapped.error || "Record could not be mapped to a company zone."); return; }
@@ -139,7 +142,7 @@ export default function CommercialFieldworkPage() {
       const {error:insertError}=await supabase.from("commercial_evidence_records").insert(mapped.record);
       if(insertError) throw insertError;
       setDatabaseRows(prev=>[row,...prev]); setNotice("Record saved to the company database.");
-      event.currentTarget.reset();
+      formElement.reset();
     } catch(e) { setError(e instanceof Error ? e.message : "Record was not saved. No local-only success was reported."); }
     finally { setFormBusy(false); }
   }
