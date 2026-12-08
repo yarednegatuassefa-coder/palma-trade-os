@@ -311,3 +311,12 @@ This register separates code in the repository from live operational capability.
 6. Every phase must have acceptance tests and a rollback/recovery plan.
 7. Keep the system usable for a small Ethiopian operator: simple screens, ETB-first workflows, low bandwidth, CSV/Excel interoperability and practical permissions.
 8. Treat the website, ERP, integrations, data governance and security as one coordinated Palma technology programme, with distinct release gates.
+
+
+## 12. Agribusiness and agricultural infrastructure strategy
+
+Section 2.6 is expanded by the dedicated [Agribusiness & Agricultural Infrastructure Strategy](./agribusiness-agricultural-infrastructure-strategy.md). It defines equipment and irrigation distribution, agricultural inputs, grain storage and handling, milling and agro-processing, agricultural logistics, technology/data services, and a later-stage gate for direct production or capital-intensive investment.
+
+This is an approved target capability, not a statement that Palma currently holds agricultural licences, owns farms or equipment, has supplier/customer contracts, or operates an agribusiness. The initial commercial model is asset-light distribution and systems integration, subject to market validation, licensing, budget and delegated-authority approvals.
+
+The strategy also establishes evidence standards for conflicting crop-production estimates, FX and corridor risk controls, product traceability and safety, market-validation gates, and ERP requirements. It does not displace the master delivery sequence or authorise immediate capital expenditure.
