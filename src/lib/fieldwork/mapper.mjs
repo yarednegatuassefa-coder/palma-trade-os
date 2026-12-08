@@ -13,8 +13,8 @@ export function validateLegacyPayload(payload) {
   if (payload.rows.length > 2000) errors.push("A single import is limited to 2,000 records. Split the backup before importing.");
   const ids = new Set();
   const rows = [];
-  for (let index = 0; index < Math.min(payload.rows.length, 2000); index += 1) {
-    const row = payload.rows[index];
+  for (let index = 0; index < Math.min(legacyRows.length, 2000); index += 1) {
+    const row = legacyRows[index];
     const prefix = `Row ${index + 1}`;
     if (!isObject(row)) { errors.push(`${prefix}: expected an object.`); continue; }
     const rowErrors = [];
