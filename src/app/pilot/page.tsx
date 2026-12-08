@@ -62,7 +62,7 @@ export default function CommercialFieldworkPage() {
       if (!memberRows?.length) throw new Error("No active company membership is assigned to this account.");
       setMemberships(memberRows);
       const activeCompany = selectedCompany && memberRows.some(m=>m.company_id===selectedCompany) ? selectedCompany : memberRows[0].company_id;
-      setCompanyId(activeCompany);
+      setCompanyId(activeCompany); setZoneAssignments({});
       const [zoneResult,productResult,recordResult] = await Promise.all([
         supabase.from("commercial_zones").select("id,name,code").eq("company_id",activeCompany).order("name"),
         supabase.from("products").select("id,name").eq("company_id",activeCompany).order("name"),
