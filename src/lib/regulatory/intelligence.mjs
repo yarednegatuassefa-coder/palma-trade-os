@@ -41,9 +41,13 @@ export function extractClauses(input, { documentId, language = "unknown", page =
     if (!current) return;
     const body = current.body.join("\n").trim();
     if (body) clauses.push({
-      id: `${documentId}:${current.number}`,
-      documentId, clauseNumber: current.number, heading: current.heading,
-      text: body, language, page,
+      id: documentId + ":" + current.number,
+      documentId,
+      clauseNumber: current.number,
+      heading: current.heading,
+      text: body,
+      language,
+      page,
       contentHash: hash(body),
     });
   };
@@ -53,23 +57,41 @@ export function extractClauses(input, { documentId, language = "unknown", page =
     if (match) {
       push();
       const number = match[1] ?? match[2].trim();
-      id: `${documentId}:${current.number}`,
-      documentId, clauseNumber: current.number, heading: (match[3] ?? "").replace(/^[.)]/, "").trim(),
-      text: body, language, page,
-      contentHash: hash(body),
-    });
-    else preamble.push(line);
+      current = {
+        number,
+        heading: (match[3] ?? "").replace(/^[.)]/, "").trim(),
+        body: [],
+      };
+    } else if (current) {
+      current.body.push(line);
+    } else {
+      preamble.push(line);
+    }
   }
   push();
+
   if (clauses.length === 0 && text) {
     clauses.push({
-      id: `${documentId}:document`, documentId, clauseNumber: "document",
-      heading: "Full document", text, language, page, contentHash: hash(text),
+      id: documentId + ":document",
+      documentId,
+      clauseNumber: "document",
+      heading: "Full document",
+      text,
+      language,
+      page,
+      contentHash: hash(text),
+    });
   } else if (preamble.join("\n").trim()) {
+    const preambleText = preamble.join("\n").trim();
     clauses.unshift({
-      id: `${documentId}:preamble`, documentId, clauseNumber: "preamble",
-      heading: "Preamble", text: preamble.join("\n").trim(), language, page,
-      contentHash: hash(preamble.join("\n").trim()),
+      id: documentId + ":preamble",
+      documentId,
+      clauseNumber: "preamble",
+      heading: "Preamble",
+      text: preambleText,
+      language,
+      page,
+      contentHash: hash(preambleText),
     });
   }
   return clauses;
@@ -121,8 +143,12 @@ export function buildImpactProposal({
   ].join(" ")).join("\n");
   const affectedModules = mapLegalTopicsToModules(topics, changedText);
   return {
-    proposalId: `reg-${hash(`${documentId}:${extractedTextHash ?? changedText}`).slice(0, 16)}`,
-    documentId, sourceUrl, jurisdiction, publicationDate, effectiveDateCandidate,
+    proposalId: "reg-" + hash(documentId + ":" + (extractedTextHash ?? changedText)).slice(0, 16),
+    documentId,
+    sourceUrl,
+    jurisdiction,
+    publicationDate,
+    effectiveDateCandidate,
     extractedTextHash: extractedTextHash ?? hash(changedText),
     changeCount: changes.length,
     changes: changes.map(change => ({
