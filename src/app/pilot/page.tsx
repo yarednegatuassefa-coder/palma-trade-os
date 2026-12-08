@@ -54,7 +54,7 @@ export default function CommercialFieldworkPage() {
   const [formBusy,setFormBusy] = useState(false);
 
   const loadWorkspace = useCallback(async (selectedCompany?:string) => {
-    setLoading(true); setError("");
+    setLoading(true); setError(""); setCompanyId(""); setZones([]); setProducts([]); setDatabaseRows([]); setPendingRows([]); setMemberships([]);
     try {
       const supabase = createClient();
       const {data:{user},error:userError} = await supabase.auth.getUser();
@@ -87,12 +87,6 @@ export default function CommercialFieldworkPage() {
   },[]);
 
   useEffect(()=>{void loadWorkspace();},[loadWorkspace]);
-
-  useEffect(()=>{
-    if (!loading && !backupError) {
-      try { localStorage.setItem("palma-ops-v1",JSON.stringify({rows:[...pendingRows,...databaseRows]})); localStorage.setItem("palma-category-v1",category); } catch {}
-    }
-  },[pendingRows,databaseRows,category,loading,backupError]);
 
   const allRows = useMemo(()=>[...databaseRows,...pendingRows], [databaseRows,pendingRows]);
   const group = (kind:string)=>allRows.filter(r=>r.kind===kind);
