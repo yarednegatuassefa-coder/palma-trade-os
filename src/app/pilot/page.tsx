@@ -11,7 +11,7 @@ type Zone = { id:string; name:string; code:string };
 type Product = { id:string; name:string };
 type Membership = { company_id:string; role:string };
 type Assignment = Record<string, Record<string,string>>;
-type EvidenceRecord = { id:string; fieldwork_row_id:string|null; metadata:{source?:string;fieldwork_row?:FieldRow}|null; record_type:string; zone_id:string|null; origin_zone_id:string|null; destination_zone_id:string|null; occurred_on:string; subject_code:string|null; status:string; quantity:number|string; unit_price_etb:number|string; supplier_cost_etb:number|string; handling_etb:number|string; notes:string|null };
+type EvidenceRecord = { id:string; fieldwork_row_id?:string|null; metadata:{source?:string;fieldwork_row?:FieldRow}|null; record_type:string; zone_id:string|null; origin_zone_id:string|null; destination_zone_id:string|null; occurred_on:string; subject_code:string|null; status:string; quantity:number|string; unit_price_etb:number|string; supplier_cost_etb:number|string; handling_etb:number|string; notes:string|null };
 const TABS = ["overview","retailers","suppliers","delivery","economics","zones"] as const;
 type Tab = typeof TABS[number];
 const LABELS: Record<Tab,string> = {overview:"Overview",retailers:"Retailer demand",suppliers:"Supplier verification",delivery:"Transport quotes",economics:"SKU economics",zones:"Zone decisions"};
@@ -69,7 +69,7 @@ export default function CommercialFieldworkPage() {
       const [zoneResult,productResult,recordResult] = await Promise.all([
         supabase.from("commercial_zones").select("id,name,code").eq("company_id",activeCompany).order("name"),
         supabase.from("products").select("id,name").eq("company_id",activeCompany).order("name"),
-        supabase.from("commercial_evidence_records").select("id,company_id,record_type,zone_id,origin_zone_id,destination_zone_id,subject_code,status,occurred_on,evidence_grade,evidence_reference,quantity,unit_price_etb,supplier_cost_etb,freight_etb,handling_etb,tax_duty_etb,expected_loss_etb,payment_cost_etb,variable_delivery_etb,load_weight_kg,notes,metadata,fieldwork_row_id").eq("company_id",activeCompany).order("created_at",{ascending:false}).limit(5000),
+        supabase.from("commercial_evidence_records").select("id,company_id,record_type,zone_id,origin_zone_id,destination_zone_id,subject_code,status,occurred_on,evidence_grade,evidence_reference,quantity,unit_price_etb,supplier_cost_etb,freight_etb,handling_etb,tax_duty_etb,expected_loss_etb,payment_cost_etb,variable_delivery_etb,load_weight_kg,notes,metadata").eq("company_id",activeCompany).order("created_at",{ascending:false}).limit(5000),
       ]);
       if (zoneResult.error) throw zoneResult.error;
       if (productResult.error) throw productResult.error;
@@ -79,7 +79,7 @@ export default function CommercialFieldworkPage() {
       const db = fromDatabase(fieldworkRecords,zoneResult.data || []);
       setDatabaseRows(db);
       const local = localRows(); setBackupError(local.error);
-      const imported = new Set(fieldworkRecords.map(r=>r.fieldwork_row_id).filter(Boolean));
+      const imported = new Set(fieldworkRecords.map(r=>r.metadata?.fieldwork_row_id).filter((id): id is string => typeof id==="string" && id.length>0));
       setPendingRows(local.rows.filter(r=>!imported.has(r.id)));
       try { const savedCategory=localStorage.getItem("palma-category-v1"); if(savedCategory) setCategory(savedCategory); } catch {}
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load the company workspace."); }
@@ -135,7 +135,7 @@ export default function CommercialFieldworkPage() {
       }
       setNotice(`Import submitted for ${payload.length} legacy records. Existing source IDs were safely skipped. Your browser backup remains intact.`);
       await loadWorkspace(companyId);
-    } catch(e) { setError(e instanceof Error ? e.message : "Import failed. The original browser records were preserved."); }
+    } catch(e) { const message=e instanceof Error ? e.message : "Import failed."; setError(message.includes("fieldwork_row_id") || message.includes("on conflict") ? "The fieldwork idempotency migration is not installed yet. Your browser backup is intact; import remains disabled until the reviewed migration is applied." : message+" The original browser records were preserved."); }
     finally { setImportBusy(false); }
   }
 
