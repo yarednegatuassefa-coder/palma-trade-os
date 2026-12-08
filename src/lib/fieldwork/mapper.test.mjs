@@ -69,3 +69,9 @@ test("retains founder zone decisions as evidence logs, not purchase approvals",(
  assert.equal(mapped.record.metadata.record_purpose,"founder_zone_decision_log");
  assert.equal(mapped.record.status,"STOP");
 });
+
+test("accepts the original localStorage array format",()=>{
+ const result=validateLegacyPayload([row()]);
+ assert.deepEqual(result.errors,[]);
+ assert.equal(result.rows[0].id,"legacy-1");
+});
