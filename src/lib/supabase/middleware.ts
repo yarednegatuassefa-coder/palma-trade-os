@@ -9,10 +9,11 @@ export async function updateSession(request: NextRequest) {
     if (process.env.NODE_ENV === "production") return NextResponse.redirect(new URL("/configuration-error", request.url));
     return response;
   }
+  type CookieUpdate = { name: string; value: string; options?: Parameters<NextResponse["cookies"]["set"]>[2] };
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
-      setAll: values => {
+      setAll: (values: CookieUpdate[]) => {
         values.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
