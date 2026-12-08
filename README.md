@@ -22,7 +22,7 @@ Set:
 
 Then run `npm install`, `npm run dev`.
 
-The project uses Supabase Auth OTP for existing users only (`shouldCreateUser: false`). Founder A must provision company memberships in `company_memberships`; no user can self-assign a company role. Existing account `yarednegatuassefa@gmail.com` is provisioned as Founder A on the production project.
+The project uses Supabase Auth OTP for existing users only (`shouldCreateUser: false`). Founder A must provision company memberships in `company_memberships`; no user can self-assign a company role. The initial Founder A membership is provisioned directly in the production database; user-specific membership bootstrap is not part of the reusable migration.
 
 ## Data integrity
 - A/B/C/D evidence grades; OSM/OpenInfraMap data is not proof of commercial demand or operational service capacity.
