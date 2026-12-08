@@ -148,7 +148,7 @@ export default function CommercialFieldworkPage() {
     const components = kind==="sku" ? ["supplier","freight","handling","tax","loss","payment","delivery"].map(key=>key+"="+Number(form.get(key)||0)) : [];
     const notes = [String(form.get("notes")||""),...components].filter(Boolean).join(" | ");
     const cost = kind==="sku" ? ["supplier","freight","handling","tax","loss","payment","delivery"].reduce((sum,key)=>sum+Number(form.get(key)||0),0) : Number(form.get("cost")||0);
-    const row:FieldRow={id:crypto.randomUUID(),kind,date:String(form.get("date")||""),zone:String(form.get("zone")||""),name:String(form.get("name")||""),originZone:kind==="delivery"?String(form.get("origin")||""):"",sku:String(form.get("sku")||""),status:String(form.get("status")||""),qty:Number(form.get("qty")||0),price:Number(form.get("price")||0),cost,notes};
+    const row:FieldRow={id:crypto.randomUUID(),kind,date:String(form.get("date")||""),zone:zoneName(String(form.get("zone")||"")),name:String(form.get("name")||""),originZone:kind==="delivery"?zoneName(String(form.get("origin")||"")):"",sku:String(form.get("sku")||""),status:String(form.get("status")||""),qty:Number(form.get("qty")||0),price:Number(form.get("price")||0),cost,notes};
     const batchId=crypto.randomUUID();
     const mapped=mapLegacyRow(row,{companyId,userId,zones,products,zoneAssignments:{[row.id]:{zone:String(form.get("zone")||""),origin:String(form.get("origin")||""),destination:String(form.get("zone")||"")}},batchId});
     if(!mapped.record) { setError(mapped.error || "Record could not be mapped to a company zone."); return; }
