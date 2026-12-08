@@ -102,3 +102,23 @@ Use anonymous retailer/supplier codes and approximate coordinates in shared anal
 - ../templates/distribution-zone-scorecard.csv
 - ../templates/commercial-decision-log.csv
 - geospatial-intelligence.md
+
+## Public-source candidate market nodes (discovery only)
+
+These are fieldwork starting points, not verified Palma suppliers, customer accounts or demand clusters. Verify current market activity, product sections, operating arrangements and exact locations before recording Grade A/B evidence.
+
+| Candidate node | Initial role to investigate | Qualification |
+|---|---|---|
+| Merkato / Addis Ketema | Broad wholesale and retail trade; product-specific trading sections | District-scale market, not a single supplier pin; identify the relevant tera and SKU category |
+| Ehil/Yehil Berenda / Mesalemiya | Grain and cereal wholesale | Relevant only if the selected product hypothesis includes grains/cereals |
+| Lafto Vegetable & Fruit Market Centre / Haile Garment | Fresh produce wholesale and redistribution | Relevant only for produce; verify current vendors, availability, seasonal supply and delivery terms |
+| Shola Market / Megenagna | General neighborhood retail and market trade | Candidate retail observation area; actual shop-level demand must be sampled |
+| Piassa / Arada | Historic central commercial area; potential fruit/retail trade observations | Historical references do not prove current wholesale concentration |
+
+Public discovery references (accessed 8 Dec 2026):
+- USDA FAS, Ethiopia Exporter Guide 2026: https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Exporter+Guide+Annual_Addis+Ababa_Ethiopia_ET2026-0006.pdf
+- Ruit, Addis Ababa produce market overview: https://ruit.et/freshproduce/addis-ababa-produce-markets
+- Addis Chamber, value-chain studies: https://addischamber.com/wp-content/uploads/2024/01/Value-Chain-Studies-on-Selected-Agricultural-High-Value-Products.pdf
+- UN-Habitat, State of Addis Ababa: https://unhabitat.org/sites/default/files/2022/06/state_of_addis_ababa-compressed.pdf
+
+These sources identify candidate nodes and market structure; they do not replace retailer interviews, supplier identity checks, current quotations or route validation. Do not use published market descriptions as evidence of a specific vendor's stock, price, credit terms or willingness to supply Palma.
