@@ -53,7 +53,7 @@ export function extractClauses(input, { documentId, language = "unknown", page =
     if (match) {
       push();
       const number = match[1] ?? match[2].trim();
-      current = { number, heading: (match[3] ?? "").trim(), body: [] };
+      current = { number, heading: (match[3] ?? "").replace(/^[.)]\\s*/, "").trim(), body: [] };
     } else if (current) current.body.push(line);
     else preamble.push(line);
   }
