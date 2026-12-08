@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:finance": "node --test src/lib/finance/ledger.test.mjs",
     "test:procurement": "node --test src/lib/finance/procurement.test.mjs",
-    "test": "npm run test:finance && npm run test:procurement"
+    "test": "npm run test:finance && npm run test:procurement && npm run test:fieldwork",
+    "test:fieldwork": "node --test src/lib/fieldwork/mapper.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
