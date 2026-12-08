@@ -32,6 +32,6 @@ export default async function Home() {
       const count = counts.find(c => c.companyId === company.id)?.count;
       return <article className="company-card" key={company.id}><div className="company-card-head"><span className="status-dot"/>{company.status.replaceAll("_", " ")}</div><h2>{company.trading_name || company.legal_name}</h2><p>{company.legal_name}</p><dl><div><dt>Your role</dt><dd>{membership?.role.replaceAll("_", " ")}</dd></div><div><dt>Base currency</dt><dd>{company.base_currency}</dd></div><div><dt>Timezone</dt><dd>{company.timezone}</dd></div><div><dt>Commercial evidence records</dt><dd>{count === null || count === undefined ? "Unavailable" : count}</dd></div></dl><div className="company-card-foot">Tenant-scoped database connection</div></article>;
     })}</section>
-    <section className="workspace-note"><b>Foundation release</b><p>Authentication, membership verification and tenant-scoped reads are implemented here. The legacy fieldwork pilot remains at <a href="/pilot">/pilot</a> and still uses local device storage; its database migration is a separate release gate.</p></section>
+    <section className="workspace-note"><b>Foundation release</b><p>Authentication, membership verification and tenant-scoped reads are implemented here. The commercial fieldwork module is available at <a href="/pilot">/pilot</a>. It uses the authenticated company session; the browser backup remains a recovery copy until the reviewed import migration is applied.</p></section>
   </main>;
 }
