@@ -56,18 +56,18 @@ export default function ProcurementPage(){
  useEffect(()=>{void load();},[load]);
 
  async function createRequest(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);
+  e.preventDefault();if(busy)return;const formElement=e.currentTarget;const form=new FormData(formElement);
   const purpose=String(form.get("purpose")||"").trim(),amount=String(form.get("estimated_total")||"").trim();
   if(purpose.length<8||purpose.length>1000){setError("Purpose must be between 8 and 1,000 characters.");return;}
   if(!decimal(amount)){setError("Enter a positive ETB estimate with no more than two decimal places.");return;}
   setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {error:insertError}=await db.from("purchase_requests").insert({company_id:companyId,requested_by:userId,purpose,estimated_total:amount,currency:"ETB",status:"draft"});if(insertError)throw insertError;setNotice("Draft purchase request saved. It creates no purchase commitment.");e.currentTarget.reset();setRequestOpen(false);await load(companyId);}
+  try{const db=createClient();const {error:insertError}=await db.from("purchase_requests").insert({company_id:companyId,requested_by:userId,purpose,estimated_total:amount,currency:"ETB",status:"draft"});if(insertError)throw insertError;setNotice("Draft purchase request saved. It creates no purchase commitment.");formElement.reset();setRequestOpen(false);await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Purchase request was not saved.");}
   finally{setBusy(false);}
  }
  async function submitRequest(id:string){
   if(busy)return;setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {error:updateError}=await db.from("purchase_requests").update({status:"submitted"}).eq("id",id).eq("company_id",companyId).eq("requested_by",userId).eq("status","draft");if(updateError)throw updateError;setNotice("Request submitted for Founder A review. No order has been placed.");await load(companyId);}
+  try{const db=createClient();const {data:updated,error:updateError}=await db.from("purchase_requests").update({status:"submitted"}).eq("id",id).eq("company_id",companyId).eq("requested_by",userId).eq("status","draft").select("id").maybeSingle();if(updateError)throw updateError;if(!updated)throw new Error("No matching draft request was updated. Refresh and verify its current status.");setNotice("Request submitted for Founder A review. No order has been placed.");await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Request could not be submitted.");}
   finally{setBusy(false);}
  }
@@ -84,7 +84,7 @@ export default function ProcurementPage(){
   const supplierId=String(form.get("supplier_id")||""),productId=String(form.get("product_id")||""),cost=String(form.get("quoted_unit_cost")||"").trim(),freight=String(form.get("delivery_cost")||"0").trim();
   if(!supplierId||!productId||!decimal(cost)||!/^\d{1,12}(?:\.\d{1,2})?$/.test(freight)){setError("Choose a supplier and product, and enter valid quote and delivery amounts.");return;}
   setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {error:insertError}=await db.from("supplier_quotes").insert({company_id:companyId,supplier_id:supplierId,product_id:productId,quoted_unit_cost:cost,currency:"ETB",minimum_order_qty:String(form.get("minimum_order_qty")||"").trim()||null,lead_time_days:String(form.get("lead_time_days")||"").trim()?Number(form.get("lead_time_days")):null,quote_valid_until:String(form.get("quote_valid_until")||"")||null,delivery_cost:freight,payment_terms:String(form.get("payment_terms")||"").trim()||null,source_document:String(form.get("source_document")||"").trim()||null,verified:false});if(insertError)throw insertError;setNotice("Supplier quote saved as unverified evidence.");e.currentTarget.reset();setQuoteOpen(false);await load(companyId);}
+  try{const db=createClient();const {error:insertError}=await db.from("supplier_quotes").insert({company_id:companyId,supplier_id:supplierId,product_id:productId,quoted_unit_cost:cost,currency:"ETB",minimum_order_qty:minimum||null,lead_time_days:lead?Number(lead):null,quote_valid_until:String(form.get("quote_valid_until")||"")||null,delivery_cost:freight,payment_terms:String(form.get("payment_terms")||"").trim()||null,source_document:String(form.get("source_document")||"").trim()||null,verified:false});if(insertError)throw insertError;setNotice("Supplier quote saved as unverified evidence.");e.currentTarget.reset();setQuoteOpen(false);await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Supplier quote was not saved.");}
   finally{setBusy(false);}
  }
