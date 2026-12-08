@@ -350,3 +350,23 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+
+-- Founder A currently has a table-level DELETE policy. Prevent deletion from
+-- erasing an approved commitment from envelope/monthly authority aggregates.
+CREATE OR REPLACE FUNCTION public.prevent_purchase_order_delete_after_approval()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF OLD.status <> 'draft' THEN
+    RAISE EXCEPTION 'Only unsubmitted draft purchase orders may be deleted; cancel or reverse later states';
+  END IF;
+  RETURN OLD;
+END;
+$$;
+
+CREATE TRIGGER purchase_order_no_delete_after_submission
+BEFORE DELETE ON public.purchase_orders
+FOR EACH ROW EXECUTE FUNCTION public.prevent_purchase_order_delete_after_approval();
