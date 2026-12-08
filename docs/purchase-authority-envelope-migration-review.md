@@ -29,7 +29,7 @@ Before merge, validate in a disposable Supabase/Postgres project:
 12. Revocation blocks new approvals but does not erase existing commitments.
 13. Cross-company envelope references fail.
 14. Finance/operations cannot approve POs merely because they can prepare them.
-15. Existing historical POs with null envelope remain readable and immutable as before.
+15. Existing historical POs with null envelope remain readable and immutable as before.\n16. Founder A's current DELETE policy cannot erase any submitted, approved, received or cancelled PO; only an unsubmitted draft can be deleted.
 
 ## Important implementation note
 
