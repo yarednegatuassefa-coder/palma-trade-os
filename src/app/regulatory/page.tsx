@@ -24,6 +24,10 @@ type Discovery = {
   status: string;
 };
 
+type ImpactProposal = { proposalId: string; title: string; sourceName: string; sourceUrl: string; jurisdiction: string; changeCount: number; affectedModules: string[]; status: string; activationAllowed: boolean; generatedAt: string; };
+
+type Proposals = { generatedAt: string | null; items: ImpactProposal[]; };
+
 type Inbox = {
   generatedAt: string | null;
   monitorMode: string;
@@ -34,6 +38,7 @@ type Inbox = {
 };
 
 const inboxUrl = "https://raw.githubusercontent.com/yarednegatuassefa-coder/palma-trade-os/main/data/regulatory/discoveries.json";
+const proposalsUrl = "https://raw.githubusercontent.com/yarednegatuassefa-coder/palma-trade-os/main/data/regulatory/impact-proposals.json";
 
 async function loadInbox(): Promise<Inbox | null> {
   try {
@@ -45,6 +50,10 @@ async function loadInbox(): Promise<Inbox | null> {
   }
 }
 
+async function loadProposals(): Promise<Proposals | null> {
+  try { const response = await fetch(proposalsUrl, { next: { revalidate: 300 } }); if (!response.ok) return null; return await response.json() as Proposals; } catch { return null; }
+}
+
 function dateLabel(value: string | null | undefined) {
   if (!value) return "Not yet run";
   return new Intl.DateTimeFormat("en-ET", {
@@ -53,7 +62,7 @@ function dateLabel(value: string | null | undefined) {
 }
 
 export default async function RegulatoryInboxPage() {
-  const inbox = await loadInbox();
+  const [inbox, proposals] = await Promise.all([loadInbox(), loadProposals()]);
   const healthy = inbox?.sourceHealth.filter(source => source.status === "healthy").length ?? 0;
   const total = inbox?.sourceHealth.length ?? 0;
 
@@ -109,6 +118,31 @@ export default async function RegulatoryInboxPage() {
                   {item.topics.map(topic => <span key={topic} style={{ fontSize: 11, border: "1px solid #dce4df", borderRadius: 99, padding: "3px 8px" }}>{topic}</span>)}
                 </div>
                 <a href={item.url} target="_blank" rel="noreferrer" style={{ color: "#176b4b", fontWeight: 700, fontSize: 13 }}>Open official publication source ↗</a>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section style={{ marginBottom: 28 }}>
+        <h2 style={{ fontSize: 21 }}>Legal change impact proposals</h2>
+        <p style={{ color: "#65756c", lineHeight: 1.6 }}>Clause-level changes are mapped to potentially affected Palma modules. These are engineering review proposals, not legal advice or active rules.</p>
+        {!proposals ? <p style={{ color: "#9a4a27" }}>No impact-proposal snapshot is available yet.</p> : proposals.items.length === 0 ? (
+          <p style={{ color: "#65756c" }}>No amendment comparisons have produced proposals yet. First versions establish document baselines; later revisions can be compared.</p>
+        ) : (
+          <div style={{ display: "grid", gap: 10 }}>
+            {proposals.items.map(item => (
+              <article key={item.proposalId} style={{ border: "1px solid #dce4df", borderRadius: 12, padding: 17 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                  <strong>{item.title}</strong>
+                  <span style={{ fontSize: 11, color: "#8a5b21", background: "#fff5df", borderRadius: 99, padding: "4px 9px" }}>Needs legal review</span>
+                </div>
+                <div style={{ color: "#65756c", fontSize: 12, margin: "8px 0" }}>{item.sourceName} · {item.jurisdiction} · {item.changeCount} changed clauses</div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                  {item.affectedModules.map(module => <span key={module} style={{ fontSize: 11, border: "1px solid #dce4df", borderRadius: 99, padding: "3px 8px" }}>{module}</span>)}
+                </div>
+                <a href={item.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "#176b4b", fontWeight: 700, fontSize: 13 }}>Review official source ↗</a>
+                <div style={{ fontSize: 11, color: "#65756c", marginTop: 8 }}>Activation prohibited: {String(!item.activationAllowed)}</div>
               </article>
             ))}
           </div>
