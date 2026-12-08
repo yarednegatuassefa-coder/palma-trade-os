@@ -88,7 +88,7 @@ export default function CommercialFieldworkPage() {
     if (!loading) {
       try { localStorage.setItem("palma-ops-v1",JSON.stringify({rows:[...pendingRows,...databaseRows]})); localStorage.setItem("palma-category-v1",category); } catch {}
     }
-  },[pendingRows,databaseRows,category,loading]);
+  },[pendingRows,databaseRows,category,loading,backupError]);
 
   const allRows = useMemo(()=>[...databaseRows,...pendingRows], [databaseRows,pendingRows]);
   const group = (kind:string)=>allRows.filter(r=>r.kind===kind);
