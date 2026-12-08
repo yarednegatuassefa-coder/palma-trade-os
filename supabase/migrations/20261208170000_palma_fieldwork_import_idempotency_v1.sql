@@ -6,7 +6,7 @@ alter table public.commercial_evidence_records
 
 create unique index if not exists commercial_evidence_company_fieldwork_row_uidx
   on public.commercial_evidence_records (company_id, fieldwork_row_id)
-  where fieldwork_row_id is not null;
+;
 
 comment on column public.commercial_evidence_records.fieldwork_row_id is
   'Stable source-row identity for idempotent fieldwork imports; derived from metadata.fieldwork_row_id.';
