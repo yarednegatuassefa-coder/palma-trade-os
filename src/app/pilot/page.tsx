@@ -85,7 +85,7 @@ export default function CommercialFieldworkPage() {
   useEffect(()=>{void loadWorkspace();},[loadWorkspace]);
 
   useEffect(()=>{
-    if (!loading) {
+    if (!loading && !backupError) {
       try { localStorage.setItem("palma-ops-v1",JSON.stringify({rows:[...pendingRows,...databaseRows]})); localStorage.setItem("palma-category-v1",category); } catch {}
     }
   },[pendingRows,databaseRows,category,loading,backupError]);
