@@ -35,6 +35,12 @@ Evidence-led operating system for Palma Tech Solutions, Trading & Ventures PLC (
 ## Decision rule
 No inventory purchase until retailer evidence, comparable supplier quotations, fully loaded contribution, cash requirement, tax/licensing checks and founder approval are all documented. A positive gross margin alone is insufficient.
 
+## Geospatial intelligence
+- `docs/geospatial-intelligence.md`
+- `templates/geospatial-observations.csv`
+
+OpenInfraMap/OSM features are discovery leads only. They do not verify utility capacity, reliability, road condition, freight capacity or retailer demand. Field verification and commercial evidence remain mandatory.
+
 ## Repository map
 - `docs/retailer-interview-guide.md`
 - `docs/supplier-quotation-request.md`
