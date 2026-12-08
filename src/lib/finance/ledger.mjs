@@ -65,14 +65,16 @@ export function calculateMovingAverageCost({
   if (receiptQty === 0n) throw new RangeError("receiptQuantityMilli must be greater than zero");
 
   const totalQty = openingQty + receiptQty;
-  // Keep the exact weighted numerator at milli-unit precision until final rounding.
-  const weightedNumerator = openingValue * 1000n + receiptQty * receiptCost;
-  const unitCost = roundHalfUp(weightedNumerator, totalQty);
-  const inventoryValue = roundHalfUp(totalQty * unitCost, 1000n);
+  // Round the receipt's extended value once to the currency's minor unit.
+  // Carry that exact value forward; do not recreate the ledger value from a rounded unit cost.
+  const receiptValue = roundHalfUp(receiptQty * receiptCost, 1000n);
+  const inventoryValue = openingValue + receiptValue;
+  const unitCost = roundHalfUp(inventoryValue * 1000n, totalQty);
 
   return Object.freeze({
     totalQuantityMilli: totalQty.toString(),
     weightedAverageUnitCostMinor: unitCost.toString(),
+    receiptValueMinor: receiptValue.toString(),
     inventoryValueMinor: inventoryValue.toString(),
     method: "moving_weighted_average",
     currency: "ETB",
