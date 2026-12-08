@@ -128,7 +128,8 @@ BEGIN
       FROM public.purchase_orders po
       WHERE po.company_id = NEW.company_id
         AND po.request_id = NEW.request_id
-        AND po.status IN ('approved','sent','part_received','received')
+        -- Include cancelled orders too: cancellation does not erase the
+        -- historical related-transaction amount or permit request splitting.
         AND (TG_OP = 'INSERT' OR po.id <> NEW.id);
 
       IF related_request_total + NEW.total > 2000 THEN
