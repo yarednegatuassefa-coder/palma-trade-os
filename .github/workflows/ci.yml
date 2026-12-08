@@ -1,7 +1,7 @@
 name: Palma Control Tower CI
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/authenticated-database-foundation]
   push:
     branches: [main]
 permissions:
