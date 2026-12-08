@@ -1,0 +1,143 @@
+[
+  {
+    "id": "moj-laws",
+    "name": "Federal Ministry of Justice — Laws Portal",
+    "url": "https://justice.gov.et/en/laws/",
+    "jurisdiction": "ET-FED",
+    "topics": [
+      "federal-law",
+      "tax",
+      "trade",
+      "corporate",
+      "employment",
+      "licensing"
+    ],
+    "allowedHosts": [
+      "justice.gov.et"
+    ],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "moj-tax-customs",
+    "name": "Ministry of Justice — Taxation and Customs",
+    "url": "https://justice.gov.et/en/sector/taxation-customs/",
+    "jurisdiction": "ET-FED",
+    "topics": [
+      "tax",
+      "customs",
+      "import",
+      "export"
+    ],
+    "allowedHosts": [
+      "justice.gov.et"
+    ],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "moj-business-trade",
+    "name": "Ministry of Justice — Business, Trade and Investment",
+    "url": "https://justice.gov.et/en/sector/business-trade-investment/",
+    "jurisdiction": "ET-FED",
+    "topics": [
+      "company-law",
+      "trade",
+      "investment",
+      "licensing"
+    ],
+    "allowedHosts": [
+      "justice.gov.et"
+    ],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "moj-trade-commercial",
+    "name": "Ministry of Justice — Trade and Commercial Regulations",
+    "url": "https://justice.gov.et/en/sector/trade-commercial-regulations/",
+    "jurisdiction": "ET-FED",
+    "topics": [
+      "trade",
+      "commercial-law",
+      "consumer-protection",
+      "licensing"
+    ],
+    "allowedHosts": [
+      "justice.gov.et"
+    ],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "mor-domestic-law",
+    "name": "Ministry of Revenue — Domestic Law and Regulation",
+    "url": "https://www.mor.gov.et/domestic-law-regulation",
+    "jurisdiction": "ET-FED",
+    "topics": [
+      "tax",
+      "customs",
+      "tax-administration"
+    ],
+    "allowedHosts": [
+      "www.mor.gov.et",
+      "mor.gov.et"
+    ],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "fjli-national-law-hub",
+    "name": "Federal Law and Justice Institute — National Law Hub",
+    "url": "https://fjli.gov.et/Tedocs/",
+    "jurisdiction": "ET-FED",
+    "topics": [
+      "federal-law",
+      "regional-law",
+      "proclamations",
+      "regulations",
+      "directives"
+    ],
+    "allowedHosts": [
+      "fjli.gov.et",
+      "www.fjli.gov.et"
+    ],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "fjli-regional-law-index",
+    "name": "Federal Law and Justice Institute — Regional State Law Index",
+    "url": "https://fjli.gov.et/Tedocs/nb.php",
+    "jurisdiction": "ET-REGIONAL",
+    "topics": [
+      "regional-law",
+      "oromia",
+      "addis-ababa",
+      "regional-proclamations"
+    ],
+    "allowedHosts": [
+      "fjli.gov.et",
+      "www.fjli.gov.et"
+    ],
+    "enabled": true,
+    "pollHours": 6
+  },
+  {
+    "id": "oromia-revenue-bureau",
+    "name": "Oromia Revenue Bureau — Official Portal",
+    "url": "https://orb.gov.et/index.php/en/",
+    "jurisdiction": "ET-OR",
+    "topics": [
+      "regional-tax",
+      "tax-administration",
+      "taxpayer-obligations"
+    ],
+    "allowedHosts": [
+      "orb.gov.et",
+      "www.orb.gov.et"
+    ],
+    "enabled": true,
+    "pollHours": 6
+  }
+]

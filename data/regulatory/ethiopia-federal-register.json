@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "registryStatus": "initial-source-inventory-not-legal-validation",
+  "lastReviewed": "2026-12-08",
+  "jurisdiction": "Ethiopia",
+  "records": [
+    {
+      "id": "ET-FED-VAT-REG-570-2025",
+      "title": "Council of Ministers Value Added Tax Regulation No. 570/2025",
+      "instrumentType": "regulation",
+      "status": "pending_validation",
+      "publishedOn": "2026-01-26",
+      "effectiveFrom": null,
+      "topics": ["vat", "tax-registration", "tax-invoicing"],
+      "sourceUrls": ["https://justice.gov.et/en/law/570-2025-value-added-tax-regulation/"],
+      "notes": "Official Ministry of Justice record. Confirm commencement and consolidated text against the Gazette and subsequent amendments before operational use."
+    },
+    {
+      "id": "ET-FED-VAT-REG-596-2026",
+      "title": "Federal Value Added Tax (Amendment) Regulation No. 596/2026",
+      "instrumentType": "regulation",
+      "status": "pending_validation",
+      "publishedOn": "2026-12-03",
+      "effectiveFrom": null,
+      "topics": ["vat", "tax-registration"],
+      "sourceUrls": [
+        "https://justice.gov.et/en/law/",
+        "https://justice.gov.et/wp-content/uploads/2026/12/ደንብ-ቁጥር-596-2019.pdf"
+      ],
+      "notes": "The official listing dates this instrument 3 December 2026. Gazette text includes amendments to VAT registration categories and thresholds; no threshold is activated in Palma pending full legal review."
+    },
+    {
+      "id": "ET-FED-INCOME-REG-597-2026",
+      "title": "Federal Income Tax Regulation No. 597/2026 (further amendment)",
+      "instrumentType": "regulation",
+      "status": "pending_validation",
+      "publishedOn": "2026-11-06",
+      "effectiveFrom": null,
+      "topics": ["income-tax", "business-tax"],
+      "sourceUrls": [
+        "https://justice.gov.et/en/law/",
+        "https://justice.gov.et/wp-content/uploads/2026/11/ደንብ-ቁጥር-597-2019.pdf"
+      ],
+      "notes": "Official Ministry of Justice record and Federal Negarit Gazette text located. Clause-by-clause consolidated interpretation and commencement require review."
+    },
+    {
+      "id": "ET-FED-TAX-ADMIN-PROC-1434-2026",
+      "title": "Tax Administration Proclamation (Amendment) Proclamation No. 1434/2026",
+      "instrumentType": "proclamation",
+      "status": "pending_validation",
+      "publishedOn": "2026-07-30",
+      "effectiveFrom": null,
+      "topics": ["tax-administration", "taxpayer-obligations", "tax-penalties", "tax-procedure"],
+      "sourceUrls": ["https://justice.gov.et/en/law/tax-administration-proclamation-amendment-proclamation-no-1434-2026/"],
+      "notes": "Official Ministry of Justice page marks the instrument in force. Confirm exact commencement and interaction with the principal proclamation before encoding obligations."
+    },
+    {
+      "id": "ET-FED-CUSTOMS-PROC-1425-2026",
+      "title": "Customs Proclamation (as amended), Further Amendment No. 1425/2026",
+      "instrumentType": "proclamation",
+      "status": "pending_validation",
+      "publishedOn": "2026-07-23",
+      "effectiveFrom": null,
+      "topics": ["customs", "import", "export", "tariff"],
+      "sourceUrls": ["https://justice.gov.et/en/sector/taxation-customs/"],
+      "notes": "Official Ministry of Justice taxation and customs sector listing. Obtain and review the complete Gazette text and related tariff schedules."
+    },
+    {
+      "id": "ET-FED-INVESTMENT-INCENTIVE-REG-586-2026",
+      "title": "Investment Tax and Customs Incentives Regulation No. 586/2026",
+      "instrumentType": "regulation",
+      "status": "pending_validation",
+      "publishedOn": "2026-09-25",
+      "effectiveFrom": null,
+      "topics": ["investment-incentives", "customs", "income-tax"],
+      "sourceUrls": ["https://justice.gov.et/en/sector/taxation-customs/"],
+      "notes": "Incentives are not presumed to apply to Palma. Eligibility, licensing, investment registration and conditions require case-specific review."
+    },
+    {
+      "id": "ET-FED-BENEFICIAL-OWNERSHIP-REG-592-2026",
+      "title": "Transparency of Legal Persons Beneficial Ownership Information Regulation No. 592/2026",
+      "instrumentType": "regulation",
+      "status": "pending_validation",
+      "publishedOn": "2026-07-10",
+      "effectiveFrom": null,
+      "topics": ["company-law", "beneficial-ownership", "corporate-disclosure"],
+      "sourceUrls": ["https://justice.gov.et/en/sector/business-trade-investment/"],
+      "notes": "Official Ministry of Justice sector listing. Scope, filing authority, transition periods and applicability to a PLC require legal review."
+    },
+    {
+      "id": "ET-FED-AGRIBUSINESS-PROC-1433-2026",
+      "title": "Agribusiness Company Proclamation No. 1433/2026",
+      "instrumentType": "proclamation",
+      "status": "pending_validation",
+      "publishedOn": "2026-11-06",
+      "effectiveFrom": null,
+      "topics": ["agribusiness", "company-law", "licensing"],
+      "sourceUrls": ["https://justice.gov.et/en/sector/business-trade-investment/"],
+      "notes": "Relevant only if Palma enters the covered agribusiness activities. Applicability and licensing consequences need specialist review."
+    }
+  ]
+}
