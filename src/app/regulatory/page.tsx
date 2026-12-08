@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "../../lib/supabase/server";
 export const revalidate = 300;
 
 type SourceHealth = {
@@ -53,6 +55,14 @@ function dateLabel(value: string | null | undefined) {
 }
 
 export default async function RegulatoryInboxPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: memberships, error: membershipError } = await supabase
+    .from("company_memberships").select("company_id")
+    .eq("user_id", user.id).eq("active", true).limit(1);
+  if (membershipError || !memberships?.length) redirect("/");
+
   const inbox = await loadInbox();
   const healthy = inbox?.sourceHealth.filter(source => source.status === "healthy").length ?? 0;
   const total = inbox?.sourceHealth.length ?? 0;
