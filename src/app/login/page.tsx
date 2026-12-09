@@ -85,20 +85,20 @@ export default function LoginPage() {
           <form onSubmit={verifyCode}>
             <label htmlFor="email">Work email</label>
             <input id="email" type="email" value={email} readOnly />
-            <label htmlFor="token">Six-digit email code</label>
+            <label htmlFor="token">Email verification code</label>
             <input
               id="token"
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
+              pattern="[0-9]{6,8}"
+              maxLength={8}
               required
               value={token}
-              onChange={(event) => setToken(event.target.value.replace(/\D/g, "").slice(0, 6))}
-              placeholder="123456"
+              onChange={(event) => setToken(event.target.value.replace(/\D/g, "").slice(0, 8))}
+              placeholder="Enter code from email"
             />
-            <button type="submit" disabled={busy || token.length !== 6}>
+            <button type="submit" disabled={busy || token.length < 6 || token.length > 8}>
               {busy ? "Verifying…" : "Verify and sign in"}
             </button>
             <button
