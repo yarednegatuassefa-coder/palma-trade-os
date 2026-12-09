@@ -48,6 +48,8 @@ CREATE INDEX artifact_template_versions_latest_idx
 ALTER TABLE public.artifact_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.artifact_template_versions ENABLE ROW LEVEL SECURITY;
 
+REVOKE ALL ON public.artifact_templates FROM anon, authenticated;
+REVOKE ALL ON public.artifact_template_versions FROM anon, authenticated;
 GRANT SELECT ON public.artifact_templates TO authenticated;
 GRANT SELECT ON public.artifact_template_versions TO authenticated;
 
