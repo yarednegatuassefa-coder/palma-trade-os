@@ -91,7 +91,7 @@ export default async function ArtifactLibraryPage({ searchParams }: { searchPara
     && matchesFilters(template, versions.find(item => item.template_id === template.id
       && item.version === template.current_version && item.review_status === "in_review")));
   const divisions = [...new Set(templateRows.map(item => item.division))].sort();
-  const typeCount = templateRows.filter(item => item.status === "published").length;
+  const typeCount = templateRows.filter(item => item.status === "published" && versions.some(version => version.template_id === item.id && version.version === item.current_version && version.review_status === "approved")).length;
   const versionByTemplate = new Map(versions.map(item => [item.template_id + ":" + item.version, item]));
 
   return (
