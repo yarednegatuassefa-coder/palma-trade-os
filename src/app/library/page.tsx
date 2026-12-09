@@ -14,6 +14,7 @@ type Template = {
   artifact_type: string;
   division: string;
   current_version: number;
+  status: string;
   updated_at: string;
 };
 type TemplateVersion = {
@@ -25,6 +26,7 @@ type TemplateVersion = {
   prerequisites: string[];
   inputs: string[];
   outputs: string[];
+  review_status: string;
   created_at: string;
 };
 
@@ -55,10 +57,10 @@ export default async function ArtifactLibraryPage({ searchParams }: { searchPara
   const companyIds = [...new Set(memberships.map(item => item.company_id))];
   const { data: templates, error: templateError } = await supabase
     .from("artifact_templates")
-    .select("id,company_id,slug,title,description,artifact_type,division,current_version,updated_at")
+    .select("id,company_id,slug,title,description,artifact_type,division,current_version,status,updated_at")
     .in("company_id", companyIds)
     .eq("visibility", "company")
-    .eq("status", "published")
+    .in("status", ["published", "draft"])
     .order("updated_at", { ascending: false });
 
   const templateRows = (templates || []) as Template[];
@@ -67,25 +69,29 @@ export default async function ArtifactLibraryPage({ searchParams }: { searchPara
   let versionError: string | null = null;
   if (templateIds.length) {
     const result = await supabase.from("artifact_template_versions")
-      .select("id,template_id,version,purpose,content_text,prerequisites,inputs,outputs,created_at")
-      .in("template_id", templateIds)
-      .eq("review_status", "approved");
+      .select("id,template_id,version,purpose,content_text,prerequisites,inputs,outputs,review_status,created_at")
+      .in("template_id", templateIds);
     if (result.error) versionError = result.error.message;
     else versions = (result.data || []) as TemplateVersion[];
   }
 
   const migrationMissing = Boolean(templateError && /artifact_templates|schema cache|does not exist|could not find/i.test(templateError.message));
   const loadError = templateError?.message || versionError;
-  const approved = templateRows.filter(template => {
-    const version = versions.find(item => item.template_id === template.id && item.version === template.current_version);
+  const matchesFilters = (template: Template, version: TemplateVersion | undefined) => {
     if (!version) return false;
     const haystack = [template.title, template.description, template.division, template.artifact_type, version.purpose].join(" ").toLowerCase();
     return (!query || haystack.includes(query.toLowerCase()))
       && (!selectedType || template.artifact_type === selectedType)
       && (!selectedDivision || template.division === selectedDivision);
-  });
+  };
+  const approved = templateRows.filter(template => template.status === "published"
+    && matchesFilters(template, versions.find(item => item.template_id === template.id
+      && item.version === template.current_version && item.review_status === "approved")));
+  const drafts = templateRows.filter(template => template.status === "draft"
+    && matchesFilters(template, versions.find(item => item.template_id === template.id
+      && item.version === template.current_version && item.review_status === "in_review")));
   const divisions = [...new Set(templateRows.map(item => item.division))].sort();
-  const typeCount = templateRows.length;
+  const typeCount = templateRows.filter(item => item.status === "published").length;
   const versionByTemplate = new Map(versions.map(item => [item.template_id + ":" + item.version, item]));
 
   return (
@@ -107,13 +113,13 @@ export default async function ArtifactLibraryPage({ searchParams }: { searchPara
 
       <section className="module-kpis library-kpis" aria-label="Library summary">
         <div><small>Published templates</small><b>{typeCount}</b></div>
-        <div><small>Matching results</small><b>{loadError ? "—" : approved.length}</b></div>
+        <div><small>Awaiting review</small><b>{loadError ? "—" : drafts.length}</b></div>
         <div><small>Company access</small><b>Private</b></div>
         <div><small>Public sharing</small><b>Off</b></div>
       </section>
 
       <section className="module-section library-filters">
-        <div className="module-section-head"><div><p className="eyebrow">DISCOVER</p><h2>Artifact catalogue</h2><p>Search titles, descriptions, divisions and intended uses. Only published templates with an approved current version appear.</p></div></div>
+        <div className="module-section-head"><div><p className="eyebrow">DISCOVER</p><h2>Artifact catalogue</h2><p>Search titles, descriptions, divisions and intended uses. Published templates appear in the catalogue; drafts are separated into the company review queue.</p></div></div>
         <form method="get" action="/library" className="library-filter-form">
           <label className="library-search">Search the library<input name="q" type="search" maxLength={100} defaultValue={query} placeholder="e.g. supplier, landed cost, retailer demand" /></label>
           <label>Artifact type<select name="type" defaultValue={selectedType}><option value="">All types</option>{Object.entries(TYPE_LABELS).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -131,8 +137,8 @@ export default async function ArtifactLibraryPage({ searchParams }: { searchPara
       ) : approved.length === 0 ? (
         <section className="module-section library-empty">
           <div className="library-empty-mark">P</div>
-          <h2>{typeCount === 0 ? "Your company library is ready for its first approved templates." : "No templates match these filters."}</h2>
-          <p>{typeCount === 0 ? "The initial catalogue schema includes neutral evidence-capture templates. If none are visible, confirm the migration was applied to this environment and that your account has active company membership." : "Clear the filters or try another search. Draft and unreviewed material is intentionally excluded."}</p>
+          <h2>{typeCount === 0 ? "No templates have been published yet." : "No published templates match these filters."}</h2>
+          <p>{typeCount === 0 ? "Starter templates are awaiting company review below. Nothing is treated as approved or published until an authorised reviewer completes that process." : "Clear the filters or try another search. Drafts remain separate from the published catalogue."}</p>
           {typeCount > 0 && <Link href="/library">Clear filters</Link>}
         </section>
       ) : (
@@ -161,6 +167,30 @@ export default async function ArtifactLibraryPage({ searchParams }: { searchPara
               </article>
             );
           })}
+        </section>
+      )}
+
+      {drafts.length > 0 && (
+        <section className="module-section library-review-queue" aria-label="Templates awaiting review">
+          <div className="module-section-head"><div><p className="eyebrow">COMPANY REVIEW QUEUE</p><h2>Starter templates awaiting review</h2><p>These drafts are visible to active members of this company, but are not part of the published catalogue. No approval action is available in this release.</p></div><span className="library-review-count">{drafts.length} pending</span></div>
+          <div className="library-grid">
+            {drafts.map(template => {
+              const version = versionByTemplate.get(template.id + ":" + template.current_version);
+              if (!version) return null;
+              return <article className="library-card" key={template.id}>
+                <div className="library-card-top"><span className="library-type">{TYPE_LABELS[template.artifact_type] || template.artifact_type}</span><span className="library-review-status">Awaiting review</span></div>
+                <p className="library-division">{template.division}</p><h2>{template.title}</h2><p className="library-description">{template.description}</p>
+                <details className="library-preview"><summary>Review draft content</summary><div className="library-preview-body">
+                  <h3>Purpose</h3><p>{version.purpose}</p>
+                  <h3>Prerequisites</h3><ul>{version.prerequisites.map((item,index)=><li key={index}>{item}</li>)}</ul>
+                  <h3>Inputs</h3><ul>{version.inputs.map((item,index)=><li key={index}>{item}</li>)}</ul>
+                  <h3>Expected outputs</h3><ul>{version.outputs.map((item,index)=><li key={index}>{item}</li>)}</ul>
+                  <h3>Template content</h3><pre>{version.content_text}</pre>
+                </div></details>
+                <p className="library-card-foot">Draft · Not approved · Not available for reuse</p>
+              </article>;
+            })}
+          </div>
         </section>
       )}
 
