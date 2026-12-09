@@ -32,7 +32,7 @@ CREATE TABLE public.artifact_template_versions (
   prerequisites jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(prerequisites) = 'array'),
   inputs jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(inputs) = 'array'),
   outputs jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(outputs) = 'array'),
-  review_status text NOT NULL DEFAULT 'approved' CHECK (review_status IN ('draft','in_review','approved','rejected')),
+  review_status text NOT NULL DEFAULT 'draft' CHECK (review_status IN ('draft','in_review','approved','rejected')),
   created_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (company_id, template_id, version),
@@ -79,7 +79,15 @@ USING (
       AND t.company_id = artifact_template_versions.company_id
       AND m.user_id = (SELECT auth.uid()) AND m.active
       AND (
-        (t.visibility = 'company' AND t.status IN ('published','draft'))
+        (
+          t.visibility = 'company' AND t.status = 'published'
+          AND artifact_template_versions.version = t.current_version
+          AND artifact_template_versions.review_status = 'approved'
+        )
+        OR (
+          t.visibility = 'company' AND t.status = 'draft'
+          AND artifact_template_versions.review_status IN ('draft','in_review')
+        )
         OR t.owner_id = (SELECT auth.uid())
       )
   )
