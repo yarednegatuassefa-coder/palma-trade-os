@@ -103,7 +103,7 @@ export default function InventoryPage() {
 
   const activeProducts = products.filter(p => p.active).length;
   const activeLocations = locations.filter(l => l.active).length;
-  const lowStock = balances.filter(b => b.product.active && b.quantity <= number(b.product.reorder_level));
+  const lowStock = balances.filter(b => b.product.active && number(b.product.reorder_level) > 0 && b.quantity <= number(b.product.reorder_level));
 
   async function createLocation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (busy) return;
@@ -163,7 +163,7 @@ export default function InventoryPage() {
         {balances.map(b => <tr key={b.product.id + b.location.id}>
           <td><b>{b.product.sku}</b><br />{b.product.name}</td><td>{b.location.name}</td>
           <td>{quantity(b.quantity, b.product.unit)}</td><td>{quantity(number(b.product.reorder_level), b.product.unit)}</td>
-          <td><span className="module-status">{b.quantity <= number(b.product.reorder_level) ? "reorder review" : "recorded balance"}</span></td>
+          <td><span className="module-status">{number(b.product.reorder_level) > 0 && b.quantity <= number(b.product.reorder_level) ? "reorder review" : "recorded balance"}</span></td>
         </tr>)}
       </tbody></table></div> : <div className="module-empty">No stock movements have been recorded for this company. A product catalogue or purchase order does not count as stock on hand.</div>}
     </section>
