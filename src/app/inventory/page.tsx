@@ -28,8 +28,6 @@ async function readAll<T>(query: RangeQuery<T>): Promise<T[]> {
 const number = (value: string | number | null | undefined) => Number(value || 0);
 const quantity = (value: number, unit: string) =>
   new Intl.NumberFormat("en-ET", { maximumFractionDigits: 3 }).format(value) + " " + unit;
-const money = (value: number) =>
-  new Intl.NumberFormat("en-ET", { style: "currency", currency: "ETB", maximumFractionDigits: 2 }).format(value);
 
 export default function InventoryPage() {
   const [memberships, setMemberships] = useState<Membership[]>([]);
@@ -39,7 +37,11 @@ export default function InventoryPage() {
   const [movements, setMovements] = useState<Movement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [refreshedAt, setRefreshedAt] = useState("");\n  const [locationOpen, setLocationOpen] = useState(false);\n  const [productOpen, setProductOpen] = useState(false);\n  const [busy, setBusy] = useState(false);\n  const [notice, setNotice] = useState("");
+  const [refreshedAt, setRefreshedAt] = useState("");
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [productOpen, setProductOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async (selected?: string) => {
     setLoading(true);
@@ -112,7 +114,29 @@ export default function InventoryPage() {
   const totalUnits = balances.reduce((sum, b) => sum + b.quantity, 0);
   const inventoryValue = balances.reduce((sum, b) => sum + b.value, 0);
 
-  async function createLocation(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault(); if (busy) return;\n    const form = event.currentTarget; const name = String(new FormData(form).get("name") || "").trim();\n    if (name.length < 2 || name.length > 120) { setError("Location name must be between 2 and 120 characters."); return; }\n    setBusy(true); setError(""); setNotice("");\n    try { const db = createClient(); const { error: insertError } = await db.from("locations").insert({ company_id: companyId, name, address: String(new FormData(form).get("address") || "").trim() || null, active: true }); if (insertError) throw insertError; setNotice("Storage location created."); form.reset(); setLocationOpen(false); await load(companyId); }\n    catch (e) { setError(e instanceof Error ? e.message : "Location was not created."); }\n    finally { setBusy(false); }\n  }\n\n  async function createProduct(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault(); if (busy) return;\n    const form = event.currentTarget; const data = new FormData(form);\n    const sku = String(data.get("sku") || "").trim(); const name = String(data.get("name") || "").trim();\n    const unit = String(data.get("unit") || "").trim(); const reorder = String(data.get("reorder_level") || "0").trim();\n    if (!sku || sku.length > 80 || name.length < 2 || name.length > 160 || !unit || unit.length > 30 || !/^\\d{1,12}(?:\\.\\d{1,3})?$/.test(reorder) || Number(reorder) < 0) { setError("Enter a valid SKU, product name, unit and non-negative reorder level."); return; }\n    setBusy(true); setError(""); setNotice("");\n    try { const db = createClient(); const { error: insertError } = await db.from("products").insert({ company_id: companyId, sku, name, category: String(data.get("category") || "").trim() || null, unit, reorder_level: reorder, active: true }); if (insertError) throw insertError; setNotice("Product created in the company catalogue."); form.reset(); setProductOpen(false); await load(companyId); }\n    catch (e) { setError(e instanceof Error ? e.message : "Product was not created."); }\n    finally { setBusy(false); }\n  }\n\n  if (loading) return <main className="module-shell"><section className="module-card"><p className="eyebrow">PALMA / INVENTORY</p><h1>Loading stock ledger…</h1></section></main>;
+  async function createLocation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (busy) return;
+    const form = event.currentTarget; const name = String(new FormData(form).get("name") || "").trim();
+    if (name.length < 2 || name.length > 120) { setError("Location name must be between 2 and 120 characters."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try { const db = createClient(); const { error: insertError } = await db.from("locations").insert({ company_id: companyId, name, address: String(new FormData(form).get("address") || "").trim() || null, active: true }); if (insertError) throw insertError; setNotice("Storage location created."); form.reset(); setLocationOpen(false); await load(companyId); }
+    catch (e) { setError(e instanceof Error ? e.message : "Location was not created."); }
+    finally { setBusy(false); }
+  }
+
+  async function createProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (busy) return;
+    const form = event.currentTarget; const data = new FormData(form);
+    const sku = String(data.get("sku") || "").trim(); const name = String(data.get("name") || "").trim();
+    const unit = String(data.get("unit") || "").trim(); const reorder = String(data.get("reorder_level") || "0").trim();
+    if (!sku || sku.length > 80 || name.length < 2 || name.length > 160 || !unit || unit.length > 30 || !/^\\d{1,12}(?:\\.\\d{1,3})?$/.test(reorder) || Number(reorder) < 0) { setError("Enter a valid SKU, product name, unit and non-negative reorder level."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try { const db = createClient(); const { error: insertError } = await db.from("products").insert({ company_id: companyId, sku, name, category: String(data.get("category") || "").trim() || null, unit, reorder_level: reorder, active: true }); if (insertError) throw insertError; setNotice("Product created in the company catalogue."); form.reset(); setProductOpen(false); await load(companyId); }
+    catch (e) { setError(e instanceof Error ? e.message : "Product was not created."); }
+    finally { setBusy(false); }
+  }
+
+  if (loading) return <main className="module-shell"><section className="module-card"><p className="eyebrow">PALMA / INVENTORY</p><h1>Loading stock ledger…</h1></section></main>;
   if (error && !companyId) return <main className="module-shell"><section className="module-card"><h1>Inventory workspace unavailable</h1><p>{error}</p><a href="/login">Sign in</a></section></main>;
 
   return <main className="module-shell">
@@ -132,7 +156,8 @@ export default function InventoryPage() {
       <h1>Inventory control</h1>
       <p>On-hand quantities are calculated from recorded inventory movements. This release is read-only: it does not receive goods, transfer stock or adjust balances.</p>
     </section>
-    {error && <div className="module-alert" role="alert">{error}</div>}\n    {notice && <div className="module-notice" role="status">{notice}</div>}
+    {error && <div className="module-alert" role="alert">{error}</div>}
+    {notice && <div className="module-notice" role="status">{notice}</div>}
     <section className="module-kpis">
       <div><small>Active SKUs</small><b>{activeProducts}</b></div>
       <div><small>Active locations</small><b>{activeLocations}</b></div>
@@ -140,7 +165,9 @@ export default function InventoryPage() {
       <div><small>Recorded movements</small><b>{movements.length}</b></div>
     </section>
     <section className="module-section">
-      <div className="module-section-head"><div><p className="eyebrow">INVENTORY / 01</p><h2>Stock position</h2><p>Balances are the sum of movement quantities by product and location. Zero-movement combinations appear as zero stock.</p></div><div className="module-button-row"><button className="module-secondary" onClick={() => setProductOpen(x => !x)}>Add product</button><button onClick={() => setLocationOpen(x => !x)}>Add location +</button></div></div>\n      {productOpen && <form className="module-form module-form-grid" onSubmit={createProduct}><label>SKU<input name="sku" required maxLength={80}/></label><label>Product name<input name="name" required maxLength={160}/></label><label>Category<input name="category"/></label><label>Unit (e.g. piece, carton, kg)<input name="unit" required maxLength={30}/></label><label>Reorder level<input name="reorder_level" type="number" min="0" step="0.001" defaultValue="0" required/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy ? "Saving…" : "Create product"}</button><button type="button" className="module-secondary" onClick={() => setProductOpen(false)}>Cancel</button></div></form>}\n      {locationOpen && <form className="module-form module-form-grid" onSubmit={createLocation}><label>Location name<input name="name" required maxLength={120} placeholder="Main warehouse"/></label><label>Address / description<input name="address" maxLength={500}/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy ? "Saving…" : "Create location"}</button><button type="button" className="module-secondary" onClick={() => setLocationOpen(false)}>Cancel</button></div></form>}
+      <div className="module-section-head"><div><p className="eyebrow">INVENTORY / 01</p><h2>Stock position</h2><p>Balances are the sum of movement quantities by product and location. Zero-movement combinations appear as zero stock.</p></div><div className="module-button-row"><button className="module-secondary" onClick={() => setProductOpen(x => !x)}>Add product</button><button onClick={() => setLocationOpen(x => !x)}>Add location +</button></div></div>
+      {productOpen && <form className="module-form module-form-grid" onSubmit={createProduct}><label>SKU<input name="sku" required maxLength={80}/></label><label>Product name<input name="name" required maxLength={160}/></label><label>Category<input name="category"/></label><label>Unit (e.g. piece, carton, kg)<input name="unit" required maxLength={30}/></label><label>Reorder level<input name="reorder_level" type="number" min="0" step="0.001" defaultValue="0" required/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy ? "Saving…" : "Create product"}</button><button type="button" className="module-secondary" onClick={() => setProductOpen(false)}>Cancel</button></div></form>}
+      {locationOpen && <form className="module-form module-form-grid" onSubmit={createLocation}><label>Location name<input name="name" required maxLength={120} placeholder="Main warehouse"/></label><label>Address / description<input name="address" maxLength={500}/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy ? "Saving…" : "Create location"}</button><button type="button" className="module-secondary" onClick={() => setLocationOpen(false)}>Cancel</button></div></form>}
       {balances.length ? <div className="module-table-wrap"><table><thead><tr><th>SKU / Product</th><th>Location</th><th>On hand</th><th>Reorder level</th><th>Control</th></tr></thead><tbody>
         {balances.map(b => <tr key={b.product.id + b.location.id}>
           <td><b>{b.product.sku}</b><br />{b.product.name}</td><td>{b.location.name}</td>
