@@ -11,7 +11,7 @@ type Movement = { id: string; product_id: string; location_id: string; movement_
 
 type Balance = { product: Product; location: Location; quantity: number; value: number };
 
-async function readAll<T>(query: any): Promise<T[]> {
+type RangeQuery<T> = { range(from: number, to: number): PromiseLike<{ data: T[] | null; error: { message: string } | null }> };\n\nasync function readAll<T>(query: RangeQuery<T>): Promise<T[]> {
   const rows: T[] = [];
   const pageSize = 1000;
   for (let from = 0; ; from += pageSize) {
@@ -158,6 +158,6 @@ export default function InventoryPage() {
       </tbody></table></div> : <div className="module-empty">The movement ledger is empty. Goods receiving and stock adjustments are not enabled in this release.</div>}
       <p className="module-muted">Showing the latest 250 movements. Refreshed {refreshedAt || "—"}.</p>
     </section>
-    <section className="module-note"><b>Accounting boundary</b><p>Inventory valuation is indicative only, based on movement quantity × recorded unit cost. It is not a posted general-ledger balance. Goods receipt, costing method, write-offs and automatic journal generation remain future controlled workflows.</p></section>
+    <section className="module-empty"><b>Accounting boundary</b><p>Inventory valuation is indicative only, based on movement quantity × recorded unit cost. It is not a posted general-ledger balance. Goods receipt, costing method, write-offs and automatic journal generation remain future controlled workflows.</p></section>
   </main>;
 }
