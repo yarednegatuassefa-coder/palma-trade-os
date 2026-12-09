@@ -21,7 +21,7 @@ export default function LoginPage() {
     setMessage("");
     try {
       const supabase = createClient();
-      const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\\/+$/, "");
+      const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
       const redirectBase = configuredSiteUrl || window.location.origin;
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
