@@ -71,7 +71,7 @@ export default async function RegulatoryInboxPage() {
     <main style={{ maxWidth: 1120, margin: "0 auto", padding: "36px 22px 72px", color: "#17221d" }}>
       <header style={{ display: "flex", justifyContent: "space-between", gap: 20, flexWrap: "wrap", alignItems: "center", borderBottom: "1px solid #dce4df", paddingBottom: 22 }}>
         <div>
-          <div style={{ fontSize: 12, letterSpacing: 2, color: "#65756c", fontWeight: 700 }}>PALMA TRADE OS / INTELLIGENCE</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}><img src="/brand/palma-wordmark.svg" alt="Palma" style={{ width: 170, height: "auto" }} /><span style={{ fontSize: 12, letterSpacing: 2, color: "#65756c", fontWeight: 700 }}>TRADE OS / INTELLIGENCE</span></div>
           <h1 style={{ fontSize: 34, lineHeight: 1.1, margin: "12px 0 8px" }}>Regulatory intelligence</h1>
           <p style={{ margin: 0, color: "#65756c" }}>Automatic discovery from official Ethiopian publication sources.</p>
         </div>

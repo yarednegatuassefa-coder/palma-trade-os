@@ -59,7 +59,7 @@ export default function LoginPage() {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <div className="auth-mark">P.</div>
+        <div className="logo-sheen"><img className="auth-brand" src="/brand/palma-wordmark.svg" alt="Palma" /></div>
         <p className="eyebrow">PALMA TRADE OS</p>
         <h1>{step === "email" ? "Sign in to your workspace" : "Enter your sign-in code"}</h1>
         <p className="auth-copy">

@@ -143,3 +143,24 @@
 .journal-totals{display:flex;gap:22px;flex-wrap:wrap;padding-top:12px;font-size:10px;color:#788477}.journal-totals b{color:#26372e}
 @media(max-width:850px){.workspace-module-links{grid-template-columns:1fr}.module-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.module-section-head{align-items:flex-start;flex-direction:column}.module-header{align-items:flex-start;flex-direction:column;padding:14px 0}.module-header-actions{gap:12px}}
 @media(max-width:560px){.module-shell{padding-left:14px;padding-right:14px}.module-form,.module-form-grid{grid-template-columns:1fr}.module-span{grid-column:auto}.module-kpis{gap:8px}.module-kpis>div{padding:13px}.module-kpis b{font-size:26px}.module-section{padding:15px}.module-button-row{flex-wrap:wrap}.journal-totals{gap:10px}}
+
+/* Palma brand system */
+.brand-image{display:block;width:174px;height:auto;max-width:100%;object-fit:contain}
+.auth-brand{width:min(100%,290px);height:auto;display:block;margin:0 0 22px}
+.brand-lockup{display:flex;align-items:center;gap:14px}
+.brand-lockup img{width:178px;height:auto;display:block}
+.auth-card .auth-brand{width:250px;max-width:100%;margin:0 0 24px}
+.logo-sheen{position:relative;display:inline-block;isolation:isolate;overflow:hidden}
+.logo-sheen::after{content:"";position:absolute;inset:-15% -45%;pointer-events:none;background:linear-gradient(108deg,transparent 38%,#ffffff00 44%,#d9ffe5b8 49%,#ffffffef 51%,#b9f5c8a0 54%,transparent 61%);transform:translateX(-115%) skewX(-15deg);animation:palma-sheen 7s ease-in-out infinite;mix-blend-mode:screen}
+.logo-sheen>img{display:block;width:100%;height:auto}
+@keyframes palma-sheen{0%,62%{transform:translateX(-115%) skewX(-15deg)}82%,100%{transform:translateX(115%) skewX(-15deg)}}
+@media(prefers-reduced-motion:reduce){.logo-sheen::after{animation:none;display:none}}
+@media(max-width:600px){.brand-lockup img{width:148px}.auth-card .auth-brand{width:220px}}
+
+/* Consistent Palma mark across ERP modules */
+.module-brand{display:flex;align-items:center;gap:12px}
+.module-brand img{width:132px;height:auto;display:block}
+.module-brand span{font-size:10px;letter-spacing:.12em}
+.fieldwork-sidebar .brand-lockup img{width:174px;height:auto;display:block}
+.fieldwork-sidebar .brand-lockup{padding-bottom:22px}
+@media(max-width:600px){.module-brand img{width:112px}.fieldwork-sidebar .brand-lockup img{width:145px}}
