@@ -62,7 +62,7 @@ USING (
       AND m.user_id = (SELECT auth.uid()) AND m.active
   )
   AND (
-    (visibility = 'company' AND status = 'published')
+    (visibility = 'company' AND status IN ('published','draft'))
     OR owner_id = (SELECT auth.uid())
   )
 );
@@ -79,7 +79,7 @@ USING (
       AND t.company_id = artifact_template_versions.company_id
       AND m.user_id = (SELECT auth.uid()) AND m.active
       AND (
-        (t.visibility = 'company' AND t.status = 'published')
+        (t.visibility = 'company' AND t.status IN ('published','draft'))
         OR t.owner_id = (SELECT auth.uid())
       )
   )
@@ -98,6 +98,8 @@ $$;
 CREATE TRIGGER artifact_template_versions_immutable
 BEFORE UPDATE OR DELETE ON public.artifact_template_versions
 FOR EACH ROW EXECUTE FUNCTION public.prevent_artifact_template_version_mutation();
+
+REVOKE ALL ON FUNCTION public.prevent_artifact_template_version_mutation() FROM PUBLIC, anon, authenticated;
 
 -- Seed neutral working templates for each existing company. These capture evidence;
 -- they do not establish legal, accounting, procurement or product-quality policy.
@@ -256,14 +258,14 @@ This record is a decision-support document. It does not grant delegated authorit
 inserted AS (
   INSERT INTO public.artifact_templates
     (company_id,slug,title,description,artifact_type,division,visibility,status,current_version)
-  SELECT c.id,s.slug,s.title,s.description,s.artifact_type,s.division,'company','published',1
+  SELECT c.id,s.slug,s.title,s.description,s.artifact_type,s.division,'company','draft',1
   FROM public.companies c CROSS JOIN seeds s
   ON CONFLICT (company_id,slug) DO NOTHING
   RETURNING id,company_id,slug
 )
 INSERT INTO public.artifact_template_versions
   (company_id,template_id,version,purpose,content_type,content_text,prerequisites,inputs,outputs,review_status)
-SELECT t.company_id,t.id,1,s.purpose,'text/plain',s.content_text,s.prerequisites,s.inputs,s.outputs,'approved'
+SELECT t.company_id,t.id,1,s.purpose,'text/plain',s.content_text,s.prerequisites,s.inputs,s.outputs,'in_review'
 FROM inserted t
 JOIN seeds s ON s.slug=t.slug
 ON CONFLICT (company_id,template_id,version) DO NOTHING;
