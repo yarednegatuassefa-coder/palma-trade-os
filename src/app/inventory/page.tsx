@@ -11,7 +11,9 @@ type Movement = { id: string; product_id: string; location_id: string; movement_
 
 type Balance = { product: Product; location: Location; quantity: number; value: number };
 
-type RangeQuery<T> = { range(from: number, to: number): PromiseLike<{ data: T[] | null; error: { message: string } | null }> };\n\nasync function readAll<T>(query: RangeQuery<T>): Promise<T[]> {
+type RangeQuery<T> = { range(from: number, to: number): PromiseLike<{ data: T[] | null; error: { message: string } | null }> };
+
+async function readAll<T>(query: RangeQuery<T>): Promise<T[]> {
   const rows: T[] = [];
   const pageSize = 1000;
   for (let from = 0; ; from += pageSize) {
