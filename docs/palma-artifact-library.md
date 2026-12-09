@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Artifact Library is an authenticated, company-scoped catalogue of reviewed reusable business templates. It borrows the discovery-and-reuse interaction pattern from public artifact galleries without adopting public sharing, creator feeds or cross-company discovery.
+The Artifact Library is an authenticated, company-scoped catalogue with a published-template catalogue and a separate company review queue for starter drafts. It borrows the discovery-and-reuse interaction pattern from public artifact galleries without adopting public sharing, creator feeds or cross-company discovery.
 
 ## v1 scope
 
@@ -12,9 +12,9 @@ The Artifact Library is an authenticated, company-scoped catalogue of reviewed r
 - Show the current approved version and last-updated date.
 - Use the existing Palma green/white design system.
 - The homepage links to the library.
-- Seed four neutral evidence-capture / analysis templates for each existing company: supplier capability record, retailer demand interview, SKU landed-cost analysis and commercial pilot review.
+- Seed four neutral evidence-capture / analysis templates for each existing company: supplier capability record, retailer demand interview, SKU landed-cost analysis and commercial pilot review. They are inserted as drafts in the review queue, not as approved or published templates.
 
-The templates are blank working aids. They do not establish legal requirements, supplier approval, accounting treatment, tax treatment, procurement authority, purchase approval or a product-quality standard. Their content explicitly distinguishes evidence from assumptions and decisions.
+The templates are blank working aids awaiting company review. They are not approved policies and do not establish legal requirements, supplier approval, accounting treatment, tax treatment, procurement authority, purchase approval or a product-quality standard. Their content explicitly distinguishes evidence from assumptions and decisions. The v1 UI lets members inspect the drafts but does not let anyone approve or publish them.
 
 ## Security model
 
@@ -22,7 +22,7 @@ The templates are blank working aids. They do not establish legal requirements, 
 - Company IDs are derived from active `company_memberships` for the authenticated user.
 - Every template row is tenant-owned through `company_id`.
 - RLS requires an active membership in the same company.
-- v1 exposes only published company-visible templates and approved current versions.
+- v1 exposes published company-visible templates to the catalogue and company-visible drafts to the separate internal review queue; all access requires active membership.
 - Anonymous access is not granted.
 - Client roles receive SELECT only; INSERT, UPDATE and DELETE are revoked.
 - No public listing, public URL, cross-company search or service-role key is used.
