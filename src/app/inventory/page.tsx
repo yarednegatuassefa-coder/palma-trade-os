@@ -104,8 +104,6 @@ export default function InventoryPage() {
   const activeProducts = products.filter(p => p.active).length;
   const activeLocations = locations.filter(l => l.active).length;
   const lowStock = balances.filter(b => b.product.active && b.quantity <= number(b.product.reorder_level));
-  const totalUnits = balances.reduce((sum, b) => sum + b.quantity, 0);
-  const inventoryValue = balances.reduce((sum, b) => sum + b.value, 0);
 
   async function createLocation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (busy) return;
