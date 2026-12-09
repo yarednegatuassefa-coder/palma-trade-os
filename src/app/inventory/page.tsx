@@ -129,7 +129,7 @@ export default function InventoryPage() {
     const form = event.currentTarget; const data = new FormData(form);
     const sku = String(data.get("sku") || "").trim(); const name = String(data.get("name") || "").trim();
     const unit = String(data.get("unit") || "").trim(); const reorder = String(data.get("reorder_level") || "0").trim();
-    if (!sku || sku.length > 80 || name.length < 2 || name.length > 160 || !unit || unit.length > 30 || !/^\\d{1,12}(?:\\.\\d{1,3})?$/.test(reorder) || Number(reorder) < 0) { setError("Enter a valid SKU, product name, unit and non-negative reorder level."); return; }
+    if (!sku || sku.length > 80 || name.length < 2 || name.length > 160 || !unit || unit.length > 30 || !/^\d{1,12}(?:\.\d{1,3})?$/.test(reorder) || Number(reorder) < 0) { setError("Enter a valid SKU, product name, unit and non-negative reorder level."); return; }
     setBusy(true); setError(""); setNotice("");
     try { const db = createClient(); const { error: insertError } = await db.from("products").insert({ company_id: companyId, sku, name, category: String(data.get("category") || "").trim() || null, unit, reorder_level: reorder, active: true }); if (insertError) throw insertError; setNotice("Product created in the company catalogue."); form.reset(); setProductOpen(false); await load(companyId); }
     catch (e) { setError(e instanceof Error ? e.message : "Product was not created."); }
