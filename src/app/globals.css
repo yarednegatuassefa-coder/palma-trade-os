@@ -156,3 +156,11 @@
 @keyframes palma-sheen{0%,62%{transform:translateX(-115%) skewX(-15deg)}82%,100%{transform:translateX(115%) skewX(-15deg)}}
 @media(prefers-reduced-motion:reduce){.logo-sheen::after{animation:none;display:none}}
 @media(max-width:600px){.brand-lockup img{width:148px}.auth-card .auth-brand{width:220px}}
+
+/* Consistent Palma mark across ERP modules */
+.module-brand{display:flex;align-items:center;gap:12px}
+.module-brand img{width:132px;height:auto;display:block}
+.module-brand span{font-size:10px;letter-spacing:.12em}
+.fieldwork-sidebar .brand-lockup img{width:174px;height:auto;display:block}
+.fieldwork-sidebar .brand-lockup{padding-bottom:22px}
+@media(max-width:600px){.module-brand img{width:112px}.fieldwork-sidebar .brand-lockup img{width:145px}}
