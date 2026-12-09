@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
 
 type Membership = { company_id: string; role: string };
@@ -9,7 +9,7 @@ type Product = { id: string; sku: string; name: string; category: string | null;
 type Location = { id: string; name: string; address: string | null; active: boolean };
 type Movement = { id: string; product_id: string; location_id: string; movement_type: string; quantity_delta: string | number; unit_cost: string | number | null; reference_type: string | null; reference_id: string | null; reason: string | null; created_at: string };
 
-type Balance = { product: Product; location: Location; quantity: number; value: number };
+type Balance = { product: Product; location: Location; quantity: number };
 
 type RangeQuery<T> = { range(from: number, to: number): PromiseLike<{ data: T[] | null; error: { message: string } | null }> };
 
@@ -39,7 +39,7 @@ export default function InventoryPage() {
   const [movements, setMovements] = useState<Movement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [refreshedAt, setRefreshedAt] = useState("");
+  const [refreshedAt, setRefreshedAt] = useState("");\n  const [locationOpen, setLocationOpen] = useState(false);\n  const [productOpen, setProductOpen] = useState(false);\n  const [busy, setBusy] = useState(false);\n  const [notice, setNotice] = useState("");
 
   const load = useCallback(async (selected?: string) => {
     setLoading(true);
@@ -87,7 +87,7 @@ export default function InventoryPage() {
   const balances = useMemo(() => {
     const productById = new Map(products.map(p => [p.id, p]));
     const locationById = new Map(locations.map(l => [l.id, l]));
-    const totals = new Map<string, { quantity: number; value: number }>();
+    const totals = new Map<string, number>();
     for (const movement of movements) {
       const key = movement.product_id + ":" + movement.location_id;
       const current = totals.get(key) || { quantity: 0, value: 0 };
@@ -112,7 +112,7 @@ export default function InventoryPage() {
   const totalUnits = balances.reduce((sum, b) => sum + b.quantity, 0);
   const inventoryValue = balances.reduce((sum, b) => sum + b.value, 0);
 
-  if (loading) return <main className="module-shell"><section className="module-card"><p className="eyebrow">PALMA / INVENTORY</p><h1>Loading stock ledger…</h1></section></main>;
+  async function createLocation(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault(); if (busy) return;\n    const form = event.currentTarget; const name = String(new FormData(form).get("name") || "").trim();\n    if (name.length < 2 || name.length > 120) { setError("Location name must be between 2 and 120 characters."); return; }\n    setBusy(true); setError(""); setNotice("");\n    try { const db = createClient(); const { error: insertError } = await db.from("locations").insert({ company_id: companyId, name, address: String(new FormData(form).get("address") || "").trim() || null, active: true }); if (insertError) throw insertError; setNotice("Storage location created."); form.reset(); setLocationOpen(false); await load(companyId); }\n    catch (e) { setError(e instanceof Error ? e.message : "Location was not created."); }\n    finally { setBusy(false); }\n  }\n\n  async function createProduct(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault(); if (busy) return;\n    const form = event.currentTarget; const data = new FormData(form);\n    const sku = String(data.get("sku") || "").trim(); const name = String(data.get("name") || "").trim();\n    const unit = String(data.get("unit") || "").trim(); const reorder = String(data.get("reorder_level") || "0").trim();\n    if (!sku || sku.length > 80 || name.length < 2 || name.length > 160 || !unit || unit.length > 30 || !/^\\d{1,12}(?:\\.\\d{1,3})?$/.test(reorder) || Number(reorder) < 0) { setError("Enter a valid SKU, product name, unit and non-negative reorder level."); return; }\n    setBusy(true); setError(""); setNotice("");\n    try { const db = createClient(); const { error: insertError } = await db.from("products").insert({ company_id: companyId, sku, name, category: String(data.get("category") || "").trim() || null, unit, reorder_level: reorder, active: true }); if (insertError) throw insertError; setNotice("Product created in the company catalogue."); form.reset(); setProductOpen(false); await load(companyId); }\n    catch (e) { setError(e instanceof Error ? e.message : "Product was not created."); }\n    finally { setBusy(false); }\n  }\n\n  if (loading) return <main className="module-shell"><section className="module-card"><p className="eyebrow">PALMA / INVENTORY</p><h1>Loading stock ledger…</h1></section></main>;
   if (error && !companyId) return <main className="module-shell"><section className="module-card"><h1>Inventory workspace unavailable</h1><p>{error}</p><a href="/login">Sign in</a></section></main>;
 
   return <main className="module-shell">
@@ -132,7 +132,7 @@ export default function InventoryPage() {
       <h1>Inventory control</h1>
       <p>On-hand quantities are calculated from recorded inventory movements. This release is read-only: it does not receive goods, transfer stock or adjust balances.</p>
     </section>
-    {error && <div className="module-alert" role="alert">{error}</div>}
+    {error && <div className="module-alert" role="alert">{error}</div>}\n    {notice && <div className="module-notice" role="status">{notice}</div>}
     <section className="module-kpis">
       <div><small>Active SKUs</small><b>{activeProducts}</b></div>
       <div><small>Active locations</small><b>{activeLocations}</b></div>
@@ -140,12 +140,12 @@ export default function InventoryPage() {
       <div><small>Recorded movements</small><b>{movements.length}</b></div>
     </section>
     <section className="module-section">
-      <div className="module-section-head"><div><p className="eyebrow">INVENTORY / 01</p><h2>Stock position</h2><p>Balances are the sum of movement quantities by product and location.</p></div></div>
-      {balances.length ? <div className="module-table-wrap"><table><thead><tr><th>SKU / Product</th><th>Location</th><th>On hand</th><th>Reorder level</th><th>Indicative value</th><th>Control</th></tr></thead><tbody>
+      <div className="module-section-head"><div><p className="eyebrow">INVENTORY / 01</p><h2>Stock position</h2><p>Balances are the sum of movement quantities by product and location. Zero-movement combinations appear as zero stock.</p></div><div className="module-button-row"><button className="module-secondary" onClick={() => setProductOpen(x => !x)}>Add product</button><button onClick={() => setLocationOpen(x => !x)}>Add location +</button></div></div>\n      {productOpen && <form className="module-form module-form-grid" onSubmit={createProduct}><label>SKU<input name="sku" required maxLength={80}/></label><label>Product name<input name="name" required maxLength={160}/></label><label>Category<input name="category"/></label><label>Unit (e.g. piece, carton, kg)<input name="unit" required maxLength={30}/></label><label>Reorder level<input name="reorder_level" type="number" min="0" step="0.001" defaultValue="0" required/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy ? "Saving…" : "Create product"}</button><button type="button" className="module-secondary" onClick={() => setProductOpen(false)}>Cancel</button></div></form>}\n      {locationOpen && <form className="module-form module-form-grid" onSubmit={createLocation}><label>Location name<input name="name" required maxLength={120} placeholder="Main warehouse"/></label><label>Address / description<input name="address" maxLength={500}/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy ? "Saving…" : "Create location"}</button><button type="button" className="module-secondary" onClick={() => setLocationOpen(false)}>Cancel</button></div></form>}
+      {balances.length ? <div className="module-table-wrap"><table><thead><tr><th>SKU / Product</th><th>Location</th><th>On hand</th><th>Reorder level</th><th>Control</th></tr></thead><tbody>
         {balances.map(b => <tr key={b.product.id + b.location.id}>
           <td><b>{b.product.sku}</b><br />{b.product.name}</td><td>{b.location.name}</td>
           <td>{quantity(b.quantity, b.product.unit)}</td><td>{quantity(number(b.product.reorder_level), b.product.unit)}</td>
-          <td>{money(b.value)}</td><td><span className="module-status">{b.quantity <= number(b.product.reorder_level) ? "reorder review" : "recorded balance"}</span></td>
+          <td><span className="module-status">{b.quantity <= number(b.product.reorder_level) ? "reorder review" : "recorded balance"}</span></td>
         </tr>)}
       </tbody></table></div> : <div className="module-empty">No stock movements have been recorded for this company. A product catalogue or purchase order does not count as stock on hand.</div>}
     </section>
@@ -160,6 +160,6 @@ export default function InventoryPage() {
       </tbody></table></div> : <div className="module-empty">The movement ledger is empty. Goods receiving and stock adjustments are not enabled in this release.</div>}
       <p className="module-muted">Showing the latest 250 movements. Refreshed {refreshedAt || "—"}.</p>
     </section>
-    <section className="module-empty"><b>Accounting boundary</b><p>Inventory valuation is indicative only, based on movement quantity × recorded unit cost. It is not a posted general-ledger balance. Goods receipt, costing method, write-offs and automatic journal generation remain future controlled workflows.</p></section>
+    <section className="module-empty"><b>Accounting and audit boundary</b><p>This release displays quantities only. It does not calculate inventory value or post journals. The current database still permits authorised roles to edit or delete movement rows; an append-only, reversal-based ledger migration must be reviewed and deployed before these records are treated as audit-final. Goods receipt, transfers, costing and automatic journal generation remain future controlled workflows.</p></section>
   </main>;
 }
