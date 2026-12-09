@@ -8,7 +8,7 @@
 @keyframes palma-sheen{0%,62%{transform:translateX(-115%) skewX(-15deg)}82%,100%{transform:translateX(115%) skewX(-15deg)}}
 .hero .core{padding:0;border-radius:50%;overflow:hidden;background:#fff}
 .hero .core img{width:82px;height:82px;display:block}
-footer .foot-brand{display:block;max-width:390px;line-height:0}
+footer .foot-brand{display:block;max-width:390px;line-height:0;background:#fff;padding:10px 12px;border-radius:4px}
 footer .foot-brand img{width:100%;height:auto;display:block}
 footer>div{align-items:center}
 @media(max-width:900px){.header .brand img{width:160px}}
