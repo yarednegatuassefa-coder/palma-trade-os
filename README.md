@@ -98,6 +98,6 @@ See [the production migration inventory](docs/production-migration-inventory.md)
 
 ## Palma Artifact Library
 
-The authenticated `/library` route provides a private, company-scoped catalogue of approved reusable templates. It includes supplier capability capture, retailer demand interviews, SKU landed-cost analysis and commercial pilot review aids. These are evidence-capture templates, not approvals or authoritative legal/accounting policies. The catalogue is read-only in v1; template-copy workflows, editing and publishing are intentionally deferred until their ownership, provenance and audit controls are implemented.
+The authenticated `/library` route provides a private, company-scoped catalogue with a published-template area and a separate internal review queue for starter drafts. It includes supplier capability capture, retailer demand interviews, SKU landed-cost analysis and commercial pilot review aids. Starter templates remain in review and are not published or approved. They are evidence-capture aids, not approvals or authoritative legal/accounting policies. The catalogue is read-only in v1; template-copy workflows, editing and publishing are intentionally deferred until their ownership, provenance and audit controls are implemented.
 
 See [Palma Artifact Library v1](docs/palma-artifact-library.md). Its migration is source-controlled but has not been applied to production. Validate it against a disposable database with the existing Palma schema and RLS baseline before production use.
