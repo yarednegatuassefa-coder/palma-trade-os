@@ -95,3 +95,9 @@ The production schema still lacks purchase-order lines, goods-receipt headers/li
 ## Production migration inventory
 
 See [the production migration inventory](docs/production-migration-inventory.md). The listed migrations have already been applied to the current production project; do not reapply them. The original pre-migration schema baseline still needs to be reconstructed and validated before this repository can provision a fresh Supabase project from zero.
+
+## Palma Artifact Library
+
+The authenticated `/library` route provides a private, company-scoped catalogue of approved reusable templates. It includes supplier capability capture, retailer demand interviews, SKU landed-cost analysis and commercial pilot review aids. These are evidence-capture templates, not approvals or authoritative legal/accounting policies. The catalogue is read-only in v1; template-copy workflows, editing and publishing are intentionally deferred until their ownership, provenance and audit controls are implemented.
+
+See [Palma Artifact Library v1](docs/palma-artifact-library.md). Its migration is source-controlled but has not been applied to production. Validate it against a disposable database with the existing Palma schema and RLS baseline before production use.
