@@ -87,25 +87,18 @@ export default function InventoryPage() {
   useEffect(() => { void load(); }, [load]);
 
   const balances = useMemo(() => {
-    const productById = new Map(products.map(p => [p.id, p]));
-    const locationById = new Map(locations.map(l => [l.id, l]));
     const totals = new Map<string, number>();
     for (const movement of movements) {
       const key = movement.product_id + ":" + movement.location_id;
-      const current = totals.get(key) || { quantity: 0, value: 0 };
-      const delta = number(movement.quantity_delta);
-      const cost = number(movement.unit_cost);
-      current.quantity += delta;
-      current.value += delta * cost;
-      totals.set(key, current);
+      totals.set(key, (totals.get(key) || 0) + number(movement.quantity_delta));
     }
-    return [...totals.entries()].map(([key, total]) => {
-      const [productId, locationId] = key.split(":");
-      const product = productById.get(productId);
-      const location = locationById.get(locationId);
-      return product && location ? { product, location, ...total } : null;
-    }).filter((row): row is Balance => row !== null)
-      .sort((a, b) => a.product.name.localeCompare(b.product.name) || a.location.name.localeCompare(b.location.name));
+    return products.flatMap(product => locations.map(location => ({
+      product,
+      location,
+      quantity: totals.get(product.id + ":" + location.id) || 0,
+    }))).sort((a, b) =>
+      a.product.name.localeCompare(b.product.name) || a.location.name.localeCompare(b.location.name)
+    );
   }, [products, locations, movements]);
 
   const activeProducts = products.filter(p => p.active).length;
