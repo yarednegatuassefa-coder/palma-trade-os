@@ -26,7 +26,7 @@ export default async function Home() {
   }));
 
   return <main className="workspace-shell">
-    <header className="workspace-top"><div className="brand-lockup"><span>P.</span><div><b>PALMA</b><small>TRADE OPERATIONS</small></div></div><form action={signOut}><button className="quiet-button">Sign out</button></form></header>
+    <header className="workspace-top"><div className="brand-lockup logo-sheen"><img src="/brand/palma-wordmark.svg" alt="Palma" /></div><form action={signOut}><button className="quiet-button">Sign out</button></form></header>
     <section className="workspace-intro"><p className="eyebrow">AUTHENTICATED COMPANY WORKSPACE</p><h1>Operational control starts with verified records.</h1><p>Signed in as {user.email ?? "authorised user"}. Access is checked against active company membership and enforced again by PostgreSQL row-level security.</p></section>
     <section className="company-grid">{(companies ?? []).map(company => {
       const membership = memberships.find(m => m.company_id === company.id);
