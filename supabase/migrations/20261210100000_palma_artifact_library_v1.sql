@@ -53,7 +53,7 @@ REVOKE ALL ON public.artifact_template_versions FROM anon, authenticated;
 GRANT SELECT ON public.artifact_templates TO authenticated;
 GRANT SELECT ON public.artifact_template_versions TO authenticated;
 
-CREATE POLICY "active company members read published company templates"
+CREATE POLICY "active company members read company templates"
 ON public.artifact_templates FOR SELECT TO authenticated
 USING (
   EXISTS (
