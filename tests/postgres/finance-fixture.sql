@@ -1,0 +1,36 @@
+-- Disposable baseline fixture for the finance migration integration test.
+-- This is deliberately minimal and is NOT a production bootstrap.
+CREATE ROLE authenticated NOLOGIN;
+CREATE SCHEMA auth;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE OR REPLACE FUNCTION auth.uid()
+RETURNS uuid
+LANGUAGE sql STABLE
+AS $$
+  SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+
+CREATE TABLE public.companies (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  trading_name text NOT NULL,
+  country_code char(2) NOT NULL
+);
+CREATE TABLE public.company_memberships (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id uuid NOT NULL REFERENCES public.companies(id),
+  user_id uuid NOT NULL REFERENCES auth.users(id),
+  active boolean NOT NULL DEFAULT true,
+  role text NOT NULL,
+  UNIQUE(company_id, user_id)
+);
+
+INSERT INTO auth.users(id) VALUES ('11111111-1111-4111-8111-111111111111');
+INSERT INTO public.companies(id, trading_name, country_code)
+VALUES ('22222222-2222-4222-8222-222222222222', 'Palma', 'ET');
+INSERT INTO public.company_memberships(company_id, user_id, active, role)
+VALUES (
+  '22222222-2222-4222-8222-222222222222',
+  '11111111-1111-4111-8111-111111111111',
+  true,
+  'founder_a'
+);
