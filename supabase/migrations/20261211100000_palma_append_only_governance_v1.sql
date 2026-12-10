@@ -20,7 +20,17 @@ CREATE TRIGGER inventory_movements_immutable
 BEFORE UPDATE OR DELETE ON public.inventory_movements
 FOR EACH ROW EXECUTE FUNCTION public.reject_inventory_movement_mutation();
 
+-- Finance tables were created after the original migration's table-wide GRANT.
+-- Explicit table grants are required; RLS remains the row-level authorization boundary.
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  public.accounting_periods,
+  public.chart_of_accounts,
+  public.journal_entries,
+  public.journal_lines
+TO authenticated;
+
 -- Audit rows are written by the SECURITY DEFINER trigger below, not by clients.
+GRANT SELECT ON public.audit_events TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.audit_events FROM anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.append_business_audit_event()
