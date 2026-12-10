@@ -34,7 +34,7 @@ WHERE e.company_id='22222222-2222-4222-8222-222222222222'
   AND (e.initiative_key='warehouse-stock' OR n=1);
 
 UPDATE public.purchase_requests SET status='approved'
-WHERE company_id='22222222-2222-4222-8222-222222222222';
+WHERE purpose LIKE 'Warehouse request %' OR purpose LIKE 'Monthly request %';
 
 -- Founder B cannot manufacture a second envelope to split the same initiative.
 SELECT set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
