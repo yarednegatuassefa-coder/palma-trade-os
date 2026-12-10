@@ -6,6 +6,7 @@ SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111
 INSERT INTO public.purchase_authority_envelopes(company_id,initiative_key,initiative_name,scope_description,approved_budget,created_by)
 VALUES
  ('22222222-2222-4222-8222-222222222222','warehouse-stock','Warehouse stock replenishment','Initial replenishment of the main warehouse inventory.',10000,'11111111-1111-4111-8111-111111111111'),
+ ('22222222-2222-4222-8222-222222222222','founder-a-large','Founder A large purchase','A larger strategic purchase approved directly by Founder A.',5000,'11111111-1111-4111-8111-111111111111'),
  ('22222222-2222-4222-8222-222222222222','monthly-1','Monthly initiative 1','Approved purchasing initiative for CI monthly cap test.',2000,'11111111-1111-4111-8111-111111111111'),
  ('22222222-2222-4222-8222-222222222222','monthly-2','Monthly initiative 2','Approved purchasing initiative for CI monthly cap test.',2000,'11111111-1111-4111-8111-111111111111'),
  ('22222222-2222-4222-8222-222222222222','monthly-3','Monthly initiative 3','Approved purchasing initiative for CI monthly cap test.',2000,'11111111-1111-4111-8111-111111111111'),
@@ -31,10 +32,33 @@ SELECT e.company_id,'11111111-1111-4111-8111-111111111111',
 FROM public.purchase_authority_envelopes e
 CROSS JOIN generate_series(1,2) n
 WHERE e.company_id='22222222-2222-4222-8222-222222222222'
+  AND e.initiative_key<>'founder-a-large'
   AND (e.initiative_key='warehouse-stock' OR n=1);
 
 UPDATE public.purchase_requests SET status='approved'
 WHERE purpose LIKE 'Warehouse request %' OR purpose LIKE 'Monthly request %';
+
+-- The approved envelope's scope and ceiling cannot be silently rewritten.
+DO $immutability$
+BEGIN
+  BEGIN
+    UPDATE public.purchase_authority_envelopes SET approved_budget=20000
+    WHERE initiative_key='warehouse-stock';
+    RAISE EXCEPTION 'TEST FAILURE: approved initiative budget was mutable';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: approved initiative budget was mutable' THEN RAISE; END IF;
+  END;
+END $immutability$;
+
+-- Founder A may approve a larger purchase within the approved initiative budget.
+INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
+SELECT e.company_id,'11111111-1111-4111-8111-111111111111','Founder A strategic purchase',4000,'ETB','draft',e.id
+FROM public.purchase_authority_envelopes e WHERE e.initiative_key='founder-a-large';
+UPDATE public.purchase_requests SET status='approved' WHERE purpose='Founder A strategic purchase';
+INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
+SELECT r.company_id,gen_random_uuid(),r.id,'CI-FOUNDER-A-LARGE',3500,3500,'ETB','draft',r.authority_envelope_id
+FROM public.purchase_requests r WHERE r.purpose='Founder A strategic purchase';
+UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-FOUNDER-A-LARGE';
 
 -- Founder B cannot manufacture a second envelope to split the same initiative.
 SELECT set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
