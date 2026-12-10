@@ -61,7 +61,7 @@ DECLARE po_status text; po_company uuid; product_active boolean; actor_role text
 BEGIN
   SELECT m.role INTO actor_role FROM public.company_memberships m
   WHERE m.company_id=NEW.company_id AND m.user_id=auth.uid() AND m.active LIMIT 1;
-  IF auth.uid() IS NULL OR actor_role NOT IN('founder_a','founder_b','finance','operations')
+  IF auth.uid() IS NULL OR actor_role IS NULL OR actor_role NOT IN('founder_a','founder_b','finance','operations')
     THEN RAISE EXCEPTION 'User is not authorised to manage purchase-order lines'; END IF;
   SELECT po.status,po.company_id INTO po_status,po_company
   FROM public.purchase_orders po WHERE po.id=NEW.purchase_order_id;
@@ -246,13 +246,15 @@ DECLARE
 BEGIN
   SELECT m.role INTO v_role FROM public.company_memberships m
   WHERE m.company_id=NEW.company_id AND m.user_id=auth.uid() AND m.active LIMIT 1;
-  IF auth.uid() IS NULL OR v_role NOT IN('founder_a','operations')
+  IF auth.uid() IS NULL OR v_role IS NULL OR v_role NOT IN('founder_a','operations')
     THEN RAISE EXCEPTION 'Only Founder A or Operations may manage or post goods receipts'; END IF;
   IF TG_OP='INSERT' THEN
     IF NEW.status<>'draft' OR NEW.received_by<>auth.uid() OR NEW.posted_by IS NOT NULL OR NEW.posted_at IS NOT NULL
       THEN RAISE EXCEPTION 'Goods receipts must be created as draft by the authenticated receiver'; END IF;
   ELSE
     IF OLD.status<>'draft' THEN RAISE EXCEPTION 'Posted goods receipts are immutable'; END IF;
+    IF NEW.status='draft' AND (NEW.posted_by IS NOT NULL OR NEW.posted_at IS NOT NULL)
+      THEN RAISE EXCEPTION 'Draft receipts cannot carry posting identity or timestamp'; END IF;
     IF NEW.company_id IS DISTINCT FROM OLD.company_id OR NEW.purchase_order_id IS DISTINCT FROM OLD.purchase_order_id
       OR NEW.receipt_number IS DISTINCT FROM OLD.receipt_number OR NEW.received_by IS DISTINCT FROM OLD.received_by
       THEN RAISE EXCEPTION 'Goods receipt identity cannot be changed'; END IF;
@@ -291,7 +293,7 @@ CREATE TRIGGER goods_receipt_guard BEFORE INSERT OR UPDATE ON public.goods_recei
 FOR EACH ROW EXECUTE FUNCTION public.guard_goods_receipt();
 
 CREATE UNIQUE INDEX inventory_movements_goods_receipt_batch_uidx
-ON public.inventory_movements(reference_id,batch_code)
+ON public.inventory_movements(reference_id,batch_code,location_id)
 WHERE reference_type='goods_receipt';
 
 CREATE OR REPLACE FUNCTION public.post_goods_receipt_inventory()
