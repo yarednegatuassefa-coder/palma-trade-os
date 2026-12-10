@@ -49,7 +49,7 @@ export default function ProcurementPage(){
    const results=await Promise.all([
     db.from("counterparties").select("id,legal_name,trading_name,status").eq("company_id",company).eq("kind","supplier").order("legal_name"),
     db.from("products").select("id,name,sku,unit").eq("company_id",company).eq("active",true).order("name"),
-    db.from("purchase_requests").select("id,purpose,estimated_total,currency,status,created_at,requested_by").eq("company_id",company).order("created_at",{ascending:false}),
+    db.from("purchase_requests").select("id,purpose,estimated_total,currency,status,created_at,requested_by,authority_envelope_id").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("purchase_orders").select("id,order_number,order_date,expected_date,status,total,currency,supplier_id,request_id").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("supplier_quotes").select("id,supplier_id,product_id,quoted_unit_cost,currency,minimum_order_qty,lead_time_days,quote_valid_until,delivery_cost,verified,created_at").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("purchase_authority_envelopes").select("id,initiative_key,initiative_name,scope_description,approved_budget,status,valid_from,valid_until").eq("company_id",company).order("created_at",{ascending:false}),
