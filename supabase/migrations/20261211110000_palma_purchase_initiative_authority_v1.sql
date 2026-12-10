@@ -158,7 +158,6 @@ DECLARE
   month_end timestamptz;
   month_total numeric(18,2);
   initiative_total numeric(18,2);
-  supplier_month_total numeric(18,2);
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Purchase orders require an authenticated company member'; END IF;
   SELECT m.role INTO actor_role FROM public.company_memberships m
@@ -238,13 +237,6 @@ BEGIN
       IF month_total+NEW.total>10000
         THEN RAISE EXCEPTION 'Founder B monthly delegated purchasing cap of ETB 10,000 would be exceeded'; END IF;
 
-      SELECT coalesce(sum(po.total),0) INTO supplier_month_total FROM public.purchase_orders po
-      WHERE po.company_id=NEW.company_id AND po.supplier_id=NEW.supplier_id
-        AND po.approved_by=auth.uid() AND po.approved_at>=month_start AND po.approved_at<month_end
-        AND po.status IN ('approved','sent','part_received','received')
-        AND (TG_OP='INSERT' OR po.id<>NEW.id);
-      IF supplier_month_total+NEW.total>2000
-        THEN RAISE EXCEPTION 'Supplier-month aggregate exceeds ETB 2,000; Founder A approval is required'; END IF;
     ELSIF actor_role<>'founder_a' THEN
       RAISE EXCEPTION 'Only Founder A or Founder B may approve a purchase order';
     END IF;
