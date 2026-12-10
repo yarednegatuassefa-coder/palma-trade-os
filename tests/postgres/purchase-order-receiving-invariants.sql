@@ -2,6 +2,26 @@
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 
+-- A PO header without persisted lines must not be approvable.
+INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
+SELECT '22222222-2222-4222-8222-222222222222',
+       '11111111-1111-4111-8111-111111111111',
+       'CI No-line request',500,'ETB','draft',e.id
+FROM public.purchase_authority_envelopes e WHERE e.initiative_key='warehouse-stock';
+UPDATE public.purchase_requests SET status='approved' WHERE purpose='CI No-line request';
+INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
+SELECT r.company_id,gen_random_uuid(),r.id,'CI-PO-NO-LINES',500,500,'ETB','draft',r.authority_envelope_id
+FROM public.purchase_requests r WHERE r.purpose='CI No-line request';
+DO $no_lines$
+BEGIN
+  BEGIN
+    UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-PO-NO-LINES';
+    RAISE EXCEPTION 'TEST FAILURE: PO without line items was approved';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: PO without line items was approved' THEN RAISE; END IF;
+  END;
+END $no_lines$;
+
 -- Create an approved request and draft PO tied to the same initiative envelope.
 INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
 SELECT '22222222-2222-4222-8222-222222222222',
