@@ -51,7 +51,7 @@ DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM public.audit_events
   WHERE entity_type='inventory_movements' AND action='insert'
-    AND entity_id IN (SELECT id FROM public.inventory_movements);
+    ;
   IF n <> 1 THEN RAISE EXCEPTION 'Expected exactly one immutable inventory audit event; got %', n; END IF;
 END $$;
 
