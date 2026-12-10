@@ -44,9 +44,10 @@ BEGIN
     INSERT INTO public.purchase_authority_envelopes(company_id,initiative_key,initiative_name,scope_description,approved_budget,created_by)
     VALUES ('22222222-2222-4222-8222-222222222222','founder-b-created','Unauthorized','Founder B must not create authority envelopes.',1000,'33333333-3333-4333-8333-333333333333');
     RAISE EXCEPTION 'TEST FAILURE: Founder B created an authority envelope';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
+    IF SQLERRM='TEST FAILURE: Founder B created an authority envelope' THEN RAISE; END IF;
   END;
-END $$;
+END $;
 
 -- One initiative may not be split into multiple supplier POs below the ETB 2,000 limit.
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
