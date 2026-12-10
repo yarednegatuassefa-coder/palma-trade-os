@@ -22,7 +22,7 @@ BEGIN
   IF n<>8 THEN RAISE EXCEPTION 'Expected eight audit events for eight Founder A envelopes; got %',n; END IF;
 END $audit_envelopes$;
 
-DO $
+DO $duplicate_key$
 BEGIN
   BEGIN
     INSERT INTO public.purchase_authority_envelopes(company_id,initiative_key,initiative_name,scope_description,approved_budget,created_by)
@@ -30,7 +30,7 @@ BEGIN
     RAISE EXCEPTION 'TEST FAILURE: duplicate initiative key was accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
-END $$;
+END $duplicate_key$;
 
 INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
 SELECT e.company_id,'11111111-1111-4111-8111-111111111111',
