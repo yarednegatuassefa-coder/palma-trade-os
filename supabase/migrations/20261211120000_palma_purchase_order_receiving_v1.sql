@@ -314,9 +314,13 @@ END; $$;
 CREATE TRIGGER goods_receipt_guard BEFORE INSERT OR UPDATE ON public.goods_receipts
 FOR EACH ROW EXECUTE FUNCTION public.guard_goods_receipt();
 
-CREATE UNIQUE INDEX inventory_movements_goods_receipt_batch_uidx
-ON public.inventory_movements(reference_id,batch_code,location_id)
-WHERE reference_type='goods_receipt';
+ALTER TABLE public.inventory_movements ADD COLUMN source_line_id uuid;
+ALTER TABLE public.inventory_movements
+  ADD CONSTRAINT inventory_movements_goods_receipt_line_fk
+  FOREIGN KEY(source_line_id) REFERENCES public.goods_receipt_lines(id);
+CREATE UNIQUE INDEX inventory_movements_goods_receipt_line_uidx
+ON public.inventory_movements(reference_id,source_line_id)
+WHERE reference_type='goods_receipt' AND source_line_id IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION public.post_goods_receipt_inventory()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
@@ -334,10 +338,10 @@ BEGIN
       IF v_line.accepted_quantity>0 THEN
         INSERT INTO public.inventory_movements(
           company_id,product_id,location_id,movement_type,quantity_delta,unit_cost,
-          batch_code,reference_type,reference_id,reason,recorded_by
+          reference_type,reference_id,source_line_id,reason,recorded_by
         ) VALUES (
           NEW.company_id,v_line.product_id,v_line.location_id,'receipt',v_line.accepted_quantity,
-          v_line.unit_cost,v_line.purchase_order_line_id::text,'goods_receipt',NEW.id,
+          v_line.unit_cost,'goods_receipt',NEW.id,v_line.id,
           'Goods receipt '||NEW.receipt_number,NEW.posted_by
         );
       END IF;
