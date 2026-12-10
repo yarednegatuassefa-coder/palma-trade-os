@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci]
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,6 @@ jobs:
       - run: npm run build
       - run: npm install --prefix corporate-site
       - run: npm run build --prefix corporate-site
-
   postgres-finance-integration:
     runs-on: ubuntu-latest
     services:
