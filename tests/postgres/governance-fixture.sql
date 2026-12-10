@@ -37,6 +37,9 @@ WITH CHECK (EXISTS (
 ));
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.inventory_movements TO authenticated;
 
+INSERT INTO auth.users(id) VALUES ('33333333-3333-4333-8333-333333333333');
+INSERT INTO public.company_memberships(company_id,user_id,active,role) VALUES ('22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333',true,'founder_b');
+
 CREATE TABLE public.purchase_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL,
@@ -53,7 +56,19 @@ CREATE TABLE public.purchase_requests (
 CREATE TABLE public.purchase_orders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL,
+  supplier_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  request_id uuid,
   order_number text NOT NULL DEFAULT 'CI-PO-1',
+  order_date date NOT NULL DEFAULT current_date,
+  expected_date date,
+  currency char(3) NOT NULL DEFAULT 'ETB',
+  subtotal numeric NOT NULL DEFAULT 0,
+  delivery_cost numeric NOT NULL DEFAULT 0,
+  tax_amount numeric NOT NULL DEFAULT 0,
+  total numeric NOT NULL DEFAULT 1,
+  status text NOT NULL DEFAULT 'draft',
+  approved_by uuid,
+  approved_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE public.approval_requests (
