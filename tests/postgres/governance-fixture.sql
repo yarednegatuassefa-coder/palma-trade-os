@@ -28,6 +28,13 @@ CREATE TABLE public.inventory_movements (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE public.inventory_movements ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "authorized roles read inventory_movements"
+ON public.inventory_movements FOR SELECT TO authenticated
+USING (EXISTS (
+  SELECT 1 FROM public.company_memberships m
+  WHERE m.company_id=inventory_movements.company_id
+    AND m.user_id=auth.uid() AND m.active
+));
 CREATE POLICY "authorized roles insert inventory_movements"
 ON public.inventory_movements FOR INSERT TO authenticated
 WITH CHECK (EXISTS (
