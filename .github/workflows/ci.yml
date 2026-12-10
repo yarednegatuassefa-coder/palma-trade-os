@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls]
 permissions:
   contents: read
 jobs:
@@ -21,3 +21,39 @@ jobs:
       - run: npm run build
       - run: npm install --prefix corporate-site
       - run: npm run build --prefix corporate-site
+  postgres-finance-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: palma_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d palma_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: palma_ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create disposable auth and company fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/finance-fixture.sql
+      - name: Apply finance-core migration to disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208125612_palma_finance_core_v1.sql
+      - name: Create disposable governance fixtures
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/governance-fixture.sql
+      - name: Apply append-only governance migration and finance grants
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211100000_palma_append_only_governance_v1.sql
+      - name: Verify journal posting and immutability constraints
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/finance-invariants.sql
+      - name: Verify immutable audit and inventory controls
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/governance-invariants.sql
