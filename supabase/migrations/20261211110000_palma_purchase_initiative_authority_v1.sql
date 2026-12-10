@@ -216,6 +216,7 @@ BEGIN
     month_end:=(local_month+interval '1 month') AT TIME ZONE 'Africa/Addis_Ababa';
     PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':'||auth.uid()::text||':'||local_month::date::text,0));
 
+    PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':initiative:'||NEW.authority_envelope_id::text,0));
     SELECT coalesce(sum(po.total),0) INTO initiative_total FROM public.purchase_orders po
     WHERE po.company_id=NEW.company_id AND po.authority_envelope_id=NEW.authority_envelope_id
       AND po.status IN ('approved','sent','part_received','received')
