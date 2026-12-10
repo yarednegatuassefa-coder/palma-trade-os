@@ -256,6 +256,4 @@ CREATE TRIGGER purchase_order_authority_guard
 BEFORE INSERT OR UPDATE ON public.purchase_orders
 FOR EACH ROW EXECUTE FUNCTION public.guard_purchase_order_authority();
 
--- Prevent ordinary users from bypassing envelope assignment through nulling or moving it.
-ALTER TABLE public.purchase_requests ALTER COLUMN authority_envelope_id SET NOT NULL;
-ALTER TABLE public.purchase_orders ALTER COLUMN authority_envelope_id SET NOT NULL;
+-- Historical requests/orders remain readable; the trigger requires envelopes for all new writes.
