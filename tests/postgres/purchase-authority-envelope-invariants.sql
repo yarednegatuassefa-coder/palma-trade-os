@@ -38,7 +38,7 @@ WHERE purpose LIKE 'Warehouse request %' OR purpose LIKE 'Monthly request %';
 
 -- Founder B cannot manufacture a second envelope to split the same initiative.
 SELECT set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
-DO $$
+DO $founder_b$
 BEGIN
   BEGIN
     INSERT INTO public.purchase_authority_envelopes(company_id,initiative_key,initiative_name,scope_description,approved_budget,created_by)
@@ -47,7 +47,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
     IF SQLERRM='TEST FAILURE: Founder B created an authority envelope' THEN RAISE; END IF;
   END;
-END $;
+END $founder_b$;
 
 -- One initiative may not be split into multiple supplier POs below the ETB 2,000 limit.
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
