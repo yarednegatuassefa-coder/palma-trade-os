@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls]
 permissions:
   contents: read
 jobs:
@@ -51,3 +51,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208125612_palma_finance_core_v1.sql
       - name: Verify journal posting and immutability constraints
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/finance-invariants.sql
+      - name: Create disposable governance fixtures
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/governance-fixture.sql
+      - name: Apply append-only governance migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211100000_palma_append_only_governance_v1.sql
+      - name: Verify immutable audit and inventory controls
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/governance-invariants.sql
