@@ -100,7 +100,7 @@ CREATE TRIGGER purchase_order_line_totals AFTER INSERT OR UPDATE OR DELETE ON pu
 FOR EACH ROW EXECUTE FUNCTION public.recalculate_purchase_order_totals();
 
 CREATE OR REPLACE FUNCTION public.require_purchase_order_lines_before_approval()
-RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $
+RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $po_approval$
 DECLARE v_line_count integer; v_subtotal numeric(18,2);
 BEGIN
   IF NEW.status='approved' AND OLD.status IS DISTINCT FROM 'approved' THEN
@@ -113,7 +113,7 @@ BEGIN
       THEN RAISE EXCEPTION 'Purchase-order header totals must reconcile to persisted line items before approval'; END IF;
   END IF;
   RETURN NEW;
-END; $;
+END; $po_approval$;
 
 CREATE TRIGGER purchase_order_line_approval_guard
 BEFORE UPDATE OF status ON public.purchase_orders
