@@ -25,6 +25,11 @@ CREATE TABLE IF NOT EXISTS public.purchase_authority_envelopes (
   CONSTRAINT purchase_authority_envelopes_id_company_unique UNIQUE(id, company_id)
 );
 
+DROP TRIGGER IF EXISTS purchase_authority_envelopes_audit_event ON public.purchase_authority_envelopes;
+CREATE TRIGGER purchase_authority_envelopes_audit_event
+AFTER INSERT OR UPDATE OR DELETE ON public.purchase_authority_envelopes
+FOR EACH ROW EXECUTE FUNCTION public.append_business_audit_event();
+
 ALTER TABLE public.purchase_requests
   ADD COLUMN IF NOT EXISTS authority_envelope_id uuid;
 ALTER TABLE public.purchase_orders
