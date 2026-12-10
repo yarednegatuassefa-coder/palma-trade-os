@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes]
 permissions:
   contents: read
 jobs:
