@@ -1,5 +1,6 @@
 -- Disposable baseline fixture for the finance migration integration test.
 -- This is deliberately minimal and is NOT a production bootstrap.
+CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE SCHEMA auth;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
