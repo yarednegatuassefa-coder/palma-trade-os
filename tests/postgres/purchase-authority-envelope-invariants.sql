@@ -14,7 +14,15 @@ VALUES
  ('22222222-2222-4222-8222-222222222222','monthly-5','Monthly initiative 5','Approved purchasing initiative for CI monthly cap test.',2000,'11111111-1111-4111-8111-111111111111'),
  ('22222222-2222-4222-8222-222222222222','monthly-6','Monthly initiative 6','Approved purchasing initiative for CI monthly cap test.',2000,'11111111-1111-4111-8111-111111111111');
 
-DO $$
+DO $audit_envelopes$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM public.audit_events
+  WHERE entity_type='purchase_authority_envelopes' AND action='insert';
+  IF n<>8 THEN RAISE EXCEPTION 'Expected eight audit events for eight Founder A envelopes; got %',n; END IF;
+END $audit_envelopes$;
+
+DO $
 BEGIN
   BEGIN
     INSERT INTO public.purchase_authority_envelopes(company_id,initiative_key,initiative_name,scope_description,approved_budget,created_by)
