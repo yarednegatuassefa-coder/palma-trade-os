@@ -99,6 +99,26 @@ END; $$;
 CREATE TRIGGER purchase_order_line_totals AFTER INSERT OR UPDATE OR DELETE ON public.purchase_order_lines
 FOR EACH ROW EXECUTE FUNCTION public.recalculate_purchase_order_totals();
 
+CREATE OR REPLACE FUNCTION public.require_purchase_order_lines_before_approval()
+RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $
+DECLARE v_line_count integer; v_subtotal numeric(18,2);
+BEGIN
+  IF NEW.status='approved' AND OLD.status IS DISTINCT FROM 'approved' THEN
+    SELECT count(*),coalesce(sum(pol.line_total),0)
+    INTO v_line_count,v_subtotal
+    FROM public.purchase_order_lines pol
+    WHERE pol.purchase_order_id=NEW.id AND pol.company_id=NEW.company_id;
+    IF v_line_count=0 THEN RAISE EXCEPTION 'A purchase order cannot be approved without persisted line items'; END IF;
+    IF v_subtotal IS DISTINCT FROM NEW.subtotal OR NEW.total IS DISTINCT FROM NEW.subtotal+NEW.delivery_cost+NEW.tax_amount
+      THEN RAISE EXCEPTION 'Purchase-order header totals must reconcile to persisted line items before approval'; END IF;
+  END IF;
+  RETURN NEW;
+END; $;
+
+CREATE TRIGGER purchase_order_line_approval_guard
+BEFORE UPDATE OF status ON public.purchase_orders
+FOR EACH ROW EXECUTE FUNCTION public.require_purchase_order_lines_before_approval();
+
 CREATE TABLE public.goods_receipts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES public.companies(id),
@@ -215,6 +235,8 @@ BEGIN
   IF v_location_active IS DISTINCT FROM true THEN RAISE EXCEPTION 'Receipt location must be active in the same company'; END IF;
   IF NEW.accepted_quantity<0 OR NEW.rejected_quantity<0 OR NEW.accepted_quantity+NEW.rejected_quantity<=0
     THEN RAISE EXCEPTION 'Receipt quantities must be non-negative and at least one must be positive'; END IF;
+  IF NEW.rejected_quantity>0 AND length(trim(coalesce(NEW.rejection_note,'')))<5
+    THEN RAISE EXCEPTION 'Rejected quantities require a documented rejection reason'; END IF;
   NEW.unit_cost:=v_po_line.unit_price;
 
   PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':po-line:'||NEW.purchase_order_line_id::text,0));
