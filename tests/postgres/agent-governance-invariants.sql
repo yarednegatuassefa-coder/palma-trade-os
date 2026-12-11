@@ -1,4 +1,14 @@
 \\set ON_ERROR_STOP on
+-- Register an agent as Founder A; only this role may create registry entries.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+INSERT INTO public.agent_registry(company_id,agent_key,display_name,purpose,owner_role,allowed_actions,ocean_baseline,created_by)
+VALUES('22222222-2222-4222-8222-222222222222','palma-procurement-ci','Procurement CI Agent',
+ 'Disposable integration-test agent for procurement governance','operations',
+ '["read_purchase_orders","prepare_purchase_order"]'::jsonb,
+ '{"O":50,"C":60,"E":50,"A":50,"N":50}'::jsonb,
+ '11111111-1111-4111-8111-111111111111');
+RESET ROLE;
 -- Service-role telemetry ingestion creates immutable events and evidence-backed alerts.
 CREATE ROLE service_role NOLOGIN;
 GRANT USAGE ON SCHEMA public,auth TO service_role;
@@ -15,14 +25,15 @@ SELECT public.ingest_agent_event(
  '{"O":20,"C":40,"E":20,"A":50,"N":20}'::jsonb,
  '{"request_id":"ci-test","source":"integration-test"}'::jsonb
 ) AS event_id \\gset
+SELECT set_config('test.agent_event_id', :'event_id', false);
 
 DO $telemetry$
 DECLARE v_events integer; v_alerts integer; v_critical integer; v_drift integer;
 BEGIN
- SELECT count(*) INTO v_events FROM public.agent_events WHERE id=:'event_id'::uuid;
- SELECT count(*) INTO v_alerts FROM public.agent_drift_alerts WHERE event_id=:'event_id'::uuid;
- SELECT count(*) INTO v_critical FROM public.agent_drift_alerts WHERE event_id=:'event_id'::uuid AND severity='critical';
- SELECT count(*) INTO v_drift FROM public.agent_drift_alerts WHERE event_id=:'event_id'::uuid AND signal_code='ocean_proxy_drift';
+ SELECT count(*) INTO v_events FROM public.agent_events WHERE id=current_setting('test.agent_event_id')::uuid;
+ SELECT count(*) INTO v_alerts FROM public.agent_drift_alerts WHERE event_id=current_setting('test.agent_event_id')::uuid;
+ SELECT count(*) INTO v_critical FROM public.agent_drift_alerts WHERE event_id=current_setting('test.agent_event_id')::uuid AND severity='critical';
+ SELECT count(*) INTO v_drift FROM public.agent_drift_alerts WHERE event_id=current_setting('test.agent_event_id')::uuid AND signal_code='ocean_proxy_drift';
  IF v_events<>1 OR v_alerts<3 OR v_critical<>1 OR v_drift<>1 THEN
    RAISE EXCEPTION 'Agent telemetry or drift alerts missing: events %, alerts %, critical %, proxy drift %',v_events,v_alerts,v_critical,v_drift;
  END IF;
@@ -52,11 +63,12 @@ RESET ROLE;
 
 -- An independent Finance reviewer can acknowledge; the evidence remains company-scoped.
 SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',false);
-SELECT id AS alert_id FROM public.agent_drift_alerts WHERE event_id=:'event_id'::uuid AND severity='critical' LIMIT 1 \\gset
+SELECT id AS alert_id FROM public.agent_drift_alerts WHERE event_id=current_setting('test.agent_event_id')::uuid AND severity='critical' LIMIT 1 \\gset
+SELECT set_config('test.agent_alert_id', :'alert_id', false);
 SELECT public.review_agent_drift_alert(:'alert_id'::uuid,'acknowledged','Reviewed policy violation and confirmed containment.');
 DO $review$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM public.agent_drift_alerts WHERE id=:'alert_id'::uuid AND status='acknowledged'
+ IF NOT EXISTS (SELECT 1 FROM public.agent_drift_alerts WHERE id=current_setting('test.agent_alert_id')::uuid AND status='acknowledged'
    AND reviewed_by='88888888-8888-4888-8888-888888888888') THEN
    RAISE EXCEPTION 'Agent alert review evidence was not saved';
  END IF;
