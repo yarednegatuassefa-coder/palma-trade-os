@@ -65,6 +65,10 @@ CREATE TABLE public.supplier_invoice_lines (
 CREATE INDEX supplier_invoice_lines_company_invoice_idx
   ON public.supplier_invoice_lines(company_id,supplier_invoice_id);
 
+-- A two-column unique key is required for tenant-safe composite foreign keys.
+CREATE UNIQUE INDEX IF NOT EXISTS purchase_order_lines_id_company_uidx
+  ON public.purchase_order_lines(id,company_id);
+
 CREATE TABLE public.supplier_invoice_match_runs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL,
