@@ -69,7 +69,7 @@ export async function runGovernedAgentAction<T>(input:{
 }):Promise<T>{
  if(typeof input.toolName!=="string"||!input.toolName.trim())throw new AgentActionDeniedError("tool_name_required");
  const agent=await loadActiveAgent(input.agentId);
- const decision=evaluateAgentAction({agent,actionName:input.actionName,toolName:input.toolName as never});
+ const decision=evaluateAgentAction({agent,actionName:input.actionName,toolName:input.toolName});
  await appendEvent(agent,{
   eventType:"policy_check",actionName:input.actionName,toolName:input.toolName??null,
   outcome:decision.allowed?"allowed":"blocked",riskSignals:decision.riskSignals,
