@@ -14,8 +14,8 @@ INSERT INTO public.company_memberships(company_id,user_id,active,role) VALUES
  ('22222222-2222-4222-8222-222222222222','77777777-7777-4777-8777-777777777777',true,'founder_b');
 SQL
 
-# Prepare an initiative race: two ETB 1,200 orders on one ETB 5,000 envelope.
-# Founder B's related-transaction authority remains ETB 2,000.
+# Prepare a related-transaction race: two ETB 1,200 orders in one Founder A-defined group.
+# Only one may pass the ETB 2,000 group ceiling, even when requests differ.
 psql -v ON_ERROR_STOP=1 <<'SQL'
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
@@ -117,4 +117,4 @@ if [[ "$monthly_approved" != "7" || "$monthly_draft" != "1" ]]; then
   exit 1
 fi
 
-echo "Concurrency invariants passed: initiative ETB 2,000 and monthly ETB 10,000."
+echo "Concurrency invariants passed: related-group ETB 2,000 and monthly ETB 10,000."
