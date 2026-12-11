@@ -4,7 +4,7 @@ CREATE TABLE public.purchase_authority_policies (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES public.companies(id),
   policy_name text NOT NULL,
-  subject_role text NOT NULL CHECK (subject_role IN ('founder_b','finance','operations')),
+  subject_role text NOT NULL CHECK (subject_role='founder_b'),
   currency char(3) NOT NULL DEFAULT 'ETB' CHECK (currency='ETB'),
   per_transaction_limit numeric(18,2) NOT NULL CHECK (per_transaction_limit > 0),
   per_commitment_group_limit numeric(18,2) NOT NULL CHECK (per_commitment_group_limit > 0),
@@ -274,6 +274,8 @@ BEGIN
     END IF;
 
     IF actor_role='founder_b' THEN
+      -- Shared lock with activation prevents approvals from racing a policy cutover.
+      PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':authority-policy:'||actor_role,0));
       SELECT * INTO policy FROM public.purchase_authority_policies p
       WHERE p.company_id=NEW.company_id AND p.subject_role=actor_role AND p.currency=NEW.currency
         AND p.status IN ('active','superseded') AND p.effective_from<=now()
