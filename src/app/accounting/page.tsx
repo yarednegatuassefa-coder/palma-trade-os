@@ -90,8 +90,8 @@ export default function AccountingPage(){
    const debit=line.debit.trim()===""?0:Number(line.debit);
    const credit=line.credit.trim()===""?0:Number(line.credit);
    return accounts.some(a=>a.id===line.account_id&&a.active&&!a.is_control_account)&&
-    (line.debit.trim()===""||/^\\d{1,14}(?:\\.\\d{1,2})?$/.test(line.debit))&&
-    (line.credit.trim()===""||/^\\d{1,14}(?:\\.\\d{1,2})?$/.test(line.credit))&&
+    (line.debit.trim()===""||/^\d{1,14}(?:\.\d{1,2})?$/.test(line.debit))&&
+    (line.credit.trim()===""||/^\d{1,14}(?:\.\d{1,2})?$/.test(line.credit))&&
     debit>=0&&credit>=0&&((debit>0&&credit===0)||(credit>0&&debit===0));
   });
   const debitTotalCents=journalLinesDraft.reduce((sum,l)=>sum+Math.round(Number(l.debit||0)*100),0);
