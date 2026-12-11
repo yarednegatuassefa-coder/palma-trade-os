@@ -43,7 +43,7 @@ export default function ReceivingPage(){
    const company=selected&&active.some(m=>m.company_id===selected)?selected:active[0].company_id;
    setCompanyId(company);setRole(active.find(m=>m.company_id===company)?.role||"");
    const results=await Promise.all([
-    db.from("purchase_orders").select("id,order_number,status,supplier_id").eq("company_id",company).in("status",["approved","sent","part_received"]).order("order_date",{ascending:false}),
+    db.from("purchase_orders").select("id,order_number,status,supplier_id").eq("company_id",company).order("order_date",{ascending:false}),
     db.from("purchase_order_lines").select("id,purchase_order_id,product_id,ordered_quantity,unit_price,line_total").eq("company_id",company).order("line_number"),
     db.from("products").select("id,sku,name,unit").eq("company_id",company).order("name"),
     db.from("locations").select("id,name,active").eq("company_id",company).eq("active",true).order("name"),
@@ -59,6 +59,7 @@ export default function ReceivingPage(){
  },[]);
  useEffect(()=>{void load();},[load]);
 
+ const openOrders=orders.filter(o=>["approved","sent","part_received"].includes(o.status));
  const linesForOrder=poLines.filter(l=>l.purchase_order_id===selectedOrder);
  const productName=(id:string)=>products.find(p=>p.id===id)?.name||"Unknown product";
  const locationName=(id:string)=>locations.find(l=>l.id===id)?.name||"Unknown location";
@@ -119,10 +120,10 @@ export default function ReceivingPage(){
   </header>
   <section className="module-hero"><p className="eyebrow">WAREHOUSE OPERATIONS · IMMUTABLE RECEIPT EVIDENCE</p><h1>Goods receiving</h1><p>Receive only against approved purchase orders. Accepted stock is posted to the inventory ledger once; rejected units count against the order but never enter stock.</p></section>
   {error&&<div className="module-alert" role="alert">{error}</div>}{notice&&<div className="module-notice" role="status">{notice}</div>}
-  <section className="module-kpis"><div><small>Open orders</small><b>{orders.length}</b></div><div><small>Goods receipts</small><b>{receipts.length}</b></div><div><small>Draft receipts</small><b>{receipts.filter(r=>r.status==="draft").length}</b></div><div><small>Posted receipts</small><b>{receipts.filter(r=>r.status==="posted").length}</b></div></section>
-  <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">WAREHOUSE / 01</p><h2>Receive against an order</h2><p>Receipt creation is limited to Founder A and Operations. Rejected quantities require a reason.</p></div><button onClick={()=>setFormOpen(v=>!v)} disabled={!canReceive||!orders.length||!locations.length}>{formOpen?"Close":"New goods receipt +"}</button></div>
+  <section className="module-kpis"><div><small>Open orders</small><b>{openOrders.length}</b></div><div><small>Goods receipts</small><b>{receipts.length}</b></div><div><small>Draft receipts</small><b>{receipts.filter(r=>r.status==="draft").length}</b></div><div><small>Posted receipts</small><b>{receipts.filter(r=>r.status==="posted").length}</b></div></section>
+  <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">WAREHOUSE / 01</p><h2>Receive against an order</h2><p>Receipt creation is limited to Founder A and Operations. Rejected quantities require a reason.</p></div><button onClick={()=>setFormOpen(v=>!v)} disabled={!canReceive||!openOrders.length||!locations.length}>{formOpen?"Close":"New goods receipt +"}</button></div>
    {formOpen&&<form className="module-form module-form-grid" onSubmit={createReceipt}>
-    <label>Purchase order<select required value={selectedOrder} onChange={e=>{setSelectedOrder(e.target.value);setDraftLines([{purchase_order_line_id:"",location_id:"",accepted_quantity:"1",rejected_quantity:"0",rejection_note:""}]);}}><option value="">Choose open order…</option>{orders.map(o=><option key={o.id} value={o.id}>{o.order_number} · {o.status}</option>)}</select></label>
+    <label>Purchase order<select required value={selectedOrder} onChange={e=>{setSelectedOrder(e.target.value);setDraftLines([{purchase_order_line_id:"",location_id:"",accepted_quantity:"1",rejected_quantity:"0",rejection_note:""}]);}}><option value="">Choose open order…</option>{openOrders.map(o=><option key={o.id} value={o.id}>{o.order_number} · {o.status}</option>)}</select></label>
     <label>Goods receipt number<input name="receipt_number" required maxLength={80}/></label>
     <label>Received date<input type="date" name="received_on" required defaultValue={new Date().toLocaleDateString("en-CA")}/></label>
     <label className="module-span">Notes<input name="notes" maxLength={1000}/></label>
@@ -139,7 +140,7 @@ export default function ReceivingPage(){
     </div>
     <div className="module-form-actions module-span"><button disabled={busy||!selectedOrder}>{busy?"Saving…":"Save receipt draft"}</button><button type="button" className="module-secondary" onClick={()=>setFormOpen(false)}>Cancel</button></div>
    </form>}
-   {!orders.length&&<div className="module-empty">No approved, dispatched or partially received purchase orders are awaiting receipt.</div>}
+   {!openOrders.length&&<div className="module-empty">No approved, dispatched or partially received purchase orders are awaiting receipt.</div>}
   </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">WAREHOUSE / 02</p><h2>Goods receipt register</h2><p>Posting writes accepted stock movements and advances the purchase order receiving status. Posted receipt evidence cannot be edited.</p></div></div>
    {receipts.length?<div className="module-table-wrap"><table><thead><tr><th>Receipt</th><th>Purchase order</th><th>Date</th><th>Lines</th><th>Accepted</th><th>Rejected</th><th>Status / action</th></tr></thead><tbody>{receipts.map(r=>{
