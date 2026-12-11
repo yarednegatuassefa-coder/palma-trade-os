@@ -5,6 +5,7 @@ import { createClient } from "../../lib/supabase/client";
 
 type Policy={id:string;policy_name:string;subject_role:string;currency:string;per_transaction_limit:string|number;per_commitment_group_limit:string|number;monthly_limit:string|number;effective_from:string;effective_until:string|null;status:string;version:number;rationale:string;activated_at:string|null};
 type Props={companyId:string;role:string|undefined};
+const localDateTime=(d:Date)=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 const money=(v:string|number)=>new Intl.NumberFormat("en-ET",{style:"currency",currency:"ETB",maximumFractionDigits:2}).format(Number(v)||0);
 
 export default function PurchasingPolicyPanel({companyId,role}:Props){
@@ -26,7 +27,7 @@ export default function PurchasingPolicyPanel({companyId,role}:Props){
   e.preventDefault();if(busy)return;
   const form=e.currentTarget;const d=new FormData(form);
   const name=String(d.get("policy_name")||"").trim();
-  const role=String(d.get("subject_role")||"founder_b");
+  const role="founder_b";
   const per=String(d.get("per_transaction_limit")||"");
   const group=String(d.get("per_commitment_group_limit")||"");
   const month=String(d.get("monthly_limit")||"");
@@ -61,7 +62,7 @@ export default function PurchasingPolicyPanel({companyId,role}:Props){
   }catch(err){setError(err instanceof Error?err.message:"Policy activation failed.");}
   finally{setBusy(false);}
  }
- const active=policies.find(p=>p.status==="active");
+ const now=new Date();\n const active=policies.find(p=>(p.status==="active"||p.status==="superseded")&&new Date(p.effective_from)<=now&&(!p.effective_until||new Date(p.effective_until)>now));
  return <section className="module-section">
   <div className="module-section-head"><div><p className="eyebrow">GOVERNANCE / DELEGATED AUTHORITY</p><h2>Purchasing policy versions</h2><p>Limits are company policy data. Proposals do not take effect until Founder A activates them; every approved order stores the policy version used.</p></div>
    <button onClick={()=>setOpen(v=>!v)}>{open?"Close":"Propose policy change +"}</button>
@@ -70,11 +71,11 @@ export default function PurchasingPolicyPanel({companyId,role}:Props){
   {active?<div className="module-boundary"><b>Currently configured policy · {active.policy_name}</b><p>Per transaction: {money(active.per_transaction_limit)} · Per related commitment: {money(active.per_commitment_group_limit)} · Monthly: {money(active.monthly_limit)} · Effective: {new Date(active.effective_from).toLocaleString()}</p></div>:<div className="module-empty">No active policy version is configured. Founder A must activate a policy before delegated approvals can proceed.</div>}
   {open&&<form className="module-form module-form-grid" onSubmit={propose}>
    <label>Policy name<input name="policy_name" required minLength={3} defaultValue="Revised Founder B delegation"/></label>
-   <label>Applies to role<select name="subject_role" defaultValue="founder_b"><option value="founder_b">Founder B</option><option value="finance">Finance</option><option value="operations">Operations</option></select></label>
+   <label>Applies to role<input value="Founder B" readOnly/><input type="hidden" name="subject_role" value="founder_b"/></label>
    <label>Per-transaction limit (ETB)<input name="per_transaction_limit" inputMode="decimal" required placeholder="2000"/></label>
    <label>Per-related-commitment limit (ETB)<input name="per_commitment_group_limit" inputMode="decimal" required placeholder="2000"/></label>
    <label>Monthly limit (ETB)<input name="monthly_limit" inputMode="decimal" required placeholder="10000"/></label>
-   <label>Effective from<input name="effective_from" type="datetime-local" required defaultValue={new Date(Date.now()+86400000).toISOString().slice(0,16)}/></label>
+   <label>Effective from<input name="effective_from" type="datetime-local" required defaultValue={localDateTime(new Date(Date.now()+86400000))}/></label>
    <label className="module-span">Business rationale<textarea name="rationale" required minLength={12} maxLength={1000} rows={3}/></label>
    <div className="module-form-actions module-span"><button disabled={busy}>{busy?"Saving…":"Save draft proposal"}</button><button type="button" className="module-secondary" onClick={()=>setOpen(false)}>Cancel</button></div>
   </form>}
