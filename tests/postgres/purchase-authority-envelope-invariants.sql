@@ -162,6 +162,36 @@ WHERE e.company_id='22222222-2222-4222-8222-222222222222'
 UPDATE public.purchase_requests SET status='approved'
 WHERE purpose LIKE 'Warehouse request %' OR purpose LIKE 'Monthly request %';
 
+-- Inactive suppliers cannot be used for new purchase orders.
+UPDATE public.suppliers SET status='blocked'
+WHERE id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+DO $blocked_supplier$
+BEGIN
+  BEGIN
+    INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
+    SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-BLOCKED-SUPPLIER',100,100,'ETB','draft',r.authority_envelope_id
+    FROM public.purchase_requests r WHERE r.purpose='Warehouse request 1';
+    RAISE EXCEPTION 'TEST FAILURE: blocked supplier was used for a new PO';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: blocked supplier was used for a new PO' THEN RAISE; END IF;
+  END;
+END $blocked_supplier$;
+UPDATE public.suppliers SET status='active'
+WHERE id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+-- A company cannot bind a purchase order to another company's supplier.
+DO $cross_company_supplier$
+BEGIN
+  BEGIN
+    INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
+    SELECT r.company_id,'cccccccc-cccc-4ccc-8ccc-cccccccccccc',r.id,'CI-CROSS-COMPANY-SUPPLIER',100,100,'ETB','draft',r.authority_envelope_id
+    FROM public.purchase_requests r WHERE r.purpose='Warehouse request 1';
+    RAISE EXCEPTION 'TEST FAILURE: cross-company supplier was accepted';
+  EXCEPTION WHEN raise_exception OR foreign_key_violation THEN
+    IF SQLERRM='TEST FAILURE: cross-company supplier was accepted' THEN RAISE; END IF;
+  END;
+END $cross_company_supplier$;
+
 -- The approved envelope's scope and ceiling cannot be silently rewritten.
 DO $immutability$
 BEGIN
