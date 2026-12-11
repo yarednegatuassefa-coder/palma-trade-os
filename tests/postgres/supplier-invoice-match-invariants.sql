@@ -42,16 +42,16 @@ WHERE invoice_number='SUP-INV-001' \gset
 SELECT public.match_supplier_invoice(:'matched_invoice_id'::uuid,'invoice-match-ci-001') AS matched_run_id \gset
 
 DO $matched_result$
-DECLARE v_status text; v_run_status text; v_ap bigint; v_freight bigint; v_base bigint; v_total bigint; v_qty bigint;
+DECLARE v_status text; v_run_status text; v_ap bigint; v_freight bigint; v_base bigint; v_total bigint; v_qty bigint; v_invoice_id uuid; v_run_id uuid;
 BEGIN
-  SELECT status INTO v_status FROM public.supplier_invoices WHERE invoice_number='SUP-INV-001';
-  SELECT status INTO v_run_status FROM public.supplier_invoice_match_runs WHERE id=:'matched_run_id'::uuid;
-  SELECT amount_minor INTO v_ap FROM public.accounts_payable_proposals WHERE supplier_invoice_id=:'matched_invoice_id'::uuid;
+  SELECT id,status INTO v_invoice_id,v_status FROM public.supplier_invoices WHERE invoice_number='SUP-INV-001';
+  SELECT id,status INTO v_run_id,v_run_status FROM public.supplier_invoice_match_runs WHERE supplier_invoice_id=v_invoice_id;
+  SELECT amount_minor INTO v_ap FROM public.accounts_payable_proposals WHERE supplier_invoice_id=v_invoice_id;
   SELECT sum(freight_allocated_minor),sum(base_value_minor),sum(total_value_minor)
   INTO v_freight,v_base,v_total FROM public.inventory_valuation_proposal_lines l
   JOIN public.inventory_valuation_proposals p ON p.id=l.proposal_id
-  WHERE p.supplier_invoice_id=:'matched_invoice_id'::uuid;
-  SELECT accepted_quantity_milli INTO v_qty FROM public.supplier_invoice_match_lines WHERE match_run_id=:'matched_run_id'::uuid;
+  WHERE p.supplier_invoice_id=v_invoice_id;
+  SELECT accepted_quantity_milli INTO v_qty FROM public.supplier_invoice_match_lines WHERE match_run_id=v_run_id;
   IF v_status<>'matched' OR v_run_status<>'matched' OR v_ap<>90500
     OR v_freight<>500 OR v_base<>90000 OR v_total<>90500 OR v_qty<>9000 THEN
     RAISE EXCEPTION 'Three-way match/AP/valuation proposal invariant failed: invoice %, match %, AP %, freight %, base %, total %, qty %',
@@ -61,11 +61,13 @@ END $matched_result$;
 
 -- Repeating the same idempotency key returns the same match run and creates no duplicate proposals.
 DO $idempotency$
-DECLARE v_again uuid; v_count integer;
+DECLARE v_again uuid; v_count integer; v_invoice_id uuid; v_run_id uuid;
 BEGIN
-  v_again:=public.match_supplier_invoice(:'matched_invoice_id'::uuid,'invoice-match-ci-001');
-  IF v_again<>:'matched_run_id'::uuid THEN RAISE EXCEPTION 'Match idempotency returned a different run'; END IF;
-  SELECT count(*) INTO v_count FROM public.supplier_invoice_match_runs WHERE supplier_invoice_id=:'matched_invoice_id'::uuid;
+  SELECT id INTO v_invoice_id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-001';
+  SELECT id INTO v_run_id FROM public.supplier_invoice_match_runs WHERE supplier_invoice_id=v_invoice_id;
+  v_again:=public.match_supplier_invoice(v_invoice_id,'invoice-match-ci-001');
+  IF v_again<>v_run_id THEN RAISE EXCEPTION 'Match idempotency returned a different run'; END IF;
+  SELECT count(*) INTO v_count FROM public.supplier_invoice_match_runs WHERE supplier_invoice_id=v_invoice_id;
   IF v_count<>1 THEN RAISE EXCEPTION 'Duplicate match run was created'; END IF;
 END $idempotency$;
 
@@ -84,12 +86,12 @@ UPDATE public.supplier_invoices SET status='submitted' WHERE invoice_number='SUP
 SELECT id AS over_invoice_id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-OVER' \gset
 SELECT public.match_supplier_invoice(:'over_invoice_id'::uuid,'invoice-match-ci-over') AS over_run_id \gset
 DO $over_invoice$
-DECLARE v_status text; v_code boolean; v_ap integer;
+DECLARE v_status text; v_code boolean; v_ap integer; v_invoice_id uuid; v_run_id uuid;
 BEGIN
-  SELECT status INTO v_status FROM public.supplier_invoices WHERE id=:'over_invoice_id'::uuid;
-  SELECT 'INVOICE_QUANTITY_EXCEEDS_ACCEPTED_RECEIPT'=ANY(exception_codes)
-    INTO v_code FROM public.supplier_invoice_match_runs WHERE id=:'over_run_id'::uuid;
-  SELECT count(*) INTO v_ap FROM public.accounts_payable_proposals WHERE supplier_invoice_id=:'over_invoice_id'::uuid;
+  SELECT id,status INTO v_invoice_id,v_status FROM public.supplier_invoices WHERE invoice_number='SUP-INV-OVER';
+  SELECT id,'INVOICE_QUANTITY_EXCEEDS_ACCEPTED_RECEIPT'=ANY(exception_codes)
+    INTO v_run_id,v_code FROM public.supplier_invoice_match_runs WHERE supplier_invoice_id=v_invoice_id;
+  SELECT count(*) INTO v_ap FROM public.accounts_payable_proposals WHERE supplier_invoice_id=v_invoice_id;
   IF v_status<>'exception' OR NOT v_code OR v_ap<>0 THEN
     RAISE EXCEPTION 'Overbilled rejected quantity was not held as an exception';
   END IF;
@@ -110,12 +112,12 @@ UPDATE public.supplier_invoices SET status='submitted' WHERE invoice_number='SUP
 SELECT id AS price_invoice_id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-PRICE' \gset
 SELECT public.match_supplier_invoice(:'price_invoice_id'::uuid,'invoice-match-ci-price') AS price_run_id \gset
 DO $price_exception$
-DECLARE v_status text; v_code boolean; v_ap integer;
+DECLARE v_status text; v_code boolean; v_ap integer; v_invoice_id uuid;
 BEGIN
-  SELECT status INTO v_status FROM public.supplier_invoices WHERE id=:'price_invoice_id'::uuid;
+  SELECT id,status INTO v_invoice_id,v_status FROM public.supplier_invoices WHERE invoice_number='SUP-INV-PRICE';
   SELECT 'UNIT_PRICE_MISMATCH'=ANY(exception_codes)
-    INTO v_code FROM public.supplier_invoice_match_runs WHERE id=:'price_run_id'::uuid;
-  SELECT count(*) INTO v_ap FROM public.accounts_payable_proposals WHERE supplier_invoice_id=:'price_invoice_id'::uuid;
+    INTO v_code FROM public.supplier_invoice_match_runs WHERE supplier_invoice_id=v_invoice_id;
+  SELECT count(*) INTO v_ap FROM public.accounts_payable_proposals WHERE supplier_invoice_id=v_invoice_id;
   IF v_status<>'exception' OR NOT v_code OR v_ap<>0 THEN
     RAISE EXCEPTION 'Price variance was not held as an exception';
   END IF;
@@ -150,9 +152,11 @@ END $matched_lock$;
 
 -- Reusing an idempotency key for another invoice is rejected.
 DO $key_reuse$
+DECLARE v_invoice_id uuid;
 BEGIN
+  SELECT id INTO v_invoice_id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-OVER';
   BEGIN
-    PERFORM public.match_supplier_invoice(:'over_invoice_id'::uuid,'invoice-match-ci-001');
+    PERFORM public.match_supplier_invoice(v_invoice_id,'invoice-match-ci-001');
     RAISE EXCEPTION 'TEST FAILURE: match idempotency key was reused for another invoice';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='TEST FAILURE: match idempotency key was reused for another invoice' THEN RAISE; END IF;
