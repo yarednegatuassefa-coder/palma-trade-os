@@ -1,7 +1,7 @@
 name: Palma Control Tower CI
 on:
   pull_request:
-    branches: [main, feat/supplier-invoice-three-way-match]
+    branches: [main, feat/supplier-invoice-three-way-match, feat/configurable-purchase-authority-policies]
   push:
     branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts, feat/supplier-invoice-three-way-match, feat/accounting-maker-checker-posting]
 permissions:
@@ -66,10 +66,14 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211110000_palma_purchase_initiative_authority_v1.sql
       - name: Apply related-transaction group authority migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211115000_palma_related_transaction_groups_v1.sql
+      - name: Apply configurable purchasing authority policy engine
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211170000_palma_configurable_purchase_authority_v1.sql
       - name: Enforce tenant isolation for procurement headers
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211135000_palma_procurement_tenant_rls_v1.sql
       - name: Verify initiative aggregation and delegated authority caps
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-authority-envelope-invariants.sql
+      - name: Verify configurable purchasing policy lifecycle and immutable approval snapshots
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-authority-policy-invariants.sql
       - name: Verify concurrent initiative and monthly authority limits
         run: bash tests/postgres/purchase-authority-concurrency.sh
       - name: Apply purchase-order lines and goods-receiving migration
