@@ -11,6 +11,7 @@ type Order={id:string;order_number:string;supplier_id:string;status:string;curre
 type Invoice={id:string;invoice_number:string;invoice_date:string;due_date:string;total_minor:number;currency:string;status:string;supplier_id:string;purchase_order_id:string;created_at:string};
 type Match={id:string;supplier_invoice_id:string;status:string;exception_codes:string[];matched_at:string};
 type Proposal={id:string;supplier_invoice_id:string;invoice_number:string;amount_minor:number;due_date:string;status:string};
+type InvoiceLineDraft={product_id:string;quantity:string;unit_price:string};
 const money=(minor:number)=>new Intl.NumberFormat("en-ET",{style:"currency",currency:"ETB"}).format((Number(minor)||0)/100);
 const minor=(value:string)=>Math.round(Number(value)*100);
 const validAmount=(value:string)=>/^\d{1,12}(?:\.\d{1,2})?$/.test(value.trim())&&Number(value)>0;
@@ -18,7 +19,7 @@ const validAmount=(value:string)=>/^\d{1,12}(?:\.\d{1,2})?$/.test(value.trim())&
 export default function PayablesPage(){
  const [memberships,setMemberships]=useState<Membership[]>([]);
  const [companyId,setCompanyId]=useState("");
- const [userId,setUserId]=useState("");
+ const [invoiceLines,setInvoiceLines]=useState<InvoiceLineDraft[]>([{product_id:"",quantity:"1",unit_price:""}]);
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
  const [products,setProducts]=useState<Product[]>([]);
  const [orders,setOrders]=useState<Order[]>([]);
@@ -37,8 +38,7 @@ export default function PayablesPage(){
    const db=createClient();
    const {data:{user},error:userError}=await db.auth.getUser();
    if(userError||!user)throw new Error("Session expired. Sign in again.");
-   setUserId(user.id);
-   const {data:members,error:memberError}=await db.from("company_memberships").select("company_id,role").eq("user_id",user.id).eq("active",true);
+    const {data:members,error:memberError}=await db.from("company_memberships").select("company_id,role").eq("user_id",user.id).eq("active",true);
    if(memberError)throw memberError;if(!members?.length)throw new Error("No active company membership.");
    const active=members as Membership[];setMemberships(active);
    const company=selected&&active.some(m=>m.company_id===selected)?selected:active[0].company_id;setCompanyId(company);
@@ -64,43 +64,45 @@ export default function PayablesPage(){
   const form=event.currentTarget;const data=new FormData(form);
   const supplierId=String(data.get("supplier_id")||"");
   const orderId=String(data.get("purchase_order_id")||"");
-  const productId=String(data.get("product_id")||"");
   const invoiceNumber=String(data.get("invoice_number")||"").trim();
   const invoiceDate=String(data.get("invoice_date")||"");
   const dueDate=String(data.get("due_date")||"");
-  const qty=String(data.get("quantity")||"").trim();
-  const price=String(data.get("unit_price")||"").trim();
   const tax=String(data.get("tax")||"0").trim();
   const freight=String(data.get("freight")||"0").trim();
-  if(!supplierId||!orderId||!productId||invoiceNumber.length<1||!invoiceDate||!dueDate||dueDate<invoiceDate||
-    !/^\d{1,9}(?:\.\d{1,3})?$/.test(qty)||Number(qty)<=0||!validAmount(price)||
-    !/^\d{1,12}(?:\.\d{1,2})?$/.test(tax)||Number(tax)<0||!/^\d{1,12}(?:\.\d{1,2})?$/.test(freight)||Number(freight)<0){
-    setError("Check supplier, received purchase order, product, invoice dates, quantity and ETB amounts.");return;
-  }
   const selectedOrder=orders.find(o=>o.id===orderId);
-  if(!selectedOrder||selectedOrder.supplier_id!==supplierId){setError("The selected supplier must match the purchase order.");return;}
-  const quantityMilli=Math.round(Number(qty)*1000),unitPriceMinor=minor(price);
-  const subtotalMinor=Math.round(quantityMilli*unitPriceMinor/1000);
-  const taxMinor=minor(tax),freightMinor=minor(freight);
-  if(subtotalMinor<=0){setError("Invoice line subtotal must be positive.");return;}
+  if(!supplierId||!selectedOrder||selectedOrder.supplier_id!==supplierId||invoiceNumber.length<1||invoiceNumber.length>100||
+    !invoiceDate||!dueDate||dueDate<invoiceDate||
+    !/^\\d{1,12}(?:\\.\\d{1,2})?$/.test(tax)||Number(tax)<0||
+    !/^\\d{1,12}(?:\\.\\d{1,2})?$/.test(freight)||Number(freight)<0||
+    invoiceLines.length===0||invoiceLines.length>200){
+    setError("Check supplier, received purchase order, invoice dates, tax, freight and line count.");return;
+  }
+  const seen=new Set<string>();
+  for(const line of invoiceLines){
+   if(!products.some(p=>p.id===line.product_id)||seen.has(line.product_id)||
+    !/^\\d{1,9}(?:\\.\\d{1,3})?$/.test(line.quantity)||Number(line.quantity)<=0||
+    !validAmount(line.unit_price)){
+    setError("Every line needs a unique product, positive quantity and positive ETB unit price. Combine duplicate product lines.");return;
+   }
+   seen.add(line.product_id);
+  }
   setBusy(true);setError("");setNotice("");
   try{
    const db=createClient();
-   const {data:invoice,error:insertError}=await db.from("supplier_invoices").insert({
-    company_id:companyId,supplier_id:supplierId,purchase_order_id:orderId,invoice_number:invoiceNumber,
-    invoice_date:invoiceDate,due_date:dueDate,currency:"ETB",subtotal_minor:subtotalMinor,
-    tax_minor:taxMinor,freight_minor:freightMinor,total_minor:subtotalMinor+taxMinor+freightMinor,
-    status:"draft",created_by:userId
-   }).select("id").single();
-   if(insertError)throw insertError;
-   const {error:lineError}=await db.from("supplier_invoice_lines").insert({
-    company_id:companyId,supplier_invoice_id:invoice.id,line_number:1,product_id:productId,
-    description:String(products.find(p=>p.id===productId)?.name||"Supplier invoice line"),
-    invoiced_quantity_milli:quantityMilli,unit_price_minor:unitPriceMinor
+   const {data:invoiceId,error:rpcError}=await db.rpc("create_supplier_invoice_with_lines",{
+    p_company_id:companyId,p_supplier_id:supplierId,p_purchase_order_id:orderId,
+    p_invoice_number:invoiceNumber,p_invoice_date:invoiceDate,p_due_date:dueDate,
+    p_tax_minor:minor(tax),p_freight_minor:minor(freight),
+    p_lines:invoiceLines.map(line=>({
+     product_id:line.product_id,description:products.find(p=>p.id===line.product_id)?.name||"Supplier invoice line",
+     invoiced_quantity_milli:Math.round(Number(line.quantity)*1000),unit_price_minor:minor(line.unit_price)
+    })),
+    p_source_document_ref:null,p_source_document_sha256:null
    });
-   if(lineError)throw lineError;
-   setNotice("Supplier invoice draft saved. It has not been matched, approved or posted.");
-   setFormOpen(false);form.reset();await load(companyId);
+   if(rpcError)throw rpcError;
+   if(!invoiceId)throw new Error("The database did not return a supplier invoice identifier.");
+   setNotice("Supplier invoice and all lines saved atomically as a draft. It has not been matched, approved or posted.");
+   setFormOpen(false);setInvoiceLines([{product_id:"",quantity:"1",unit_price:""}]);form.reset();await load(companyId);
   }catch(e){setError(e instanceof Error?e.message:"Supplier invoice draft was not saved.");}
   finally{setBusy(false);}
  }
@@ -149,9 +151,15 @@ export default function PayablesPage(){
     <label>Supplier invoice number<input name="invoice_number" required maxLength={100}/></label>
     <label>Invoice date<input type="date" name="invoice_date" required/></label>
     <label>Due date<input type="date" name="due_date" required/></label>
-    <label>Product on purchase order<select name="product_id" required defaultValue=""><option value="" disabled>Select product</option>{products.map(p=><option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}</select></label>
-    <label>Invoiced quantity<input name="quantity" inputMode="decimal" placeholder="e.g. 12.000" required/></label>
-    <label>Unit price (ETB)<input name="unit_price" inputMode="decimal" placeholder="e.g. 125.00" required/></label>
+    <div className="module-span"><div className="module-subhead"><h3>Invoice lines</h3></div>
+     {invoiceLines.map((line,index)=><div className="module-form module-form-grid" key={index}>
+      <label>Product on purchase order<select required value={line.product_id} onChange={e=>setInvoiceLines(rows=>rows.map((r,i)=>i===index?{...r,product_id:e.target.value}:r))}><option value="">Select product</option>{products.map(p=><option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}</select></label>
+      <label>Invoiced quantity<input required inputMode="decimal" value={line.quantity} onChange={e=>setInvoiceLines(rows=>rows.map((r,i)=>i===index?{...r,quantity:e.target.value}:r))} placeholder="e.g. 12.000"/></label>
+      <label>Unit price (ETB)<input required inputMode="decimal" value={line.unit_price} onChange={e=>setInvoiceLines(rows=>rows.map((r,i)=>i===index?{...r,unit_price:e.target.value}:r))} placeholder="e.g. 125.00"/></label>
+      <div className="module-form-actions"><button type="button" className="module-secondary" disabled={invoiceLines.length===1} onClick={()=>setInvoiceLines(rows=>rows.filter((_,i)=>i!==index))}>Remove line</button></div>
+     </div>)}
+     <button type="button" className="module-secondary" onClick={()=>setInvoiceLines(rows=>rows.length<200?[...rows,{product_id:"",quantity:"1",unit_price:""}]:rows)} disabled={invoiceLines.length>=200}>Add invoice line +</button>
+    </div>
     <label>Tax (ETB)<input name="tax" inputMode="decimal" defaultValue="0"/></label>
     <label>Freight (ETB)<input name="freight" inputMode="decimal" defaultValue="0"/></label>
     <div className="module-span module-form-actions"><button type="submit" disabled={busy}>{busy?"Saving…":"Save draft invoice"}</button></div>
@@ -167,7 +175,7 @@ export default function PayablesPage(){
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PAYABLES / 03</p><h2>Accounts-payable proposals</h2><p>These are pending proposals, not posted ledger balances and not payment instructions.</p></div></div>
    {proposals.length?<div className="module-table-wrap"><table><thead><tr><th>Invoice</th><th>Due date</th><th>Amount</th><th>Status</th></tr></thead><tbody>{proposals.map(p=><tr key={p.id}><td>{p.invoice_number}</td><td>{p.due_date}</td><td>{money(p.amount_minor)}</td><td><span className="module-status">{p.status.replaceAll("_"," ")}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No matched invoices have generated payable proposals.</div>}
   </section>
-  <div className="module-boundary"><b>Control boundary</b><p>Current release supports one product line per invoice draft in the interface, ETB amounts, strict PO price matching and accepted-receipt quantity checks. Multi-line invoices, credit notes, VAT/withholding treatment, partial settlements, AP approval, journal posting and supplier payments remain subsequent ERP work.</p></div>
+  <div className="module-boundary"><b>Control boundary</b><p>Current release supports multi-line invoice drafts (up to 200 distinct products), ETB amounts, strict PO price matching and accepted-receipt quantity checks. Multi-line invoices, credit notes, VAT/withholding treatment, partial settlements, AP approval, journal posting and supplier payments remain subsequent ERP work.</p></div>
   <footer className="module-footer">PALMA TECH SOLUTIONS · FINANCIAL CONTROL · {new Date().getFullYear()}</footer>
  </main>;
 }
