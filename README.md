@@ -95,3 +95,5 @@ The production schema still lacks purchase-order lines, goods-receipt headers/li
 ## Production migration inventory
 
 See [the production migration inventory](docs/production-migration-inventory.md). The listed migrations have already been applied to the current production project; do not reapply them. The original pre-migration schema baseline still needs to be reconstructed and validated before this repository can provision a fresh Supabase project from zero.
+
+See [supplier invoice and three-way matching](docs/supplier-invoice-three-way-match.md) for the controlled supplier-bill workflow and its explicit non-capabilities.
