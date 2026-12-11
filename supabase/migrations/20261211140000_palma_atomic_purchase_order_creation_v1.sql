@@ -77,10 +77,10 @@ BEGIN
 
   INSERT INTO public.purchase_orders(
     company_id,supplier_id,request_id,order_number,order_date,expected_date,
-    subtotal,delivery_cost,tax_amount,total,currency,status,authority_envelope_id
+    subtotal,delivery_cost,tax_amount,total,currency,status,authority_envelope_id,commitment_group_id
   ) VALUES (
     v_request.company_id,p_supplier_id,v_request.id,upper(trim(p_order_number)),p_order_date,p_expected_date,
-    v_subtotal,p_delivery_cost,p_tax_amount,v_total,v_request.currency,'draft',v_request.authority_envelope_id
+    v_subtotal,p_delivery_cost,p_tax_amount,v_total,v_request.currency,'draft',v_request.authority_envelope_id,v_request.commitment_group_id
   ) RETURNING id INTO v_order_id;
 
   v_line_number:=0;
