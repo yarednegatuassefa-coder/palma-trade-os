@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, feat/supplier-invoice-three-way-match, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control, feat/agent-governance-drift-detection]
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts, feat/supplier-invoice-three-way-match, feat/accounting-maker-checker-posting, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts, feat/supplier-invoice-three-way-match, feat/accounting-maker-checker-posting, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control, feat/agent-governance-drift-detection]
 permissions:
   contents: read
 jobs:
