@@ -1,7 +1,7 @@
 name: Palma Control Tower CI
 on:
   pull_request:
-    branches: [main, feat/supplier-invoice-three-way-match, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control]
+    branches: [main, feat/supplier-invoice-three-way-match, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control, feat/agent-governance-drift-detection]
   push:
     branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts, feat/supplier-invoice-three-way-match, feat/accounting-maker-checker-posting, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control]
 permissions:
@@ -94,3 +94,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211180000_palma_ap_proposal_maker_checker_v1.sql
       - name: Verify AP proposal maker-checker and tenant isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/ap-proposal-approval-invariants.sql
+      - name: Apply agent governance and behavioural drift migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211190000_palma_agent_governance_v1.sql
+      - name: Register CI agent and verify tenant-scoped governance
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/agent-governance-invariants.sql
