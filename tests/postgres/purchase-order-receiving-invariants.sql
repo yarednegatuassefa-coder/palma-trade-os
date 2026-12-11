@@ -61,16 +61,17 @@ JOIN public.purchase_order_lines pol ON pol.purchase_order_id=gr.purchase_order_
 WHERE gr.receipt_number='CI-GRN-1';
 UPDATE public.goods_receipts SET status='posted' WHERE receipt_number='CI-GRN-1';
 
-DO $$
-DECLARE v_status text; v_qty numeric;
+DO $
+DECLARE v_status text; v_qty numeric; v_type_count integer;
 BEGIN
   SELECT status INTO v_status FROM public.purchase_orders WHERE order_number='CI-RECEIVE-PO';
-  SELECT coalesce(sum(quantity_delta),0) INTO v_qty FROM public.inventory_movements
+  SELECT coalesce(sum(quantity_delta),0),count(*) FILTER(WHERE movement_type='purchase_receipt')
+  INTO v_qty,v_type_count FROM public.inventory_movements
   WHERE reference_type='goods_receipt' AND reference_id=(SELECT id FROM public.goods_receipts WHERE receipt_number='CI-GRN-1');
-  IF v_status<>'part_received' OR v_qty<>6 THEN
-    RAISE EXCEPTION 'Partial receipt should set part_received and post six units; status %, quantity %',v_status,v_qty;
+  IF v_status<>'part_received' OR v_qty<>6 OR v_type_count<>1 THEN
+    RAISE EXCEPTION 'Partial receipt should set part_received and post six units with purchase_receipt movement type; status %, quantity %, correct movement rows %',v_status,v_qty,v_type_count;
   END IF;
-END $$;
+END $;
 
 -- Rejected units do not fulfil the order; a second receipt cannot exceed the remaining accepted quantity.
 INSERT INTO public.goods_receipts(company_id,purchase_order_id,receipt_number,received_by,status)
