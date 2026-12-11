@@ -117,9 +117,11 @@ export function validateSupplierQuoteDraft(output, context = {}) {
       !ISO_DATE.test(quoteValidUntil) || !Number.isFinite(Date.parse(quoteValidUntil)))) {
     return { ok: false, code: "invalid_quote_valid_until" };
   }
+  if (output.paymentTerms != null && typeof output.paymentTerms !== "string") {
+    return { ok: false, code: "invalid_payment_terms" };
+  }
   const paymentTerms = output.paymentTerms == null ? null : output.paymentTerms.trim();
-  if (paymentTerms !== null && (typeof output.paymentTerms !== "string" ||
-      paymentTerms.length > MAX_TERMS_CHARS || hasPrivateData(paymentTerms))) {
+  if (paymentTerms !== null && (paymentTerms.length > MAX_TERMS_CHARS || hasPrivateData(paymentTerms))) {
     return { ok: false, code: "invalid_payment_terms" };
   }
   return {
