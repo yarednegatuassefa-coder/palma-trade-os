@@ -75,12 +75,12 @@ BEGIN
   SELECT m.role INTO v_role FROM public.company_memberships m
   WHERE m.company_id=p_company_id AND m.user_id=v_uid AND m.active
   LIMIT 1;
-  IF v_role NOT IN('founder_a','finance') THEN RAISE EXCEPTION 'Only Founder A or Finance may create manual journals'; END IF;
+  IF v_role IS NULL OR v_role NOT IN('founder_a','finance') THEN RAISE EXCEPTION 'Only Founder A or Finance may create manual journals'; END IF;
   IF p_entry_date IS NULL OR length(trim(coalesce(p_entry_number,''))) NOT BETWEEN 1 AND 80
     OR length(trim(coalesce(p_description,''))) NOT BETWEEN 5 AND 500
     THEN RAISE EXCEPTION 'Journal number, date or description is invalid'; END IF;
-  IF jsonb_typeof(p_lines) IS DISTINCT FROM 'array'
-    OR jsonb_array_length(p_lines)<2 OR jsonb_array_length(p_lines)>100
+  IF jsonb_typeof(p_lines) IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Journal lines must be a JSON array'; END IF;
+  IF jsonb_array_length(p_lines)<2 OR jsonb_array_length(p_lines)>100
     THEN RAISE EXCEPTION 'A journal requires between 2 and 100 lines'; END IF;
   IF NOT EXISTS(
     SELECT 1 FROM public.accounting_periods p
@@ -144,7 +144,7 @@ BEGIN
   SELECT m.role INTO v_role FROM public.company_memberships m
   WHERE m.company_id=p_company_id AND m.user_id=v_uid AND m.active
   LIMIT 1;
-  IF v_role NOT IN('founder_a','finance') THEN RAISE EXCEPTION 'Only Founder A or Finance may approve journals'; END IF;
+  IF v_role IS NULL OR v_role NOT IN('founder_a','finance') THEN RAISE EXCEPTION 'Only Founder A or Finance may approve journals'; END IF;
   SELECT * INTO v_entry FROM public.journal_entries e
   WHERE e.company_id=p_company_id AND e.id=p_journal_entry_id FOR UPDATE;
   IF NOT FOUND OR v_entry.status<>'draft' THEN RAISE EXCEPTION 'Journal does not exist or is not a draft'; END IF;
