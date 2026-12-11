@@ -86,12 +86,12 @@ The importer can read localStorage only from the browser/device where the author
 - Supplier prospects and quotations remain distinct from operational supplier master records. A prospect is never silently promoted to an approved supplier.
 - `/receiving` records goods-receipt drafts against approved, dispatched or partially received orders. Accepted and rejected quantities are captured separately; rejected units require a reason. Posting adds only accepted units to the immutable inventory movement ledger and advances the PO receiving state.
 - `/payables` records supplier invoice drafts and submits them for server-side three-way matching against PO price and accepted receipt quantity. A clean match creates a pending AP proposal and freight-allocation proposal; exceptions remain visible for human resolution.
-- `/accounting` remains read-only. Journal creation, independent journal approval, posting, bank reconciliation and financial statement generation are not yet enabled.
-- Goods receipt and supplier invoice workflows do not initiate payments or post AP journals. VAT/withholding, credit notes, partial settlements, supplier payment execution and AP journal posting remain subsequent work. Multi-line supplier invoice intake is supported through an atomic server-side transaction.
+- `/accounting` currently displays the chart of accounts, periods and journal history. This branch adds atomic manual journal drafts and independent maker-checker posting: the maker cannot approve their own entry, and direct client writes to journal tables are revoked. The UI still needs to expose the workflow and the migration remains pending controlled release.
+- Goods receipt and supplier invoice workflows do not initiate payments or post AP journals. VAT/withholding, credit notes, partial settlements, supplier payment execution and automated AP journal posting remain subsequent work. Multi-line supplier invoice intake is supported through an atomic server-side transaction.
 
 ### Release boundary
 
-The new supplier master, purchase-authority envelope, PO line/receiving, invoice matching, tenant RLS and atomic creation migrations are present in source control and covered by disposable PostgreSQL integration tests. They are **not recorded as applied to production**. Do not merge or deploy this increment until the live production schema has been reconciled, the migrations have been reviewed and validated in staging, and a controlled production migration window has been approved. No production migration has been applied by this work.
+The new supplier master, purchase-authority envelope, PO line/receiving, invoice matching, journal maker-checker, tenant RLS and atomic creation migrations are present in source control and covered by disposable PostgreSQL integration tests. They are **not recorded as applied to production**. Do not merge or deploy this increment until the live production schema has been reconciled, the migrations have been reviewed and validated in staging, and a controlled production migration window has been approved. No production migration has been applied by this work.
 
 ## Production migration inventory
 
