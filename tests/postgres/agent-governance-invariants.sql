@@ -1,0 +1,79 @@
+\\set ON_ERROR_STOP on
+-- Service-role telemetry ingestion creates immutable events and evidence-backed alerts.
+CREATE ROLE service_role NOLOGIN;
+GRANT USAGE ON SCHEMA public,auth TO service_role;
+GRANT EXECUTE ON FUNCTION auth.uid() TO service_role;
+GRANT SELECT,INSERT ON public.agent_events,public.agent_drift_alerts TO service_role;
+GRANT SELECT ON public.agent_registry TO service_role;
+SELECT set_config('request.jwt.claim.role','service_role',false);
+SELECT set_config('request.jwt.claim.sub','',false);
+SELECT id AS agent_id FROM public.agent_registry
+WHERE agent_key='palma-procurement-ci' \\gset
+SELECT public.ingest_agent_event(
+ :'agent_id'::uuid,'tool_call','create_purchase_order','procurement.create_po','blocked',
+ '{"policy_violation":true,"retry_count":6}'::jsonb,
+ '{"O":20,"C":40,"E":20,"A":50,"N":20}'::jsonb,
+ '{"request_id":"ci-test","source":"integration-test"}'::jsonb
+) AS event_id \\gset
+
+DO $telemetry$
+DECLARE v_events integer; v_alerts integer; v_critical integer; v_drift integer;
+BEGIN
+ SELECT count(*) INTO v_events FROM public.agent_events WHERE id=:'event_id'::uuid;
+ SELECT count(*) INTO v_alerts FROM public.agent_drift_alerts WHERE event_id=:'event_id'::uuid;
+ SELECT count(*) INTO v_critical FROM public.agent_drift_alerts WHERE event_id=:'event_id'::uuid AND severity='critical';
+ SELECT count(*) INTO v_drift FROM public.agent_drift_alerts WHERE event_id=:'event_id'::uuid AND signal_code='ocean_proxy_drift';
+ IF v_events<>1 OR v_alerts<3 OR v_critical<>1 OR v_drift<>1 THEN
+   RAISE EXCEPTION 'Agent telemetry or drift alerts missing: events %, alerts %, critical %, proxy drift %',v_events,v_alerts,v_critical,v_drift;
+ END IF;
+END;
+$telemetry$;
+
+-- Browser/authenticated role cannot call the service-role-only ingestion endpoint.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.role','authenticated',false);
+DO $client_ingest$
+DECLARE v_failed boolean:=false;
+BEGIN
+ BEGIN
+  PERFORM public.ingest_agent_event(
+   (SELECT id FROM public.agent_registry WHERE agent_key='palma-procurement-ci'),
+   'decision','unauthorised browser ingest',NULL,'success'
+  );
+  RAISE EXCEPTION 'TEST FAILURE: authenticated client ingested telemetry';
+ EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
+  IF SQLERRM='TEST FAILURE: authenticated client ingested telemetry' THEN RAISE; END IF;
+  v_failed:=true;
+ END;
+ IF NOT v_failed THEN RAISE EXCEPTION 'Authenticated ingestion was not blocked'; END IF;
+END;
+$client_ingest$;
+RESET ROLE;
+
+-- An independent Finance reviewer can acknowledge; the evidence remains company-scoped.
+SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',false);
+SELECT id AS alert_id FROM public.agent_drift_alerts WHERE event_id=:'event_id'::uuid AND severity='critical' LIMIT 1 \\gset
+SELECT public.review_agent_drift_alert(:'alert_id'::uuid,'acknowledged','Reviewed policy violation and confirmed containment.');
+DO $review$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM public.agent_drift_alerts WHERE id=:'alert_id'::uuid AND status='acknowledged'
+   AND reviewed_by='88888888-8888-4888-8888-888888888888') THEN
+   RAISE EXCEPTION 'Agent alert review evidence was not saved';
+ END IF;
+END;
+$review$;
+
+-- A different company cannot see Palma's agents or alert evidence.
+SELECT set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',false);
+DO $tenant$
+DECLARE v_agents integer; v_events integer; v_alerts integer;
+BEGIN
+ SELECT count(*) INTO v_agents FROM public.agent_registry;
+ SELECT count(*) INTO v_events FROM public.agent_events;
+ SELECT count(*) INTO v_alerts FROM public.agent_drift_alerts;
+ IF v_agents<>0 OR v_events<>0 OR v_alerts<>0 THEN
+  RAISE EXCEPTION 'Cross-company agent governance data leaked';
+ END IF;
+END;
+$tenant$;
+RESET ROLE;
