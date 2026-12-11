@@ -132,7 +132,10 @@ BEGIN
       ) THEN RAISE EXCEPTION 'Cannot close a period while draft or approved journals remain'; END IF;
       NEW.closed_at:=coalesce(NEW.closed_at,now());
       NEW.closed_by:=auth.uid();
-    ELSIF NEW.status<>'open' THEN
+    ELSIF NEW.status='open' THEN
+      IF NEW.closed_at IS NOT NULL OR NEW.closed_by IS NOT NULL
+        THEN RAISE EXCEPTION 'Open accounting periods cannot carry closure identity'; END IF;
+    ELSE
       RAISE EXCEPTION 'Invalid accounting-period status transition';
     END IF;
   END IF;
@@ -170,8 +173,8 @@ DECLARE
   v_role text;
   v_item jsonb;
   v_account_id uuid;
-  v_debit numeric(18,2);
-  v_credit numeric(18,2);
+  v_debit numeric;
+  v_credit numeric;
   v_memo text;
   v_debits numeric(18,2):=0;
   v_credits numeric(18,2):=0;
@@ -208,7 +211,8 @@ BEGIN
     END;
     v_memo:=nullif(trim(coalesce(v_item->>'memo','')),'');
     IF v_debit<0 OR v_credit<0 OR v_debit>100000000000000 OR v_credit>100000000000000
-      OR ((v_debit>0)::integer+(v_credit>0)::integer)<>1
+      OR round(v_debit,2)<>v_debit OR round(v_credit,2)<>v_credit
+      OR ((CASE WHEN v_debit>0 THEN 1 ELSE 0 END)+(CASE WHEN v_credit>0 THEN 1 ELSE 0 END))<>1
       THEN RAISE EXCEPTION 'Journal line % must contain one positive debit or credit amount',v_line_number; END IF;
     IF NOT EXISTS(
       SELECT 1 FROM public.chart_of_accounts a
