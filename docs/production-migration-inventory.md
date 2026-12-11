@@ -36,5 +36,6 @@ The following files were added after the last recorded production migration. The
 | 20261211135000 | palma_procurement_tenant_rls_v1 | Tenant-scoped procurement header access |
 | 20261211140000 | palma_atomic_purchase_order_creation_v1 | Atomic, server-authorised PO header and line creation |
 | 20261211145000 | palma_atomic_goods_receipt_creation_v1 | Atomic, server-authorised goods receipt draft creation |
+| 20261211150000 | palma_atomic_supplier_invoice_creation_v1 | Atomic multi-line supplier invoice intake |
 
 Before release, compare every migration against the actual production schema and `supabase_migrations.schema_migrations` history. Validate in a staging project created from a reconstructed baseline, review policies/functions/triggers, take a verified backup, and prepare rollback/recovery steps. Do not blindly apply these files to production or to a database whose migration history is unknown.
