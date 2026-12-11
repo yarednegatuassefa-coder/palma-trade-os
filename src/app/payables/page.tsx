@@ -72,15 +72,15 @@ export default function PayablesPage(){
   const selectedOrder=orders.find(o=>o.id===orderId);
   if(!supplierId||!selectedOrder||selectedOrder.supplier_id!==supplierId||invoiceNumber.length<1||invoiceNumber.length>100||
     !invoiceDate||!dueDate||dueDate<invoiceDate||
-    !/^\\d{1,12}(?:\\.\\d{1,2})?$/.test(tax)||Number(tax)<0||
-    !/^\\d{1,12}(?:\\.\\d{1,2})?$/.test(freight)||Number(freight)<0||
+    !/^\d{1,12}(?:\.\d{1,2})?$/.test(tax)||Number(tax)<0||
+    !/^\d{1,12}(?:\.\d{1,2})?$/.test(freight)||Number(freight)<0||
     invoiceLines.length===0||invoiceLines.length>200){
     setError("Check supplier, received purchase order, invoice dates, tax, freight and line count.");return;
   }
   const seen=new Set<string>();
   for(const line of invoiceLines){
    if(!products.some(p=>p.id===line.product_id)||seen.has(line.product_id)||
-    !/^\\d{1,9}(?:\\.\\d{1,3})?$/.test(line.quantity)||Number(line.quantity)<=0||
+    !/^\d{1,9}(?:\.\d{1,3})?$/.test(line.quantity)||Number(line.quantity)<=0||
     !validAmount(line.unit_price)){
     setError("Every line needs a unique product, positive quantity and positive ETB unit price. Combine duplicate product lines.");return;
    }
@@ -175,7 +175,7 @@ export default function PayablesPage(){
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PAYABLES / 03</p><h2>Accounts-payable proposals</h2><p>These are pending proposals, not posted ledger balances and not payment instructions.</p></div></div>
    {proposals.length?<div className="module-table-wrap"><table><thead><tr><th>Invoice</th><th>Due date</th><th>Amount</th><th>Status</th></tr></thead><tbody>{proposals.map(p=><tr key={p.id}><td>{p.invoice_number}</td><td>{p.due_date}</td><td>{money(p.amount_minor)}</td><td><span className="module-status">{p.status.replaceAll("_"," ")}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No matched invoices have generated payable proposals.</div>}
   </section>
-  <div className="module-boundary"><b>Control boundary</b><p>Current release supports multi-line invoice drafts (up to 200 distinct products), ETB amounts, strict PO price matching and accepted-receipt quantity checks. Multi-line invoices, credit notes, VAT/withholding treatment, partial settlements, AP approval, journal posting and supplier payments remain subsequent ERP work.</p></div>
+  <div className="module-boundary"><b>Control boundary</b><p>Current release supports multi-line invoice drafts (up to 200 distinct products), ETB amounts, strict PO price matching and accepted-receipt quantity checks. Credit notes, VAT/withholding treatment, partial settlements, AP approval, journal posting and supplier payments remain subsequent ERP work.</p></div>
   <footer className="module-footer">PALMA TECH SOLUTIONS · FINANCIAL CONTROL · {new Date().getFullYear()}</footer>
  </main>;
 }
