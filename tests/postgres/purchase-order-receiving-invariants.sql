@@ -144,4 +144,47 @@ BEGIN
     THEN RAISE EXCEPTION 'Goods-receipt line audit event missing'; END IF;
 END $audit$;
 
+-- Atomic RPC creates a reconciled header and all requested lines in one transaction.
+INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
+SELECT '22222222-2222-4222-8222-222222222222',
+       '11111111-1111-4111-8111-111111111111',
+       'CI Atomic PO request',700,'ETB','draft',e.id
+FROM public.purchase_authority_envelopes e WHERE e.initiative_key='warehouse-stock';
+UPDATE public.purchase_requests SET status='approved' WHERE purpose='CI Atomic PO request';
+SELECT public.create_purchase_order_with_lines(
+  (SELECT id FROM public.purchase_requests WHERE purpose='CI Atomic PO request'),
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','CI-ATOMIC-PO-1',current_date,current_date+7,
+  10,5,
+  '[{"product_id":"44444444-4444-4444-8444-444444444444","ordered_quantity":2,"unit_price":100},
+    {"product_id":"44444444-4444-4444-8444-444444444444","ordered_quantity":3,"unit_price":100}]'::jsonb
+);
+DO $atomic_po$
+DECLARE v_id uuid; v_subtotal numeric; v_total numeric; v_lines integer; v_status text;
+BEGIN
+  SELECT id,subtotal,total,status INTO v_id,v_subtotal,v_total,v_status
+  FROM public.purchase_orders WHERE order_number='CI-ATOMIC-PO-1';
+  SELECT count(*) INTO v_lines FROM public.purchase_order_lines WHERE purchase_order_id=v_id;
+  IF v_id IS NULL OR v_subtotal<>500 OR v_total<>515 OR v_lines<>2 OR v_status<>'draft' THEN
+    RAISE EXCEPTION 'Atomic PO creation invariant failed: subtotal %, total %, lines %, status %',v_subtotal,v_total,v_lines,v_status;
+  END IF;
+END $atomic_po$;
+
+-- Invalid line data rolls the entire header-and-lines operation back.
+DO $atomic_rollback$
+DECLARE v_request uuid;
+BEGIN
+  SELECT id INTO v_request FROM public.purchase_requests WHERE purpose='CI Atomic PO request';
+  BEGIN
+    PERFORM public.create_purchase_order_with_lines(
+      v_request,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','CI-ATOMIC-PO-FAIL',current_date,NULL,0,0,
+      '[{"product_id":"99999999-9999-4999-8999-999999999999","ordered_quantity":1,"unit_price":100}]'::jsonb
+    );
+    RAISE EXCEPTION 'TEST FAILURE: invalid PO line unexpectedly created an order';
+  EXCEPTION WHEN raise_exception OR foreign_key_violation THEN
+    IF SQLERRM='TEST FAILURE: invalid PO line unexpectedly created an order' THEN RAISE; END IF;
+  END;
+  IF EXISTS(SELECT 1 FROM public.purchase_orders WHERE order_number='CI-ATOMIC-PO-FAIL')
+    THEN RAISE EXCEPTION 'Failed atomic PO creation left an orphan header'; END IF;
+END $atomic_rollback$;
+
 RESET ROLE;
