@@ -96,3 +96,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211180000_palma_ap_proposal_maker_checker_v1.sql
       - name: Verify AP proposal maker-checker and tenant isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/ap-proposal-approval-invariants.sql
+      - name: Apply inventory valuation maker-checker migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211200000_palma_inventory_valuation_maker_checker_v1.sql
+      - name: Verify inventory valuation maker-checker and write restrictions
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/inventory-valuation-approval-invariants.sql
