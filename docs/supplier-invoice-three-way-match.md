@@ -36,3 +36,12 @@
 ## Next required stage
 
 Create an auditable AP subledger and payment-evidence workflow; create proposed inventory valuation adjustments; then add maker-checker journal approval, authorised posting, reversals and subledger-to-GL reconciliation. No production posting or payment is enabled.
+
+
+## Accounts-payable decision control
+
+- A matched AP proposal remains pending until a different Founder A or Finance member approves or rejects it.
+- The proposal preparer cannot decide their own proposal.
+- The decision requires a reason and is recorded once in an immutable, company-scoped decision table.
+- Client-side direct inserts, updates and deletes are not granted; a database function verifies the authenticated member, role, proposal state and successful match before recording a decision.
+- Approval is not a posted AP liability, journal entry or supplier payment. Those remain separate controlled workflows.

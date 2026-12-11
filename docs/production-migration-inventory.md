@@ -40,3 +40,5 @@ The following files were added after the last recorded production migration. The
 | 20261211150000 | palma_atomic_supplier_invoice_creation_v1 | Atomic multi-line supplier invoice intake |
 
 Before release, compare every migration against the actual production schema and `supabase_migrations.schema_migrations` history. Validate in a staging project created from a reconstructed baseline, review policies/functions/triggers, take a verified backup, and prepare rollback/recovery steps. Do not blindly apply these files to production or to a database whose migration history is unknown.
+
+| 20261211180000 | palma_ap_proposal_maker_checker_v1 | Independent approval/rejection evidence for matched AP proposals; no journal posting or payment execution |
