@@ -48,6 +48,7 @@ export default function AgentGovernancePage(){
 
  async function register(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(busy)return;
+  const form=event.currentTarget;
   const data=new FormData(event.currentTarget);
   const agentKey=String(data.get("agent_key")||"").trim();
   const name=String(data.get("display_name")||"").trim();
@@ -68,7 +69,7 @@ export default function AgentGovernancePage(){
    });
    if(insertError)throw insertError;
    setNotice("Agent registered. Declared actions are governance metadata; database permissions remain the enforcement boundary.");
-   setFormOpen(false);event.currentTarget.reset();await load(companyId);
+   setFormOpen(false);form.reset();await load(companyId);
   }catch(e){setError(e instanceof Error?e.message:"Agent registration failed.");}
   finally{setBusy(false);}
  }
