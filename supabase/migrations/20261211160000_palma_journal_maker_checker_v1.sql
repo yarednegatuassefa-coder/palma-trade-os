@@ -35,6 +35,7 @@ SET search_path=pg_catalog,public
 AS $$
 DECLARE
   v_role text;
+  v_period_id uuid;
   v_count integer;
   v_debits numeric(18,2);
   v_credits numeric(18,2);
@@ -77,10 +78,13 @@ BEGIN
   WHERE company_id=NEW.company_id AND journal_entry_id=NEW.id;
   IF v_count<2 OR v_debits<=0 OR v_debits<>v_credits
     THEN RAISE EXCEPTION 'Journal must contain at least two balanced lines (debits %, credits %)',v_debits,v_credits; END IF;
-  IF NOT EXISTS(
-    SELECT 1 FROM public.accounting_periods p
-    WHERE p.company_id=NEW.company_id AND NEW.entry_date BETWEEN p.starts_on AND p.ends_on AND p.status='open'
-  ) THEN RAISE EXCEPTION 'An open accounting period must cover the journal date'; END IF;
+  -- Lock the covering period so a concurrent close cannot pass while this
+  -- journal is being approved or posted.
+  SELECT p.id INTO v_period_id
+  FROM public.accounting_periods p
+  WHERE p.company_id=NEW.company_id AND NEW.entry_date BETWEEN p.starts_on AND p.ends_on AND p.status='open'
+  FOR UPDATE;
+  IF v_period_id IS NULL THEN RAISE EXCEPTION 'An open accounting period must cover the journal date'; END IF;
 
   IF OLD.status='draft' AND NEW.status='approved' THEN
     IF OLD.created_by IS NULL OR OLD.created_by=auth.uid()
@@ -197,6 +201,11 @@ BEGIN
     END IF;
   END IF;
 
+  -- Serialize period-window changes per company; otherwise concurrent inserts
+  -- could both pass the overlap check before either transaction commits.
+  PERFORM 1 FROM public.companies c WHERE c.id=NEW.company_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Accounting period company does not exist'; END IF;
+
   IF EXISTS(
     SELECT 1 FROM public.accounting_periods p
     WHERE p.company_id=NEW.company_id
@@ -228,6 +237,7 @@ SET search_path=pg_catalog,public
 AS $$
 DECLARE
   v_role text;
+  v_period_id uuid;
   v_item jsonb;
   v_account_id uuid;
   v_debit numeric;
@@ -249,10 +259,13 @@ BEGIN
     OR (p_source_reference IS NOT NULL AND length(trim(p_source_reference))>200)
     OR p_entry_date IS NULL
     THEN RAISE EXCEPTION 'Journal header fields are invalid'; END IF;
-  IF NOT EXISTS(
-    SELECT 1 FROM public.accounting_periods p
-    WHERE p.company_id=p_company_id AND p.starts_on<=p_entry_date AND p.ends_on>=p_entry_date AND p.status='open'
-  ) THEN RAISE EXCEPTION 'An open accounting period must cover the journal date'; END IF;
+  -- Hold the period row until the journal draft commits. A concurrent period
+  -- close then waits and rechecks for the newly-created draft.
+  SELECT p.id INTO v_period_id
+  FROM public.accounting_periods p
+  WHERE p.company_id=p_company_id AND p.starts_on<=p_entry_date AND p.ends_on>=p_entry_date AND p.status='open'
+  FOR UPDATE;
+  IF v_period_id IS NULL THEN RAISE EXCEPTION 'An open accounting period must cover the journal date'; END IF;
   IF jsonb_typeof(p_lines) IS DISTINCT FROM 'array' OR jsonb_array_length(p_lines)<2 OR jsonb_array_length(p_lines)>200
     THEN RAISE EXCEPTION 'A journal requires between two and 200 lines'; END IF;
 
