@@ -11,6 +11,7 @@ type Order={id:string;order_number:string;supplier_id:string;status:string;curre
 type Invoice={id:string;invoice_number:string;invoice_date:string;due_date:string;total_minor:number;currency:string;status:string;supplier_id:string;purchase_order_id:string;created_at:string};
 type Match={id:string;supplier_invoice_id:string;status:string;exception_codes:string[];matched_at:string};
 type Proposal={id:string;supplier_invoice_id:string;invoice_number:string;amount_minor:number;due_date:string;status:string};
+type Decision={id:string;proposal_id:string;decision:string;reason:string;decided_by:string;decided_at:string};
 type InvoiceLineDraft={product_id:string;quantity:string;unit_price:string};
 const money=(minor:number)=>new Intl.NumberFormat("en-ET",{style:"currency",currency:"ETB"}).format((Number(minor)||0)/100);
 const minor=(value:string)=>Math.round(Number(value)*100);
@@ -26,6 +27,8 @@ export default function PayablesPage(){
  const [invoices,setInvoices]=useState<Invoice[]>([]);
  const [matches,setMatches]=useState<Match[]>([]);
  const [proposals,setProposals]=useState<Proposal[]>([]);
+ const [decisions,setDecisions]=useState<Decision[]>([]);
+ const [decisionReason,setDecisionReason]=useState<Record<string,string>>({});
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -49,11 +52,12 @@ export default function PayablesPage(){
     db.from("supplier_invoices").select("id,invoice_number,invoice_date,due_date,total_minor,currency,status,supplier_id,purchase_order_id,created_at").eq("company_id",company).order("created_at",{ascending:false}).limit(200),
     db.from("supplier_invoice_match_runs").select("id,supplier_invoice_id,status,exception_codes,matched_at").eq("company_id",company).order("matched_at",{ascending:false}),
     db.from("accounts_payable_proposals").select("id,supplier_invoice_id,invoice_number,amount_minor,due_date,status").eq("company_id",company).order("due_date"),
+    db.from("accounts_payable_proposal_decisions").select("id,proposal_id,decision,reason,decided_by,decided_at").eq("company_id",company).order("decided_at",{ascending:false}),
    ]);
    for(const r of results)if(r.error)throw r.error;
    setSuppliers((results[0].data||[]) as Supplier[]);setProducts((results[1].data||[]) as Product[]);
    setOrders((results[2].data||[]) as Order[]);setInvoices((results[3].data||[]) as Invoice[]);
-   setMatches((results[4].data||[]) as Match[]);setProposals((results[5].data||[]) as Proposal[]);
+   setMatches((results[4].data||[]) as Match[]);setProposals((results[5].data||[]) as Proposal[]);setDecisions((results[6].data||[]) as Decision[]);
   }catch(e){setError(e instanceof Error?e.message:"Unable to load accounts payable.");}
   finally{setLoading(false);}
  },[]);
@@ -116,6 +120,25 @@ export default function PayablesPage(){
   finally{setBusy(false);}
  }
 
+ async function decideProposal(id:string,decision:"approved"|"rejected"){
+  if(busy)return;
+  const reason=(decisionReason[id]||"").trim();
+  if(reason.length<5){setError("Enter a decision reason of at least five characters.");return;}
+  setBusy(true);setError("");setNotice("");
+  try{
+   const db=createClient();
+   const {data,error:rpcError}=await db.rpc("decide_accounts_payable_proposal",{
+    p_proposal_id:id,p_decision:decision,p_reason:reason
+   });
+   if(rpcError)throw rpcError;
+   if(!data)throw new Error("The database did not return a decision identifier.");
+   setNotice(`Payable proposal ${decision}. The decision is recorded as immutable evidence; no journal or payment was created.`);
+   setDecisionReason(rows=>({...rows,[id]:""}));
+   await load(companyId);
+  }catch(e){setError(e instanceof Error?e.message:"Payable proposal decision failed.");}
+  finally{setBusy(false);}
+ }
+
  async function matchInvoice(id:string){
   if(busy)return;setBusy(true);setError("");setNotice("");
   try{const db=createClient();const {data,error:rpcError}=await db.rpc("match_supplier_invoice",{p_supplier_invoice_id:id,p_idempotency_key:"palma-ui-"+id});
@@ -173,9 +196,9 @@ export default function PayablesPage(){
    {matches.length?<div className="module-table-wrap"><table><thead><tr><th>Invoice</th><th>Result</th><th>Exception codes</th><th>Matched at</th></tr></thead><tbody>{matches.map(m=><tr key={m.id}><td>{invoices.find(i=>i.id===m.supplier_invoice_id)?.invoice_number||m.supplier_invoice_id.slice(0,8)}</td><td><span className="module-status">{m.status}</span></td><td>{m.exception_codes?.length?m.exception_codes.join(", "):"—"}</td><td>{new Date(m.matched_at).toLocaleString()}</td></tr>)}</tbody></table></div>:<div className="module-empty">No invoice match runs yet.</div>}
   </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PAYABLES / 03</p><h2>Accounts-payable proposals</h2><p>These are pending proposals, not posted ledger balances and not payment instructions.</p></div></div>
-   {proposals.length?<div className="module-table-wrap"><table><thead><tr><th>Invoice</th><th>Due date</th><th>Amount</th><th>Status</th></tr></thead><tbody>{proposals.map(p=><tr key={p.id}><td>{p.invoice_number}</td><td>{p.due_date}</td><td>{money(p.amount_minor)}</td><td><span className="module-status">{p.status.replaceAll("_"," ")}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No matched invoices have generated payable proposals.</div>}
+   {proposals.length?<div className="module-table-wrap"><table><thead><tr><th>Invoice</th><th>Due date</th><th>Amount</th><th>Decision</th><th>Control action</th></tr></thead><tbody>{proposals.map(p=>{const decision=decisions.find(d=>d.proposal_id===p.id);const role=memberships.find(m=>m.company_id===companyId)?.role;const canDecide=role==="founder_a"||role==="finance";return <tr key={p.id}><td>{p.invoice_number}</td><td>{p.due_date}</td><td>{money(p.amount_minor)}</td><td><span className="module-status">{decision?decision.decision.replaceAll("_"," "):p.status.replaceAll("_"," ")}</span>{decision&&<small> · {new Date(decision.decided_at).toLocaleDateString()}</small>}</td><td>{decision?<span>Recorded by {decision.decided_by.slice(0,8)} · {decision.reason}</span>:canDecide?<div className="module-form-actions"><input aria-label={`Decision reason for ${p.invoice_number}`} value={decisionReason[p.id]||""} onChange={e=>setDecisionReason(rows=>({...rows,[p.id]:e.target.value}))} placeholder="Reason (required)"/><button className="module-inline" disabled={busy} onClick={()=>void decideProposal(p.id,"approved")}>Approve</button><button className="module-inline" disabled={busy} onClick={()=>void decideProposal(p.id,"rejected")}>Reject</button></div>:<span>Finance approval required</span>}</td></tr>})}</tbody></table></div>:<div className="module-empty">No matched invoices have generated payable proposals.</div>}
   </section>
-  <div className="module-boundary"><b>Control boundary</b><p>Current release supports multi-line invoice drafts (up to 200 distinct products), ETB amounts, strict PO price matching and accepted-receipt quantity checks. Credit notes, VAT/withholding treatment, partial settlements, AP approval, journal posting and supplier payments remain subsequent ERP work.</p></div>
+  <div className="module-boundary"><b>Control boundary</b><p>Current release supports multi-line invoice drafts (up to 200 distinct products), ETB amounts, strict PO price matching and accepted-receipt quantity checks. Credit notes, VAT/withholding treatment, partial settlements, journal posting and supplier payments remain subsequent ERP work. Matched payable proposals now require independent Founder A/Finance approval or rejection with an immutable reason; this decision does not post a liability or execute a payment.</p></div>
   <footer className="module-footer">PALMA TECH SOLUTIONS · FINANCIAL CONTROL · {new Date().getFullYear()}</footer>
  </main>;
 }
