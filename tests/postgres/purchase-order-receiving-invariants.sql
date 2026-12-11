@@ -187,4 +187,41 @@ BEGIN
     THEN RAISE EXCEPTION 'Failed atomic PO creation left an orphan header'; END IF;
 END $atomic_rollback$;
 
+-- Atomic goods receipt creation validates PO lines and posts accepted stock exactly once.
+UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-ATOMIC-PO-1';
+SELECT public.create_goods_receipt_with_lines(
+  (SELECT id FROM public.purchase_orders WHERE order_number='CI-ATOMIC-PO-1'),
+  'CI-ATOMIC-GRN',current_date,'Atomic receipt workflow fixture',
+  (SELECT jsonb_agg(jsonb_build_object(
+    'purchase_order_line_id',l.id,'location_id','55555555-5555-4555-8555-555555555555',
+    'accepted_quantity',1,'rejected_quantity',0,'rejection_note',NULL
+  )) FROM (
+    SELECT id FROM public.purchase_order_lines
+    WHERE purchase_order_id=(SELECT id FROM public.purchase_orders WHERE order_number='CI-ATOMIC-PO-1')
+    ORDER BY line_number LIMIT 1
+  ) l)
+);
+DO $atomic_grn_draft$
+DECLARE v_status text; v_count integer;
+BEGIN
+  SELECT status INTO v_status FROM public.goods_receipts WHERE receipt_number='CI-ATOMIC-GRN';
+  SELECT count(*) INTO v_count FROM public.goods_receipt_lines
+  WHERE goods_receipt_id=(SELECT id FROM public.goods_receipts WHERE receipt_number='CI-ATOMIC-GRN');
+  IF v_status<>'draft' OR v_count<>1 THEN
+    RAISE EXCEPTION 'Atomic goods receipt did not persist a complete draft';
+  END IF;
+END $atomic_grn_draft$;
+UPDATE public.goods_receipts SET status='posted' WHERE receipt_number='CI-ATOMIC-GRN';
+DO $atomic_grn_post$
+DECLARE v_qty numeric; v_status text;
+BEGIN
+  SELECT coalesce(sum(quantity_delta),0) INTO v_qty FROM public.inventory_movements
+  WHERE reference_type='goods_receipt'
+    AND reference_id=(SELECT id FROM public.goods_receipts WHERE receipt_number='CI-ATOMIC-GRN');
+  SELECT status INTO v_status FROM public.purchase_orders WHERE order_number='CI-ATOMIC-PO-1';
+  IF v_qty<>1 OR v_status<>'part_received' THEN
+    RAISE EXCEPTION 'Atomic goods receipt posting failed: accepted quantity %, PO status %',v_qty,v_status;
+  END IF;
+END $atomic_grn_post$;
+
 RESET ROLE;
