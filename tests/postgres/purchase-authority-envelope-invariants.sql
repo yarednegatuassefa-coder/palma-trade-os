@@ -246,8 +246,26 @@ SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-FOUNDER-A-LA
 FROM public.purchase_requests r WHERE r.purpose='Founder A strategic purchase';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-FOUNDER-A-LARGE';
 
+-- A request without Founder A's related-transaction assignment cannot be approved by Founder B.
+INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
+SELECT e.company_id,'11111111-1111-4111-8111-111111111111','Founder B no-group request',1000,'ETB','draft',e.id
+FROM public.purchase_authority_envelopes e WHERE e.initiative_key='founder-a-large';
+UPDATE public.purchase_requests SET status='approved' WHERE purpose='Founder B no-group request';
+INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-FOUNDER-B-NO-GROUP',1000,1000,'ETB','draft',r.authority_envelope_id
+FROM public.purchase_requests r WHERE r.purpose='Founder B no-group request';
+
 -- Founder B cannot manufacture a second envelope to split the same initiative.
 SELECT set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
+DO $founder_b_no_group$
+BEGIN
+  BEGIN
+    UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-FOUNDER-B-NO-GROUP';
+    RAISE EXCEPTION 'TEST FAILURE: Founder B approved an ungrouped purchase';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: Founder B approved an ungrouped purchase' THEN RAISE; END IF;
+  END;
+END $founder_b_no_group$;
 DO $founder_b$
 BEGIN
   BEGIN
