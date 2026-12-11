@@ -40,7 +40,9 @@ ALTER TABLE public.purchase_orders
 
 ALTER TABLE public.purchase_authority_policies ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.purchase_authority_policies FROM anon,authenticated;
-GRANT SELECT,INSERT,UPDATE ON public.purchase_authority_policies TO authenticated;
+GRANT SELECT,INSERT ON public.purchase_authority_policies TO authenticated;
+REVOKE UPDATE,DELETE ON public.purchase_authority_policies FROM authenticated;
+DROP POLICY IF EXISTS purchase_authority_policy_founder_a_update ON public.purchase_authority_policies;
 CREATE POLICY purchase_authority_policy_member_read ON public.purchase_authority_policies
 FOR SELECT TO authenticated USING (EXISTS (
   SELECT 1 FROM public.company_memberships m
@@ -114,6 +116,7 @@ BEGIN
   IF TG_OP='INSERT' THEN
     IF v_role NOT IN ('founder_a','founder_b','finance','operations')
       OR NEW.status<>'draft' OR NEW.created_by IS DISTINCT FROM auth.uid()
+      OR NEW.activated_by IS NOT NULL OR NEW.activated_at IS NOT NULL
       THEN RAISE EXCEPTION 'Authorised company members may submit draft purchasing policy proposals'; END IF;
     NEW.version := coalesce((SELECT max(p.version)+1 FROM public.purchase_authority_policies p
       WHERE p.company_id=NEW.company_id AND p.subject_role=NEW.subject_role),1);
@@ -153,7 +156,7 @@ AFTER INSERT OR UPDATE OR DELETE ON public.purchase_authority_policies
 FOR EACH ROW EXECUTE FUNCTION public.append_business_audit_event();
 
 CREATE OR REPLACE FUNCTION public.activate_purchase_authority_policy(p_policy_id uuid)
-RETURNS uuid LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $
 DECLARE
   v_policy public.purchase_authority_policies%ROWTYPE;
   v_role text;
