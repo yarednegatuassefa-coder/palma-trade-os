@@ -32,6 +32,37 @@ BEGIN
   END;
 END $duplicate_key$;
 
+-- Two-company RLS isolation: each Founder A sees only their own company's envelopes.
+SELECT set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444', false);
+INSERT INTO public.purchase_authority_envelopes(id,company_id,initiative_key,initiative_name,scope_description,approved_budget)
+VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','55555555-5555-4555-8555-555555555555',
+        'other-company','Other company initiative','RLS isolation fixture for a separate legal company.',1000);
+DO $other_company_scope$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM public.purchase_authority_envelopes;
+  IF n<>1 THEN RAISE EXCEPTION 'Other company Founder A should see exactly one own-company envelope; saw %',n; END IF;
+END $other_company_scope$;
+
+SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+DO $palma_scope$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM public.purchase_authority_envelopes;
+  IF n<>8 THEN RAISE EXCEPTION 'Palma Founder A should see only eight Palma envelopes; saw %',n; END IF;
+END $palma_scope$;
+DO $cross_company_write$
+BEGIN
+  BEGIN
+    INSERT INTO public.purchase_authority_envelopes(company_id,initiative_key,initiative_name,scope_description,approved_budget)
+    VALUES ('55555555-5555-4555-8555-555555555555','cross-company-write','Cross company attempt',
+            'A user cannot create an envelope for another legal company.',1000);
+    RAISE EXCEPTION 'TEST FAILURE: Founder A created an envelope in another company';
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
+    IF SQLERRM='TEST FAILURE: Founder A created an envelope in another company' THEN RAISE; END IF;
+  END;
+END $cross_company_write$;
+
 INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
 SELECT e.company_id,'11111111-1111-4111-8111-111111111111',
        CASE WHEN e.initiative_key='warehouse-stock' THEN 'Warehouse request '||n ELSE 'Monthly request '||substring(e.initiative_key from '[0-9]+') END,
