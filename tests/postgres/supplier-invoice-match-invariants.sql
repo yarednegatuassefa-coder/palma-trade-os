@@ -2,7 +2,7 @@
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 
--- The receiving test must retain one rejected unit as outstanding for supplier replacement.
+-- The receiving test must replace one rejected unit with an accepted delivery before invoice matching.
 DO $receipt_precondition$
 DECLARE v_status text; v_accepted numeric; v_rejected numeric;
 BEGIN
@@ -12,7 +12,7 @@ BEGIN
   FROM public.goods_receipt_lines grl
   JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id
   WHERE gr.receipt_number IN('CI-GRN-1','CI-GRN-2') AND gr.status='posted';
-  IF v_status<>'part_received' OR v_accepted<>9 OR v_rejected<>1 THEN
+  IF v_status<>'received' OR v_accepted<>10 OR v_rejected<>1 THEN
     RAISE EXCEPTION 'Supplier invoice test requires a received PO with nine accepted and one rejected unit';
   END IF;
 END $receipt_precondition$;
@@ -54,7 +54,7 @@ BEGIN
   SELECT accepted_quantity_milli INTO v_qty FROM public.supplier_invoice_match_lines WHERE match_run_id=v_run_id;
   IF v_status IS DISTINCT FROM 'matched' OR v_run_status IS DISTINCT FROM 'matched' OR v_ap IS DISTINCT FROM 90500
     OR v_freight IS DISTINCT FROM 500 OR v_base IS DISTINCT FROM 90000
-    OR v_total IS DISTINCT FROM 90500 OR v_qty IS DISTINCT FROM 9000 THEN
+    OR v_total IS DISTINCT FROM 90500 OR v_qty IS DISTINCT FROM 10000 THEN
     RAISE EXCEPTION 'Three-way match/AP/valuation proposal invariant failed: invoice %, match %, AP %, freight %, base %, total %, qty %',
       v_status,v_run_status,v_ap,v_freight,v_base,v_total,v_qty;
   END IF;
@@ -72,16 +72,16 @@ BEGIN
   IF v_count<>1 THEN RAISE EXCEPTION 'Duplicate match run was created'; END IF;
 END $idempotency$;
 
--- Rejected goods are not billable: invoicing all ten ordered units must create an exception.
+-- Rejected goods are not billable: invoicing eleven units when only ten were accepted must create an exception.
 INSERT INTO public.supplier_invoices(
   company_id,supplier_id,purchase_order_id,invoice_number,invoice_date,due_date,
   currency,subtotal_minor,tax_minor,freight_minor,total_minor
 )
 SELECT po.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',po.id,'SUP-INV-OVER',
-       '2026-12-11','2027-01-10','ETB',100000,0,0,100000
+       '2026-12-11','2027-01-10','ETB',110000,0,0,110000
 FROM public.purchase_orders po WHERE po.order_number='CI-RECEIVE-PO';
 INSERT INTO public.supplier_invoice_lines(company_id,supplier_invoice_id,line_number,product_id,description,invoiced_quantity_milli,unit_price_minor)
-SELECT i.company_id,i.id,1,'44444444-4444-4444-8444-444444444444','Overbilled rejected unit',10000,10000
+SELECT i.company_id,i.id,1,'44444444-4444-4444-8444-444444444444','Overbilled rejected unit',11000,10000
 FROM public.supplier_invoices i WHERE i.invoice_number='SUP-INV-OVER';
 UPDATE public.supplier_invoices SET status='submitted' WHERE invoice_number='SUP-INV-OVER';
 SELECT id AS over_invoice_id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-OVER' \gset
