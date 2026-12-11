@@ -323,7 +323,7 @@ RETURNS TABLE(
 LANGUAGE plpgsql
 STABLE
 SET search_path=pg_catalog,public
-AS $
+AS $$
 BEGIN
   IF auth.uid() IS NULL OR p_as_of IS NULL OR NOT EXISTS(
     SELECT 1 FROM public.company_memberships m
@@ -345,7 +345,7 @@ BEGIN
   WHERE a.company_id=p_company_id
   ORDER BY a.code;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.get_trial_balance(uuid,date) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_trial_balance(uuid,date) TO authenticated;
