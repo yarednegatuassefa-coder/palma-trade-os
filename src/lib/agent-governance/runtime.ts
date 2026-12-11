@@ -75,16 +75,20 @@ export async function runGovernedAgentAction<T>(input:{
   details:{...(input.details??{}),policy_decision:decision.reason}
  });
  if(!decision.allowed)throw new AgentActionDeniedError(decision.reason);
- try{
-  const result=await input.execute();
-  await appendEvent(agent,{eventType:"task_result",actionName:input.actionName,toolName:input.toolName??null,
-   outcome:"success",details:{...(input.details??{}),execution:"completed"}});
-  return result;
- }catch(error){
-  await appendEvent(agent,{eventType:"error",actionName:input.actionName,toolName:input.toolName??null,
-   outcome:"failure",details:{...(input.details??{}),execution:"failed",error_class:error instanceof Error?error.name:"UnknownError"}});
+ let result:T;
+ try{ result=await input.execute(); }
+ catch(error){
+  try{await appendEvent(agent,{eventType:"error",actionName:input.actionName,toolName:input.toolName??null,
+   outcome:"failure",details:{...(input.details??{}),execution:"failed",error_class:error instanceof Error?error.name:"UnknownError"}});}
+  catch(auditError){throw new Error("Agent action failed and failure telemetry could not be persisted; inspect the downstream action before retrying.",{cause:auditError});}
   throw error;
  }
+ // The tool has executed at this point. If outcome persistence fails, surface the
+ // ambiguity explicitly so an orchestrator does not blindly replay a non-idempotent action.
+ try{await appendEvent(agent,{eventType:"task_result",actionName:input.actionName,toolName:input.toolName??null,
+  outcome:"success",details:{...(input.details??{}),execution:"completed"}});}
+ catch(auditError){throw new Error("Agent action executed, but success telemetry failed. Do not retry blindly; reconcile the action first.",{cause:auditError});}
+ return result;
 }
 
 /** Record a trusted orchestration decision without executing a consequential action. */
