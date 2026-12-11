@@ -2,7 +2,7 @@
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 
--- The receiving test must have posted nine accepted units and one rejected unit.
+-- The receiving test must retain one rejected unit as outstanding for supplier replacement.
 DO $receipt_precondition$
 DECLARE v_status text; v_accepted numeric; v_rejected numeric;
 BEGIN
@@ -12,7 +12,7 @@ BEGIN
   FROM public.goods_receipt_lines grl
   JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id
   WHERE gr.receipt_number IN('CI-GRN-1','CI-GRN-2') AND gr.status='posted';
-  IF v_status<>'received' OR v_accepted<>9 OR v_rejected<>1 THEN
+  IF v_status<>'part_received' OR v_accepted<>9 OR v_rejected<>1 THEN
     RAISE EXCEPTION 'Supplier invoice test requires a received PO with nine accepted and one rejected unit';
   END IF;
 END $receipt_precondition$;
