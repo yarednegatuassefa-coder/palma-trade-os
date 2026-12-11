@@ -66,6 +66,18 @@ export default function AccountingPage(){
   }catch(e){setError(e instanceof Error?e.message:"Accounting period could not be opened.");}
   finally{setBusy(false);}
  }
+ async function closePeriod(id:string){
+  if(busy)return;
+  const period=periods.find(p=>p.id===id);
+  if(!period||period.status!=="open"){setError("Only an open accounting period can be closed.");return;}
+  if(!window.confirm("Close accounting period "+period.period_name+"? The database will block closure while any draft or approved journals remain."))return;
+  setBusy(true);setError("");setNotice("");
+  try{const db=createClient();const {data,error:updateError}=await db.from("accounting_periods").update({status:"closed"}).eq("id",id).eq("company_id",companyId).eq("status","open").select("id").maybeSingle();
+   if(updateError)throw updateError;if(!data)throw new Error("Period was not closed. Refresh and check its status and outstanding journals.");
+   setNotice("Accounting period closed. Its date range is now locked.");await load(companyId);
+  }catch(e){setError(e instanceof Error?e.message:"Accounting period could not be closed.");}
+  finally{setBusy(false);}
+ }
  async function createJournal(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(busy)return;
   const form=event.currentTarget;const data=new FormData(form);
@@ -82,10 +94,10 @@ export default function AccountingPage(){
     (line.credit.trim()===""||/^\\d{1,14}(?:\\.\\d{1,2})?$/.test(line.credit))&&
     debit>=0&&credit>=0&&((debit>0&&credit===0)||(credit>0&&debit===0));
   });
-  const debitTotal=journalLinesDraft.reduce((sum,l)=>sum+Number(l.debit||0),0);
-  const creditTotal=journalLinesDraft.reduce((sum,l)=>sum+Number(l.credit||0),0);
+  const debitTotalCents=journalLinesDraft.reduce((sum,l)=>sum+Math.round(Number(l.debit||0)*100),0);
+  const creditTotalCents=journalLinesDraft.reduce((sum,l)=>sum+Math.round(Number(l.credit||0)*100),0);
   if(entryNumber.length<1||entryNumber.length>80||!entryDate||description.length<3||description.length>500||
-    (sourceReference!==null&&sourceReference.length>200)||!openPeriod||!valid||debitTotal<=0||debitTotal!==creditTotal){
+    (sourceReference!==null&&sourceReference.length>200)||!openPeriod||!valid||debitTotalCents<=0||debitTotalCents!==creditTotalCents){
     setError("Check the journal header, open period, active non-control accounts, line amounts and exact debit/credit balance.");return;
   }
   setBusy(true);setError("");setNotice("");
@@ -101,7 +113,7 @@ export default function AccountingPage(){
  }
  async function approveJournal(id:string){
   if(busy)return;const entry=entries.find(e=>e.id===id);
-  if(!entry||entry.status!=="draft"||entry.created_by===userId){setError("The journal preparer cannot approve their own entry.");return;}
+  if(!entry||entry.status!=="draft"||!entry.created_by||entry.created_by===userId){setError("The journal preparer cannot approve their own entry.");return;}
   const role=memberships.find(m=>m.company_id===companyId)?.role;
   if(role!=="founder_a"&&role!=="finance"){setError("Only Founder A or Finance may approve journals.");return;}
   if(!window.confirm("Approve journal "+entry.entry_number+"? It will become immutable and await posting."))return;
@@ -114,7 +126,7 @@ export default function AccountingPage(){
  }
  async function postJournal(id:string){
   if(busy)return;const entry=entries.find(e=>e.id===id);
-  if(!entry||entry.status!=="approved"||entry.created_by===userId){setError("Only an approved journal may be posted, and its preparer cannot post it.");return;}
+  if(!entry||entry.status!=="approved"||!entry.created_by||entry.created_by===userId){setError("Only an approved journal may be posted, and its preparer cannot post it.");return;}
   const role=memberships.find(m=>m.company_id===companyId)?.role;
   if(role!=="founder_a"&&role!=="finance"){setError("Only Founder A or Finance may post journals.");return;}
   if(!window.confirm("Post journal "+entry.entry_number+" to the general ledger? Posted entries are immutable."))return;
@@ -141,7 +153,7 @@ export default function AccountingPage(){
   <section className="module-kpis"><div><small>Chart accounts</small><b>{accounts.length}</b></div><div><small>Accounting periods</small><b>{periods.length}</b></div><div><small>Posted journals</small><b>{posted}</b></div><div><small>Awaiting review</small><b>{drafts}</b></div><div><small>Approved / unposted</small><b>{approved}</b></div></section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">ACCOUNTING / 01</p><h2>Accounting periods</h2><p>Periods cannot overlap. A period cannot close while draft or approved journals remain.</p></div><button onClick={()=>setPeriodOpen(v=>!v)} disabled={!canManage}>{periodOpen?"Close":"Open period +"}</button></div>
    {periodOpen&&<form className="module-form module-form-grid" onSubmit={createPeriod}><label>Period name<input name="period_name" required minLength={3} maxLength={80} placeholder="FY2027 Q1"/></label><label>Starts on<input name="starts_on" type="date" required/></label><label>Ends on<input name="ends_on" type="date" required/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy?"Saving…":"Open accounting period"}</button><button type="button" className="module-secondary" onClick={()=>setPeriodOpen(false)}>Cancel</button></div></form>
-   {periods.length?<div className="module-table-wrap"><table><thead><tr><th>Period</th><th>Start</th><th>End</th><th>Status</th><th>Closed at</th></tr></thead><tbody>{periods.map(p=><tr key={p.id}><td>{p.period_name}</td><td>{p.starts_on}</td><td>{p.ends_on}</td><td><span className="module-status">{p.status}</span></td><td>{p.closed_at?new Date(p.closed_at).toLocaleString():"—"}</td></tr>)}</tbody></table></div>:<div className="module-empty">No accounting periods have been opened. Journal posting must remain blocked until a valid period is created and authorised.</div>}
+   {periods.length?<div className="module-table-wrap"><table><thead><tr><th>Period</th><th>Start</th><th>End</th><th>Status</th><th>Closed at</th><th>Action</th></tr></thead><tbody>{periods.map(p=><tr key={p.id}><td>{p.period_name}</td><td>{p.starts_on}</td><td>{p.ends_on}</td><td><span className="module-status">{p.status}</span></td><td>{p.closed_at?new Date(p.closed_at).toLocaleString():"—"}</td><td>{p.status==="open"&&canManage?<button className="module-inline" disabled={busy} onClick={()=>void closePeriod(p.id)}>Close period</button>: "—"}</td></tr>)}</tbody></table></div>:<div className="module-empty">No accounting periods have been opened. Journal posting must remain blocked until a valid period is created and authorised.</div>}
   </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">ACCOUNTING / 02</p><h2>Chart of accounts</h2><p>Tenant-scoped account definitions from the existing production database.</p></div></div>
    {accounts.length?<div className="module-table-wrap"><table><thead><tr><th>Code</th><th>Account</th><th>Type</th><th>Normal balance</th><th>Control</th><th>Status</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td>{a.code}</td><td>{a.account_name}{a.is_system_account&&<small className="module-tag">SYSTEM</small>}</td><td>{a.account_type.replaceAll("_"," ")}</td><td>{a.normal_balance}</td><td>{a.is_control_account?"Yes":"—"}</td><td><span className="module-status">{a.active?"Active":"Inactive"}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No chart-of-accounts records are available to this company.</div>}
