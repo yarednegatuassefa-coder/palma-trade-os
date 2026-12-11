@@ -29,7 +29,7 @@ RESET ROLE;
 SELECT id AS journal_id FROM public.journal_entries
 WHERE company_id='22222222-2222-4222-8222-222222222222' AND entry_number='CI-MAKER-CHECKER' \gset
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',false);
+SELECT set_config('request.jwt.claim.sub','66666666-6666-4666-8666-666666666666',false);
 SELECT public.approve_and_post_journal(
   '22222222-2222-4222-8222-222222222222',
   :'journal_id',
@@ -41,9 +41,9 @@ DECLARE v_entry public.journal_entries%ROWTYPE; v_approval public.journal_postin
 BEGIN
   SELECT * INTO v_entry FROM public.journal_entries WHERE entry_number='CI-MAKER-CHECKER';
   SELECT * INTO v_approval FROM public.journal_posting_approvals WHERE journal_entry_id=v_entry.id;
-  IF v_entry.status<>'posted' OR v_entry.posted_by<>'44444444-4444-4444-8444-444444444444'
+  IF v_entry.status<>'posted' OR v_entry.posted_by<>'66666666-6666-4666-8666-666666666666'
     OR v_approval.maker_user_id<>'11111111-1111-4111-8111-111111111111'
-    OR v_approval.approver_user_id<>'44444444-4444-4444-8444-444444444444'
+    OR v_approval.approver_user_id<>'66666666-6666-4666-8666-666666666666'
     THEN RAISE EXCEPTION 'Independent journal approval and posting provenance was not retained'; END IF;
 END $journal_approval$;
 
