@@ -61,11 +61,11 @@ CREATE TABLE public.agent_events (
   CONSTRAINT agent_events_agent_fk FOREIGN KEY(agent_id,company_id)
     REFERENCES public.agent_registry(id,company_id),
   CONSTRAINT agent_events_ocean_shape CHECK (
-    (NOT ocean_proxy ? 'O' OR (jsonb_typeof(ocean_proxy->'O')='number' AND (ocean_proxy->>'O')::numeric BETWEEN 0 AND 100))
-    AND (NOT ocean_proxy ? 'C' OR (jsonb_typeof(ocean_proxy->'C')='number' AND (ocean_proxy->>'C')::numeric BETWEEN 0 AND 100))
-    AND (NOT ocean_proxy ? 'E' OR (jsonb_typeof(ocean_proxy->'E')='number' AND (ocean_proxy->>'E')::numeric BETWEEN 0 AND 100))
-    AND (NOT ocean_proxy ? 'A' OR (jsonb_typeof(ocean_proxy->'A')='number' AND (ocean_proxy->>'A')::numeric BETWEEN 0 AND 100))
-    AND (NOT ocean_proxy ? 'N' OR (jsonb_typeof(ocean_proxy->'N')='number' AND (ocean_proxy->>'N')::numeric BETWEEN 0 AND 100))
+    (NOT (ocean_proxy ? 'O') OR (jsonb_typeof(ocean_proxy->'O')='number' AND (ocean_proxy->>'O')::numeric BETWEEN 0 AND 100))
+    AND (NOT (ocean_proxy ? 'C') OR (jsonb_typeof(ocean_proxy->'C')='number' AND (ocean_proxy->>'C')::numeric BETWEEN 0 AND 100))
+    AND (NOT (ocean_proxy ? 'E') OR (jsonb_typeof(ocean_proxy->'E')='number' AND (ocean_proxy->>'E')::numeric BETWEEN 0 AND 100))
+    AND (NOT (ocean_proxy ? 'A') OR (jsonb_typeof(ocean_proxy->'A')='number' AND (ocean_proxy->>'A')::numeric BETWEEN 0 AND 100))
+    AND (NOT (ocean_proxy ? 'N') OR (jsonb_typeof(ocean_proxy->'N')='number' AND (ocean_proxy->>'N')::numeric BETWEEN 0 AND 100))
   )
 );
 CREATE INDEX agent_events_company_agent_time_idx ON public.agent_events(company_id,agent_id,occurred_at DESC);
@@ -96,7 +96,6 @@ CREATE TABLE public.agent_drift_alerts (
   review_reason text,
   reviewed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT agent_alert_event_signal_unique UNIQUE(event_id,signal_code),
   CONSTRAINT agent_alert_agent_fk FOREIGN KEY(agent_id,company_id)
     REFERENCES public.agent_registry(id,company_id),
   CONSTRAINT agent_alert_event_fk FOREIGN KEY(event_id)
@@ -108,6 +107,10 @@ CREATE TABLE public.agent_drift_alerts (
   )
 );
 CREATE INDEX agent_alerts_company_status_idx ON public.agent_drift_alerts(company_id,status,created_at DESC);
+CREATE UNIQUE INDEX agent_alert_one_signal_per_event_idx
+  ON public.agent_drift_alerts(event_id,signal_code) WHERE signal_code<>'ocean_proxy_drift';
+CREATE UNIQUE INDEX agent_alert_one_ocean_dimension_per_event_idx
+  ON public.agent_drift_alerts(event_id,(evidence->>'dimension')) WHERE signal_code='ocean_proxy_drift';
 ALTER TABLE public.agent_drift_alerts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.agent_drift_alerts FROM PUBLIC,anon,authenticated;
 GRANT SELECT ON public.agent_drift_alerts TO authenticated;
@@ -208,7 +211,10 @@ BEGIN
     RAISE EXCEPTION 'An authenticated reviewer, valid status and reason are required';
   END IF;
   SELECT * INTO v_alert FROM public.agent_drift_alerts WHERE id=p_alert_id FOR UPDATE;
-  IF NOT FOUND OR v_alert.status<>'open' THEN RAISE EXCEPTION 'Only open alerts may be reviewed'; END IF;
+  IF NOT FOUND OR v_alert.status NOT IN ('open','acknowledged')
+    OR (v_alert.status='acknowledged' AND p_status<>'resolved') THEN
+    RAISE EXCEPTION 'Alerts may move open → acknowledged/resolved or acknowledged → resolved';
+  END IF;
   SELECT role INTO v_role FROM public.company_memberships
   WHERE company_id=v_alert.company_id AND user_id=auth.uid() AND active LIMIT 1;
   IF v_role IS DISTINCT FROM 'founder_a' AND v_role IS DISTINCT FROM 'finance' THEN
