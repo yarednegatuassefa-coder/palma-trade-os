@@ -62,7 +62,8 @@ export default function PurchasingPolicyPanel({companyId,role}:Props){
   }catch(err){setError(err instanceof Error?err.message:"Policy activation failed.");}
   finally{setBusy(false);}
  }
- const now=new Date();\n const active=policies.find(p=>(p.status==="active"||p.status==="superseded")&&new Date(p.effective_from)<=now&&(!p.effective_until||new Date(p.effective_until)>now));
+ const now=new Date();
+ const active=policies.find(p=>(p.status==="active"||p.status==="superseded")&&new Date(p.effective_from)<=now&&(!p.effective_until||new Date(p.effective_until)>now));
  return <section className="module-section">
   <div className="module-section-head"><div><p className="eyebrow">GOVERNANCE / DELEGATED AUTHORITY</p><h2>Purchasing policy versions</h2><p>Limits are company policy data. Proposals do not take effect until Founder A activates them; every approved order stores the policy version used.</p></div>
    <button onClick={()=>setOpen(v=>!v)}>{open?"Close":"Propose policy change +"}</button>
