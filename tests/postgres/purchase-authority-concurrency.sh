@@ -21,14 +21,19 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 INSERT INTO public.purchase_authority_envelopes(company_id,initiative_key,initiative_name,scope_description,approved_budget)
 VALUES ('22222222-2222-4222-8222-222222222222','concurrent-initiative','Concurrent initiative','Two concurrent purchase orders for one related need.',5000);
-INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
+INSERT INTO public.purchase_commitment_groups(company_id,authority_envelope_id,group_key,purpose,approved_budget)
+SELECT e.company_id,e.id,'concurrent-related','Two concurrent orders for the same related purchase requirement.',2000
+FROM public.purchase_authority_envelopes e WHERE e.initiative_key='concurrent-initiative';
+INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id,commitment_group_id)
 SELECT '22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111',
-       'Concurrent initiative request '||n,1200,'ETB','draft',e.id
-FROM public.purchase_authority_envelopes e CROSS JOIN generate_series(1,2) n
+       'Concurrent initiative request '||n,1200,'ETB','draft',e.id,g.id
+FROM public.purchase_authority_envelopes e
+JOIN public.purchase_commitment_groups g ON g.company_id=e.company_id AND g.authority_envelope_id=e.id AND g.group_key='concurrent-related'
+CROSS JOIN generate_series(1,2) n
 WHERE e.initiative_key='concurrent-initiative';
 UPDATE public.purchase_requests SET status='approved' WHERE purpose LIKE 'Concurrent initiative request %';
-INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-INIT-RACE-'||row_number() OVER(ORDER BY r.id),1200,1200,'ETB','draft',r.authority_envelope_id
+INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-INIT-RACE-'||row_number() OVER(ORDER BY r.id),1200,1200,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose LIKE 'Concurrent initiative request %';
 SQL
 
@@ -70,11 +75,19 @@ SELECT e.company_id,'11111111-1111-4111-8111-111111111111',
        CASE WHEN substring(e.initiative_key from '[0-9]+')::int<=6 THEN 1500 ELSE 600 END,
        'ETB','draft',e.id
 FROM public.purchase_authority_envelopes e WHERE e.initiative_key LIKE 'monthly-race-%';
+INSERT INTO public.purchase_commitment_groups(company_id,authority_envelope_id,group_key,purpose,approved_budget)
+SELECT e.company_id,e.id,'monthly-race-'||substring(e.initiative_key from '[0-9]+'),
+       'Independent monthly cap race purchase group '||substring(e.initiative_key from '[0-9]+'),2000
+FROM public.purchase_authority_envelopes e WHERE e.initiative_key LIKE 'monthly-race-%';
+UPDATE public.purchase_requests r SET commitment_group_id=g.id
+FROM public.purchase_commitment_groups g
+WHERE r.company_id=g.company_id AND g.group_key='monthly-race-'||substring(r.purpose from '[0-9]+')
+  AND r.purpose LIKE 'Monthly race request %';
 UPDATE public.purchase_requests SET status='approved' WHERE purpose LIKE 'Monthly race request %';
-INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
+INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
 SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,
        'CI-MONTH-RACE-'||substring(r.purpose from '[0-9]+'),
-       r.estimated_total,r.estimated_total,'ETB','draft',r.authority_envelope_id
+       r.estimated_total,r.estimated_total,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose LIKE 'Monthly race request %';
 SQL
 
