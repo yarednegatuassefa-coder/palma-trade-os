@@ -232,4 +232,20 @@ BEGIN
   END;
 END $period_close_guard$;
 
+
+-- Trial balance access is company-scoped; an authorised user in one tenant
+-- cannot query another company's ledger through the reporting RPC.
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+DO $trial_balance_tenant$
+BEGIN
+  BEGIN
+    PERFORM 1 FROM public.get_trial_balance(
+      '55555555-5555-4555-8555-555555555555','2026-12-31'
+    );
+    RAISE EXCEPTION 'TEST FAILURE: trial balance exposed another company';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: trial balance exposed another company' THEN RAISE; END IF;
+  END;
+END $trial_balance_tenant$;
+
 RESET ROLE;
