@@ -255,3 +255,29 @@ BEFORE INSERT OR UPDATE ON public.purchase_orders
 FOR EACH ROW EXECUTE FUNCTION public.guard_purchase_order_authority();
 
 -- Historical requests/orders remain readable; the trigger requires envelopes for all new writes.
+
+
+-- A committed request or purchase order is a durable control record. Cancellation
+-- is an audited status transition; deletion must never erase its authority history.
+CREATE OR REPLACE FUNCTION public.prevent_committed_procurement_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path=pg_catalog,public
+AS $$
+BEGIN
+  IF OLD.status <> 'draft' THEN
+    RAISE EXCEPTION 'Committed procurement history cannot be deleted; use an audited cancellation or reversal';
+  END IF;
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS purchase_request_prevent_committed_delete ON public.purchase_requests;
+CREATE TRIGGER purchase_request_prevent_committed_delete
+BEFORE DELETE ON public.purchase_requests
+FOR EACH ROW EXECUTE FUNCTION public.prevent_committed_procurement_delete();
+
+DROP TRIGGER IF EXISTS purchase_order_prevent_committed_delete ON public.purchase_orders;
+CREATE TRIGGER purchase_order_prevent_committed_delete
+BEFORE DELETE ON public.purchase_orders
+FOR EACH ROW EXECUTE FUNCTION public.prevent_committed_procurement_delete();
