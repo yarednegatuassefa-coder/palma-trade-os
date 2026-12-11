@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts, feat/supplier-invoice-three-way-match]
 permissions:
   contents: read
 jobs:
@@ -69,3 +69,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211120000_palma_purchase_order_receiving_v1.sql
       - name: Verify PO totals, partial receipts and immutable stock posting
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-order-receiving-invariants.sql
+      - name: Apply supplier invoice matching and AP proposal migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211130000_palma_supplier_invoice_three_way_match_v1.sql
+      - name: Verify supplier invoice matching, AP and valuation proposals
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/supplier-invoice-match-invariants.sql
