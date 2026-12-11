@@ -12,6 +12,8 @@ type Product={id:string;name:string;sku:string;unit:string};
 type Envelope={id:string;initiative_key:string;initiative_name:string;scope_description:string;approved_budget:string|number;status:string;valid_from:string;valid_until:string|null};
 type RequestRow={id:string;purpose:string;estimated_total:string|number;currency:string;status:string;created_at:string;requested_by:string|null;authority_envelope_id:string};
 type OrderRow={id:string;order_number:string;order_date:string;expected_date:string|null;status:string;total:string|number;currency:string;supplier_id:string;request_id:string|null};
+type POLineDraft={product_id:string;ordered_quantity:string;unit_price:string};
+type PurchaseOrderLine={id:string;purchase_order_id:string;product_id:string;ordered_quantity:string|number;unit_price:string|number;line_total:string|number};
 type QuoteRow={id:string;supplier_id:string;product_id:string;quoted_unit_cost:string|number;currency:string;minimum_order_qty:string|number|null;lead_time_days:number|null;quote_valid_until:string|null;delivery_cost:string|number;verified:boolean;created_at:string};
 const money=(v:string|number)=>new Intl.NumberFormat("en-ET",{style:"currency",currency:"ETB",maximumFractionDigits:2}).format(Number(v)||0);
 const decimal=(v:string)=>/^\d{1,12}(?:\.\d{1,2})?$/.test(v.trim())&&Number(v)>0;
@@ -26,6 +28,7 @@ export default function ProcurementPage(){
  const [requests,setRequests]=useState<RequestRow[]>([]);
  const [envelopes,setEnvelopes]=useState<Envelope[]>([]);
  const [orders,setOrders]=useState<OrderRow[]>([]);
+ const [purchaseOrderLines,setPurchaseOrderLines]=useState<PurchaseOrderLine[]>([]);
  const [quotes,setQuotes]=useState<QuoteRow[]>([]);
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
@@ -36,9 +39,11 @@ export default function ProcurementPage(){
  const [supplierOpen,setSupplierOpen]=useState(false);
  const [supplierMasterOpen,setSupplierMasterOpen]=useState(false);
  const [quoteOpen,setQuoteOpen]=useState(false);
+ const [purchaseOrderOpen,setPurchaseOrderOpen]=useState(false);
+ const [poLines,setPoLines]=useState<POLineDraft[]>([{product_id:"",ordered_quantity:"1",unit_price:""}]);
 
  const load=useCallback(async(selected?:string)=>{
-  setLoading(true);setError("");setCompanyId("");setSuppliers([]);setSupplierMasters([]);setProducts([]);setRequests([]);setOrders([]);setQuotes([]);setEnvelopes([]);
+  setLoading(true);setError("");setCompanyId("");setSuppliers([]);setSupplierMasters([]);setProducts([]);setRequests([]);setOrders([]);setPurchaseOrderLines([]);setQuotes([]);setEnvelopes([]);
   try{
    const db=createClient();
    const {data:{user},error:userError}=await db.auth.getUser();
@@ -57,9 +62,10 @@ export default function ProcurementPage(){
     db.from("supplier_quotes").select("id,supplier_id,product_id,quoted_unit_cost,currency,minimum_order_qty,lead_time_days,quote_valid_until,delivery_cost,verified,created_at").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("purchase_authority_envelopes").select("id,initiative_key,initiative_name,scope_description,approved_budget,status,valid_from,valid_until").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("suppliers").select("id,supplier_code,legal_name,trading_name,status").eq("company_id",company).order("legal_name"),
+    db.from("purchase_order_lines").select("id,purchase_order_id,product_id,ordered_quantity,unit_price,line_total").eq("company_id",company).order("line_number"),
    ]);
    for(const result of results)if(result.error)throw result.error;
-   setSuppliers(results[0].data||[]);setProducts(results[1].data||[]);setRequests(results[2].data||[]);setOrders(results[3].data||[]);setQuotes(results[4].data||[]);setEnvelopes(results[5].data||[]);setSupplierMasters(results[6].data||[]);
+   setSuppliers(results[0].data||[]);setProducts(results[1].data||[]);setRequests(results[2].data||[]);setOrders(results[3].data||[]);setQuotes(results[4].data||[]);setEnvelopes(results[5].data||[]);setSupplierMasters(results[6].data||[]);setPurchaseOrderLines(results[7].data||[]);
   }catch(e){setError(e instanceof Error?e.message:"Unable to load procurement records.");}
   finally{setLoading(false);}
  },[]);
@@ -109,6 +115,46 @@ export default function ProcurementPage(){
   setBusy(true);setError("");setNotice("");
   try{const db=createClient();const {error:insertError}=await db.from("counterparties").insert({company_id:companyId,kind:"supplier",legal_name:legal,trading_name:String(form.get("trading_name")||"").trim()||null,tin:String(form.get("tin")||"").trim()||null,phone:String(form.get("phone")||"").trim()||null,address:String(form.get("address")||"").trim()||null,status:"prospect"});if(insertError)throw insertError;setNotice("Supplier prospect saved. It is not verified or approved.");formElement.reset();setSupplierOpen(false);await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Supplier prospect was not saved.");}
+  finally{setBusy(false);}
+ }
+ async function createPurchaseOrder(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(busy)return;const formElement=e.currentTarget;const form=new FormData(formElement);
+  const requestId=String(form.get("request_id")||"");
+  const supplierId=String(form.get("supplier_id")||"");
+  const orderNumber=String(form.get("order_number")||"").trim().toUpperCase();
+  const orderDate=String(form.get("order_date")||"");
+  const expectedDate=String(form.get("expected_date")||"")||null;
+  const deliveryCost=String(form.get("delivery_cost")||"0").trim();
+  const taxAmount=String(form.get("tax_amount")||"0").trim();
+  const validLines=poLines.filter(line=>line.product_id&&decimal(line.ordered_quantity)&&decimal(line.unit_price));
+  if(!requestId||!supplierId||orderNumber.length<3||orderNumber.length>80||!orderDate||
+    (expectedDate!==null&&expectedDate<orderDate)||
+    !/^\d{1,12}(?:\.\d{1,2})?$/.test(deliveryCost)||Number(deliveryCost)<0||
+    !/^\d{1,12}(?:\.\d{1,2})?$/.test(taxAmount)||Number(taxAmount)<0||
+    validLines.length!==poLines.length||validLines.length===0){
+    setError("Complete the approved request, active supplier, order dates, non-negative charges and every PO line.");return;
+  }
+  if(!requests.some(r=>r.id===requestId&&r.status==="approved")){setError("A purchase order can only be created from an approved request.");return;}
+  if(!supplierMasters.some(s=>s.id===supplierId&&s.status==="active")){setError("Choose an active supplier master record.");return;}
+  setBusy(true);setError("");setNotice("");
+  try{const db=createClient();const {data,error:rpcError}=await db.rpc("create_purchase_order_with_lines",{
+    p_request_id:requestId,p_supplier_id:supplierId,p_order_number:orderNumber,p_order_date:orderDate,
+    p_expected_date:expectedDate,p_delivery_cost:deliveryCost,p_tax_amount:taxAmount,
+    p_lines:validLines.map(line=>({product_id:line.product_id,ordered_quantity:line.ordered_quantity,unit_price:line.unit_price}))
+  });if(rpcError)throw rpcError;
+  setNotice("Purchase order and all line items were saved atomically as a draft. It is not approved or dispatched.");
+  setPurchaseOrderOpen(false);setPoLines([{product_id:"",ordered_quantity:"1",unit_price:""}]);formElement.reset();await load(companyId);}
+  catch(err){setError(err instanceof Error?err.message:"Purchase order was not created.");}
+  finally{setBusy(false);}
+ }
+ async function approvePurchaseOrder(id:string){
+  if(busy)return;const role=memberships.find(m=>m.company_id===companyId)?.role;
+  if(role!=="founder_a"&&role!=="founder_b"){setError("Only Founder A or Founder B may approve a purchase order.");return;}
+  setBusy(true);setError("");setNotice("");
+  try{const db=createClient();const {data,error:updateError}=await db.from("purchase_orders").update({status:"approved"}).eq("id",id).eq("company_id",companyId).in("status",["draft","pending_approval"]).select("id").maybeSingle();
+   if(updateError)throw updateError;if(!data)throw new Error("Purchase order was not approved. Refresh and check its status and line totals.");
+   setNotice("Purchase order approved under the server-enforced initiative and delegated authority limits.");await load(companyId);
+  }catch(err){setError(err instanceof Error?err.message:"Purchase order approval failed.");}
   finally{setBusy(false);}
  }
  async function createSupplierMaster(e:FormEvent<HTMLFormElement>){
@@ -168,7 +214,29 @@ export default function ProcurementPage(){
    {supplierMasterOpen&&<form className="module-form module-form-grid" onSubmit={createSupplierMaster}><label>Supplier code<input name="supplier_code" required pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,39}" placeholder="SUP-0001"/></label><label>Legal / registered name<input name="legal_name" required minLength={2} maxLength={200}/></label><label>Trading name<input name="trading_name"/></label><label>Tax identifier / TIN<input name="tax_identifier"/></label><label>Phone<input name="phone"/></label><label>Default payment terms (days)<input name="payment_terms_days" type="number" min="0" max="365" step="1" defaultValue="0"/></label><label className="module-span">Address<input name="address"/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy?"Saving…":"Create supplier record"}</button><button type="button" className="module-secondary" onClick={()=>setSupplierMasterOpen(false)}>Cancel</button></div></form>}
    {supplierMasters.length?<div className="module-table-wrap"><table><thead><tr><th>Code</th><th>Legal name</th><th>Trading name</th><th>Status</th></tr></thead><tbody>{supplierMasters.map(s=><tr key={s.id}><td>{s.supplier_code}</td><td>{s.legal_name}</td><td>{s.trading_name||"—"}</td><td><span className="module-status">{s.status}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No operational supplier master records. Create a company-scoped supplier record before creating purchase orders or supplier invoices.</div>}
   </section>
-  <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PROCUREMENT / 03</p><h2>Purchase orders</h2><p>Existing order headers are visible, but order-line persistence and receiving are not yet implemented.</p></div></div>
+  <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PROCUREMENT / 03</p><h2>Purchase orders</h2><p>Create a draft from an approved request. Header and line items are created atomically; approval rechecks the initiative budget and Founder B limits.</p></div><button onClick={()=>setPurchaseOrderOpen(v=>!v)} disabled={!requests.some(r=>r.status==="approved")||!supplierMasters.some(s=>s.status==="active")||!products.length}>{purchaseOrderOpen?"Close":"Create purchase order +"}</button></div>
+   {purchaseOrderOpen&&<form className="module-form module-form-grid" onSubmit={createPurchaseOrder}>
+    <label>Approved request<select name="request_id" required defaultValue=""><option value="" disabled>Select approved request</option>{requests.filter(r=>r.status==="approved").map(r=><option key={r.id} value={r.id}>{r.purpose.slice(0,70)} · {money(r.estimated_total)}</option>)}</select></label>
+    <label>Active supplier<select name="supplier_id" required defaultValue=""><option value="" disabled>Select supplier master</option>{supplierMasters.filter(s=>s.status==="active").map(s=><option key={s.id} value={s.id}>{s.supplier_code} · {s.legal_name}</option>)}</select></label>
+    <label>Purchase order number<input name="order_number" required minLength={3} maxLength={80}/></label>
+    <label>Order date<input name="order_date" type="date" required defaultValue={new Date().toISOString().slice(0,10)}/></label>
+    <label>Expected delivery<input name="expected_date" type="date"/></label>
+    <label>Delivery cost (ETB)<input name="delivery_cost" inputMode="decimal" defaultValue="0"/></label>
+    <label>Tax amount (ETB)<input name="tax_amount" inputMode="decimal" defaultValue="0"/></label>
+    <div className="module-span"><div className="module-subhead"><h3>Order lines</h3></div>
+     {poLines.map((line,index)=><div className="module-form module-form-grid" key={index}>
+      <label>Product<select value={line.product_id} onChange={e=>setPoLines(rows=>rows.map((r,i)=>i===index?{...r,product_id:e.target.value}:r))} required><option value="">Choose product…</option>{products.map(p=><option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}</select></label>
+      <label>Quantity<input value={line.ordered_quantity} onChange={e=>setPoLines(rows=>rows.map((r,i)=>i===index?{...r,ordered_quantity:e.target.value}:r))} inputMode="decimal" required/></label>
+      <label>Unit price (ETB)<input value={line.unit_price} onChange={e=>setPoLines(rows=>rows.map((r,i)=>i===index?{...r,unit_price:e.target.value}:r))} inputMode="decimal" required/></label>
+      <div className="module-form-actions"><button type="button" className="module-secondary" disabled={poLines.length===1} onClick={()=>setPoLines(rows=>rows.filter((_,i)=>i!==index))}>Remove line</button></div>
+     </div>)}
+     <button type="button" className="module-secondary" onClick={()=>setPoLines(rows=>rows.length<200?[...rows,{product_id:"",ordered_quantity:"1",unit_price:""}]:rows)} disabled={poLines.length>=200}>Add line +</button>
+    </div>
+    <div className="module-form-actions module-span"><button disabled={busy}>{busy?"Saving…":"Save draft purchase order"}</button><button type="button" className="module-secondary" onClick={()=>setPurchaseOrderOpen(false)}>Cancel</button></div>
+   </form>}
+   {orders.length?<div className="module-table-wrap"><table><thead><tr><th>Order</th><th>Supplier</th><th>Date</th><th>Expected</th><th>Lines</th><th>Total</th><th>Status / action</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}><td>{o.order_number}</td><td>{orderSupplierName(o.supplier_id)}</td><td>{o.order_date}</td><td>{o.expected_date||"—"}</td><td>{purchaseOrderLines.filter(l=>l.purchase_order_id===o.id).length}</td><td>{money(o.total)}</td><td><span className="module-status">{o.status.replaceAll("_"," ")}</span> {(o.status==="draft"||o.status==="pending_approval")&&(memberships.find(m=>m.company_id===companyId)?.role==="founder_a"||memberships.find(m=>m.company_id===companyId)?.role==="founder_b")&&<button className="module-inline" disabled={busy} onClick={()=>void approvePurchaseOrder(o.id)}>Approve</button>}</td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase orders have been created.</div>}
+   <div className="module-boundary"><b>Receiving workflow</b><p>Purchase-order lines, goods-receipt records and accepted-stock posting are enforced in PostgreSQL. The next interface step is the warehouse receipt workspace; until then, goods receipts should not be created manually in production.</p></div>
+  </section>
    {orders.length?<div className="module-table-wrap"><table><thead><tr><th>Order</th><th>Supplier</th><th>Date</th><th>Expected</th><th>Total</th><th>Status</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}><td>{o.order_number}</td><td>{orderSupplierName(o.supplier_id)}</td><td>{o.order_date}</td><td>{o.expected_date||"—"}</td><td>{money(o.total)}</td><td><span className="module-status">{o.status.replaceAll("_"," ")}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase orders. PO creation is intentionally withheld until line items, goods receipts and supplier-invoice matching are persisted.</div>}
    <div className="module-boundary"><b>Next engineering gate</b><p>Purchase-order lines, goods receipts and supplier invoice matching now have a tested database foundation. The next interface stage is to add PO line entry, receipt capture and controlled receipt posting; this page still does not create or approve purchase orders.</p></div>
   </section>
