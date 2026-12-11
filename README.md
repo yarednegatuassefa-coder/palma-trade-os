@@ -80,6 +80,10 @@ The migration `20261208172857_palma_fieldwork_import_idempotency_v1.sql` is reco
 
 The importer can read localStorage only from the browser/device where the authorised user opens the pilot. It cannot retrieve localStorage from another device, browser profile or computer. Export the original backup there and restore it in the authenticated Palma workspace. Invalid records remain in the original backup and are not silently discarded.
 
+## Supplier-call transcription roadmap
+
+See [supplier-call transcription and quotation drafts](docs/supplier-call-transcription.md). The current branch adds offline validation only; it does not record or upload audio, call Google, persist transcripts, or create procurement records.
+
 ## Authenticated procurement and accounting modules
 
 - `/procurement` reads tenant-scoped purchase requests, supplier prospects, supplier quotations and purchase-order headers.
