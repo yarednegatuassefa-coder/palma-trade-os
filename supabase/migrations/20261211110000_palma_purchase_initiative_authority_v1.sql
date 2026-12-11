@@ -46,9 +46,9 @@ ALTER TABLE public.purchase_orders
 
 CREATE INDEX IF NOT EXISTS purchase_requests_authority_envelope_idx
   ON public.purchase_requests(company_id, authority_envelope_id, status);
+-- Cancelled commitments remain in the authority ledger and therefore stay indexed.
 CREATE INDEX IF NOT EXISTS purchase_orders_authority_envelope_idx
-  ON public.purchase_orders(company_id, authority_envelope_id, status)
-  WHERE status <> 'cancelled';
+  ON public.purchase_orders(company_id, authority_envelope_id, status);
 
 ALTER TABLE public.purchase_authority_envelopes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.purchase_authority_envelopes FROM anon, authenticated;
@@ -223,7 +223,7 @@ BEGIN
     PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':initiative:'||NEW.authority_envelope_id::text,0));
     SELECT coalesce(sum(po.total),0) INTO initiative_total FROM public.purchase_orders po
     WHERE po.company_id=NEW.company_id AND po.authority_envelope_id=NEW.authority_envelope_id
-      AND po.status IN ('approved','sent','part_received','received')
+      AND po.status IN ('approved','sent','part_received','received','cancelled')
       AND (TG_OP='INSERT' OR po.id<>NEW.id);
     IF initiative_total+NEW.total>e.approved_budget
       THEN RAISE EXCEPTION 'Initiative commitments would exceed the Founder A-approved envelope budget'; END IF;
@@ -237,7 +237,7 @@ BEGIN
       SELECT coalesce(sum(po.total),0) INTO month_total FROM public.purchase_orders po
       WHERE po.company_id=NEW.company_id AND po.approved_by=auth.uid()
         AND po.approved_at>=month_start AND po.approved_at<month_end
-        AND po.status IN ('approved','sent','part_received','received')
+        AND po.status IN ('approved','sent','part_received','received','cancelled')
         AND (TG_OP='INSERT' OR po.id<>NEW.id);
       IF month_total+NEW.total>10000
         THEN RAISE EXCEPTION 'Founder B monthly delegated purchasing cap of ETB 10,000 would be exceeded'; END IF;
@@ -255,3 +255,29 @@ BEFORE INSERT OR UPDATE ON public.purchase_orders
 FOR EACH ROW EXECUTE FUNCTION public.guard_purchase_order_authority();
 
 -- Historical requests/orders remain readable; the trigger requires envelopes for all new writes.
+
+
+-- A committed request or purchase order is a durable control record. Cancellation
+-- is an audited status transition; deletion must never erase its authority history.
+CREATE OR REPLACE FUNCTION public.prevent_committed_procurement_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path=pg_catalog,public
+AS $$
+BEGIN
+  IF OLD.status <> 'draft' THEN
+    RAISE EXCEPTION 'Committed procurement history cannot be deleted; use an audited cancellation or reversal';
+  END IF;
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS purchase_request_prevent_committed_delete ON public.purchase_requests;
+CREATE TRIGGER purchase_request_prevent_committed_delete
+BEFORE DELETE ON public.purchase_requests
+FOR EACH ROW EXECUTE FUNCTION public.prevent_committed_procurement_delete();
+
+DROP TRIGGER IF EXISTS purchase_order_prevent_committed_delete ON public.purchase_orders;
+CREATE TRIGGER purchase_order_prevent_committed_delete
+BEFORE DELETE ON public.purchase_orders
+FOR EACH ROW EXECUTE FUNCTION public.prevent_committed_procurement_delete();
