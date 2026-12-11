@@ -116,7 +116,7 @@ SELECT je.company_id,je.id,2,coa.id,0,1000,'RLS fixture credit'
 FROM public.journal_entries je JOIN public.chart_of_accounts coa ON coa.company_id=je.company_id AND coa.code='2000'
 WHERE je.entry_number='CI-RLS-JE-1';
 INSERT INTO public.inventory_movements(company_id,product_id,location_id,movement_type,quantity_delta,unit_cost,reason,recorded_by)
-VALUES ('55555555-5555-4555-8555-555555555555',gen_random_uuid(),gen_random_uuid(),'receipt',1,100,'Other company RLS fixture','44444444-4444-4444-8444-444444444444');
+VALUES ('55555555-5555-4555-8555-555555555555',gen_random_uuid(),gen_random_uuid(),'purchase_receipt',1,100,'Other company RLS fixture','44444444-4444-4444-8444-444444444444');
 
 -- Palma's Founder A must not see the second company's records in any tested module.
 SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);

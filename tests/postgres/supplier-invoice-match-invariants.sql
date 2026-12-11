@@ -72,6 +72,32 @@ BEGIN
   IF v_count<>1 THEN RAISE EXCEPTION 'Duplicate match run was created'; END IF;
 END $idempotency$;
 
+-- Accepted quantities already consumed by a prior matched invoice cannot be billed again.
+INSERT INTO public.supplier_invoices(
+  company_id,supplier_id,purchase_order_id,invoice_number,invoice_date,due_date,
+  currency,subtotal_minor,tax_minor,freight_minor,total_minor
+)
+SELECT po.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',po.id,'SUP-INV-DUP-QTY',
+       '2026-12-11','2027-01-10','ETB',20000,0,0,20000
+FROM public.purchase_orders po WHERE po.order_number='CI-RECEIVE-PO';
+INSERT INTO public.supplier_invoice_lines(company_id,supplier_invoice_id,line_number,product_id,description,invoiced_quantity_milli,unit_price_minor)
+SELECT i.company_id,i.id,1,'44444444-4444-4444-8444-444444444444','Duplicate billing against previously invoiced receipt',2000,10000
+FROM public.supplier_invoices i WHERE i.invoice_number='SUP-INV-DUP-QTY';
+UPDATE public.supplier_invoices SET status='submitted' WHERE invoice_number='SUP-INV-DUP-QTY';
+SELECT id AS duplicate_quantity_invoice_id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-DUP-QTY' \gset
+SELECT public.match_supplier_invoice(:'duplicate_quantity_invoice_id'::uuid,'invoice-match-ci-duplicate-qty') AS duplicate_quantity_run_id \gset
+DO $duplicate_quantity_invoice$
+DECLARE v_status text; v_code boolean; v_ap integer; v_invoice_id uuid;
+BEGIN
+  SELECT id,status INTO v_invoice_id,v_status FROM public.supplier_invoices WHERE invoice_number='SUP-INV-DUP-QTY';
+  SELECT 'INVOICE_QUANTITY_EXCEEDS_ACCEPTED_RECEIPT'=ANY(exception_codes)
+    INTO v_code FROM public.supplier_invoice_match_runs WHERE supplier_invoice_id=v_invoice_id;
+  SELECT count(*) INTO v_ap FROM public.accounts_payable_proposals WHERE supplier_invoice_id=v_invoice_id;
+  IF v_status<>'exception' OR NOT v_code OR v_ap<>0 THEN
+    RAISE EXCEPTION 'Previously invoiced accepted quantities were billed again';
+  END IF;
+END $duplicate_quantity_invoice$;
+
 -- Rejected goods are not billable: invoicing eleven units when only ten were accepted must create an exception.
 INSERT INTO public.supplier_invoices(
   company_id,supplier_id,purchase_order_id,invoice_number,invoice_date,due_date,

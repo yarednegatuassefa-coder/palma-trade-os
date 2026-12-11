@@ -17,7 +17,7 @@ CREATE TABLE public.inventory_movements (
   company_id uuid NOT NULL,
   product_id uuid NOT NULL DEFAULT gen_random_uuid(),
   location_id uuid NOT NULL DEFAULT gen_random_uuid(),
-  movement_type text NOT NULL DEFAULT 'receipt',
+  movement_type text NOT NULL CHECK(movement_type IN('opening','purchase_receipt','sale','customer_return','supplier_return','adjustment_in','adjustment_out','transfer_in','transfer_out','damage','expiry')),
   quantity_delta numeric NOT NULL,
   unit_cost numeric,
   batch_code text,

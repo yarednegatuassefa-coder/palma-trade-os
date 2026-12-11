@@ -3,8 +3,8 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
 
 -- A stock movement must be recorded once and its audit event generated automatically.
-INSERT INTO public.inventory_movements(company_id, quantity_delta, reason)
-VALUES ('22222222-2222-4222-8222-222222222222', 12, 'CI receipt test');
+INSERT INTO public.inventory_movements(company_id,movement_type,quantity_delta,reason)
+VALUES ('22222222-2222-4222-8222-222222222222','purchase_receipt',12,'CI receipt test');
 
 DO $$
 BEGIN
