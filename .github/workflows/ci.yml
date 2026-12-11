@@ -57,7 +57,11 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/finance-invariants.sql
       - name: Verify immutable audit and inventory controls
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/governance-invariants.sql
-      - name: Apply journal maker-checker migration\n        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211160000_palma_journal_maker_checker_v1.sql\n      - name: Verify independent journal approval and posting\n        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/journal-maker-checker-invariants.sql\n      - name: Apply company-scoped supplier master migration
+      - name: Apply journal maker-checker migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211160000_palma_journal_maker_checker_v1.sql
+      - name: Verify independent journal approval and posting
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/journal-maker-checker-invariants.sql
+      - name: Apply company-scoped supplier master migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211105000_palma_supplier_master_v1.sql
       - name: Apply initiative purchasing authority migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211110000_palma_purchase_initiative_authority_v1.sql
