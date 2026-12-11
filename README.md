@@ -82,15 +82,16 @@ The importer can read localStorage only from the browser/device where the author
 
 ## Authenticated procurement and accounting modules
 
-- `/procurement` reads tenant-scoped purchase requests, supplier prospects, supplier quotations and purchase-order headers.
-- Users with database-authorised roles can create draft purchase requests, submit their own requests for Founder A review, add supplier prospects and record supplier quotations as unverified evidence.
-- The module does not approve requests, create purchase orders, mark suppliers verified, receive goods or approve invoices.
-- `/accounting` reads the tenant-scoped chart of accounts, accounting periods, journal entries and journal lines. It is intentionally read-only.
-- Journal creation, independent approval and posting are not exposed in this increment.
+- `/procurement` now includes company-scoped supplier master records, purchase-order draft creation with up to 200 lines, and approval actions. Purchase-order headers and lines are created atomically by a server-side PostgreSQL function; approval rechecks the approved request, initiative envelope, PO line totals and Founder B delegated purchasing limits.
+- Supplier prospects and quotations remain distinct from operational supplier master records. A prospect is never silently promoted to an approved supplier.
+- `/receiving` records goods-receipt drafts against approved, dispatched or partially received orders. Accepted and rejected quantities are captured separately; rejected units require a reason. Posting adds only accepted units to the immutable inventory movement ledger and advances the PO receiving state.
+- `/payables` records supplier invoice drafts and submits them for server-side three-way matching against PO price and accepted receipt quantity. A clean match creates a pending AP proposal and freight-allocation proposal; exceptions remain visible for human resolution.
+- `/accounting` remains read-only. Journal creation, independent journal approval, posting, bank reconciliation and financial statement generation are not yet enabled.
+- Goods receipt and supplier invoice workflows do not initiate payments or post AP journals. VAT/withholding, credit notes, partial settlements and multi-line invoice UI remain subsequent work.
 
-### Procurement schema gap
+### Release boundary
 
-The production schema still lacks purchase-order lines, goods-receipt headers/lines, supplier-invoice headers/lines and three-way-match records. The purchase-order authority function still needs a durable related-transaction grouping model that prevents splitting across distinct requests while respecting the approved ETB 2,000 per related transaction and ETB 10,000 monthly Founder B limits. Do not enable PO approval, goods receipt, AP or procurement journal posting until the database-level policy and concurrency tests pass.
+The new supplier master, purchase-authority envelope, PO line/receiving, invoice matching, tenant RLS and atomic creation migrations are present in source control and covered by disposable PostgreSQL integration tests. They are **not recorded as applied to production**. Do not merge or deploy this increment until the live production schema has been reconciled, the migrations have been reviewed and validated in staging, and a controlled production migration window has been approved. No production migration has been applied by this work.
 
 ## Production migration inventory
 
