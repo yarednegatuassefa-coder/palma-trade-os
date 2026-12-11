@@ -7,6 +7,7 @@ import { createClient } from "../../lib/supabase/client";
 
 type Membership={company_id:string;role:string};
 type Supplier={id:string;legal_name:string;trading_name:string|null;status:string};
+type SupplierMaster={id:string;supplier_code:string;legal_name:string;trading_name:string|null;status:string};
 type Product={id:string;name:string;sku:string;unit:string};
 type Envelope={id:string;initiative_key:string;initiative_name:string;scope_description:string;approved_budget:string|number;status:string;valid_from:string;valid_until:string|null};
 type RequestRow={id:string;purpose:string;estimated_total:string|number;currency:string;status:string;created_at:string;requested_by:string|null;authority_envelope_id:string};
@@ -20,6 +21,7 @@ export default function ProcurementPage(){
  const [companyId,setCompanyId]=useState("");
  const [memberships,setMemberships]=useState<Membership[]>([]);
  const [suppliers,setSuppliers]=useState<Supplier[]>([]);
+ const [supplierMasters,setSupplierMasters]=useState<SupplierMaster[]>([]);
  const [products,setProducts]=useState<Product[]>([]);
  const [requests,setRequests]=useState<RequestRow[]>([]);
  const [envelopes,setEnvelopes]=useState<Envelope[]>([]);
@@ -32,10 +34,11 @@ export default function ProcurementPage(){
  const [requestOpen,setRequestOpen]=useState(false);
  const [envelopeOpen,setEnvelopeOpen]=useState(false);
  const [supplierOpen,setSupplierOpen]=useState(false);
+ const [supplierMasterOpen,setSupplierMasterOpen]=useState(false);
  const [quoteOpen,setQuoteOpen]=useState(false);
 
  const load=useCallback(async(selected?:string)=>{
-  setLoading(true);setError("");setCompanyId("");setSuppliers([]);setProducts([]);setRequests([]);setOrders([]);setQuotes([]);setEnvelopes([]);
+  setLoading(true);setError("");setCompanyId("");setSuppliers([]);setSupplierMasters([]);setProducts([]);setRequests([]);setOrders([]);setQuotes([]);setEnvelopes([]);
   try{
    const db=createClient();
    const {data:{user},error:userError}=await db.auth.getUser();
@@ -53,9 +56,10 @@ export default function ProcurementPage(){
     db.from("purchase_orders").select("id,order_number,order_date,expected_date,status,total,currency,supplier_id,request_id").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("supplier_quotes").select("id,supplier_id,product_id,quoted_unit_cost,currency,minimum_order_qty,lead_time_days,quote_valid_until,delivery_cost,verified,created_at").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("purchase_authority_envelopes").select("id,initiative_key,initiative_name,scope_description,approved_budget,status,valid_from,valid_until").eq("company_id",company).order("created_at",{ascending:false}),
+    db.from("suppliers").select("id,supplier_code,legal_name,trading_name,status").eq("company_id",company).order("legal_name"),
    ]);
    for(const result of results)if(result.error)throw result.error;
-   setSuppliers(results[0].data||[]);setProducts(results[1].data||[]);setRequests(results[2].data||[]);setOrders(results[3].data||[]);setQuotes(results[4].data||[]);setEnvelopes(results[5].data||[]);
+   setSuppliers(results[0].data||[]);setProducts(results[1].data||[]);setRequests(results[2].data||[]);setOrders(results[3].data||[]);setQuotes(results[4].data||[]);setEnvelopes(results[5].data||[]);setSupplierMasters(results[6].data||[]);
   }catch(e){setError(e instanceof Error?e.message:"Unable to load procurement records.");}
   finally{setLoading(false);}
  },[]);
@@ -107,6 +111,23 @@ export default function ProcurementPage(){
   catch(err){setError(err instanceof Error?err.message:"Supplier prospect was not saved.");}
   finally{setBusy(false);}
  }
+ async function createSupplierMaster(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(busy)return;const formElement=e.currentTarget;const form=new FormData(formElement);
+  const code=String(form.get("supplier_code")||"").trim().toUpperCase();
+  const legal=String(form.get("legal_name")||"").trim();
+  if(!/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(code)||legal.length<2||legal.length>200){setError("Enter a unique supplier code and legal name (2–200 characters).");return;}
+  setBusy(true);setError("");setNotice("");
+  try{const db=createClient();const {error:insertError}=await db.from("suppliers").insert({
+    company_id:companyId,supplier_code:code,legal_name:legal,
+    trading_name:String(form.get("trading_name")||"").trim()||null,
+    tax_identifier:String(form.get("tax_identifier")||"").trim()||null,
+    phone:String(form.get("phone")||"").trim()||null,
+    address:String(form.get("address")||"").trim()||null,
+    default_payment_terms_days:Number(form.get("payment_terms_days")||0),status:"active",created_by:userId
+  });if(insertError)throw insertError;setNotice("Supplier master record created. Its legal identity and tax evidence still require independent verification before operational reliance.");formElement.reset();setSupplierMasterOpen(false);await load(companyId);}
+  catch(err){setError(err instanceof Error?err.message:"Supplier master record was not created.");}
+  finally{setBusy(false);}
+ }
  async function createQuote(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return;const formElement=e.currentTarget;const form=new FormData(formElement);
   const supplierId=String(form.get("supplier_id")||""),productId=String(form.get("product_id")||""),cost=String(form.get("quoted_unit_cost")||"").trim(),freight=String(form.get("delivery_cost")||"0").trim(),minimum=String(form.get("minimum_order_qty")||"").trim(),lead=String(form.get("lead_time_days")||"").trim();
@@ -119,6 +140,7 @@ export default function ProcurementPage(){
 
  const supplierName=(id:string)=>suppliers.find(x=>x.id===id)?.trading_name||suppliers.find(x=>x.id===id)?.legal_name||"Unknown supplier";
  const productName=(id:string)=>products.find(x=>x.id===id)?.name||"Unknown product";
+ const orderSupplierName=(id:string)=>supplierMasters.find(x=>x.id===id)?.trading_name||supplierMasters.find(x=>x.id===id)?.legal_name||"Unknown supplier";
  if(loading)return <main className="module-shell"><section className="module-card"><p className="eyebrow">PALMA / PROCUREMENT</p><h1>Loading company procurement records…</h1></section></main>;
  if(error&&!companyId)return <main className="module-shell"><section className="module-card"><h1>Procurement workspace unavailable</h1><p>{error}</p><a href="/login">Sign in</a></section></main>;
  return <main className="module-shell">
@@ -142,9 +164,13 @@ export default function ProcurementPage(){
    <div className="module-subhead"><h3>Quotation register <small>{quotes.length}</small></h3></div>
    {quotes.length?<div className="module-table-wrap"><table><thead><tr><th>Supplier</th><th>Product</th><th>Unit cost</th><th>MOQ</th><th>Lead time</th><th>Validity</th><th>Verification</th></tr></thead><tbody>{quotes.map(q=><tr key={q.id}><td>{supplierName(q.supplier_id)}</td><td>{productName(q.product_id)}</td><td>{money(q.quoted_unit_cost)}</td><td>{q.minimum_order_qty??"—"}</td><td>{q.lead_time_days??"—"}</td><td>{q.quote_valid_until||"—"}</td><td><span className="module-status">{q.verified?"Verified":"Unverified"}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No supplier quotations recorded.</div>}
   </section>
+  <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">SUPPLIER MASTER / 02A</p><h2>Operational supplier records</h2><p>These company-scoped supplier IDs are used by purchase orders and accounts payable. A prospect or quotation record is not automatically an operational supplier.</p></div><button onClick={()=>setSupplierMasterOpen(v=>!v)}>{supplierMasterOpen?"Close":"Create supplier master +"}</button></div>
+   {supplierMasterOpen&&<form className="module-form module-form-grid" onSubmit={createSupplierMaster}><label>Supplier code<input name="supplier_code" required pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,39}" placeholder="SUP-0001"/></label><label>Legal / registered name<input name="legal_name" required minLength={2} maxLength={200}/></label><label>Trading name<input name="trading_name"/></label><label>Tax identifier / TIN<input name="tax_identifier"/></label><label>Phone<input name="phone"/></label><label>Default payment terms (days)<input name="payment_terms_days" type="number" min="0" max="365" step="1" defaultValue="0"/></label><label className="module-span">Address<input name="address"/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy?"Saving…":"Create supplier record"}</button><button type="button" className="module-secondary" onClick={()=>setSupplierMasterOpen(false)}>Cancel</button></div></form>}
+   {supplierMasters.length?<div className="module-table-wrap"><table><thead><tr><th>Code</th><th>Legal name</th><th>Trading name</th><th>Status</th></tr></thead><tbody>{supplierMasters.map(s=><tr key={s.id}><td>{s.supplier_code}</td><td>{s.legal_name}</td><td>{s.trading_name||"—"}</td><td><span className="module-status">{s.status}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No operational supplier master records. Create a company-scoped supplier record before creating purchase orders or supplier invoices.</div>}
+  </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PROCUREMENT / 03</p><h2>Purchase orders</h2><p>Existing order headers are visible, but order-line persistence and receiving are not yet implemented.</p></div></div>
-   {orders.length?<div className="module-table-wrap"><table><thead><tr><th>Order</th><th>Supplier</th><th>Date</th><th>Expected</th><th>Total</th><th>Status</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}><td>{o.order_number}</td><td>{supplierName(o.supplier_id)}</td><td>{o.order_date}</td><td>{o.expected_date||"—"}</td><td>{money(o.total)}</td><td><span className="module-status">{o.status.replaceAll("_"," ")}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase orders. PO creation is intentionally withheld until line items, goods receipts and supplier-invoice matching are persisted.</div>}
-   <div className="module-boundary"><b>Next engineering gate</b><p>The production schema currently has no purchase-order line items, goods-receipt headers or lines, supplier-invoice headers or lines, or three-way-match records. This screen does not simulate them. They must be added with tenant-scoped RLS, immutable receipt evidence, idempotent inventory movements and server-enforced approval transitions before PO approval is enabled.</p></div>
+   {orders.length?<div className="module-table-wrap"><table><thead><tr><th>Order</th><th>Supplier</th><th>Date</th><th>Expected</th><th>Total</th><th>Status</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}><td>{o.order_number}</td><td>{orderSupplierName(o.supplier_id)}</td><td>{o.order_date}</td><td>{o.expected_date||"—"}</td><td>{money(o.total)}</td><td><span className="module-status">{o.status.replaceAll("_"," ")}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase orders. PO creation is intentionally withheld until line items, goods receipts and supplier-invoice matching are persisted.</div>}
+   <div className="module-boundary"><b>Next engineering gate</b><p>Purchase-order lines, goods receipts and supplier invoice matching now have a tested database foundation. The next interface stage is to add PO line entry, receipt capture and controlled receipt posting; this page still does not create or approve purchase orders.</p></div>
   </section>
   <footer className="module-footer">PALMA · PROCUREMENT CONTROL · AUTHENTICATED DATABASE SESSION</footer>
  </main>;
