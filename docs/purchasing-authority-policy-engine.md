@@ -29,7 +29,7 @@ The database serializes policy activation and purchase-order approval. A missing
 
 ## Scope and limitations
 
-- Policy is company-scoped and currently targets Founder B, with a schema ready for additional delegated roles only after approval workflow and enforcement are explicitly extended.
+- Policy is company-scoped and currently targets Founder B only. Additional roles require an explicit schema, approval-workflow and enforcement extension before they can receive delegated authority.
 - Currency remains ETB. Multi-currency delegation is not enabled until FX conversion, exposure aggregation and budget semantics are tested.
 - The policy engine does not automatically raise limits when revenue or cash balances increase. Founder A must deliberately approve a new version.
 - Existing purchase orders retain their recorded policy snapshot; changing a policy does not rewrite historical approvals.
