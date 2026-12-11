@@ -340,7 +340,7 @@ BEGIN
           company_id,product_id,location_id,movement_type,quantity_delta,unit_cost,
           reference_type,reference_id,source_line_id,reason,recorded_by
         ) VALUES (
-          NEW.company_id,v_line.product_id,v_line.location_id,'receipt',v_line.accepted_quantity,
+          NEW.company_id,v_line.product_id,v_line.location_id,'purchase_receipt',v_line.accepted_quantity,
           v_line.unit_cost,'goods_receipt',NEW.id,v_line.id,
           'Goods receipt '||NEW.receipt_number,NEW.posted_by
         );
