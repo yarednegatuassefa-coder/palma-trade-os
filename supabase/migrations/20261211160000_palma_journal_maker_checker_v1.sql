@@ -132,6 +132,12 @@ DECLARE
 BEGIN
   IF TG_OP='DELETE' THEN
     v_company:=OLD.company_id;v_entry:=OLD.journal_entry_id;v_account:=OLD.account_id;
+  ELSIF TG_OP='UPDATE' THEN
+    IF NEW.company_id IS DISTINCT FROM OLD.company_id
+      OR NEW.journal_entry_id IS DISTINCT FROM OLD.journal_entry_id
+      OR NEW.line_number IS DISTINCT FROM OLD.line_number
+      THEN RAISE EXCEPTION 'Journal line identity cannot be moved between entries or companies'; END IF;
+    v_company:=OLD.company_id;v_entry:=OLD.journal_entry_id;v_account:=NEW.account_id;
   ELSE
     v_company:=NEW.company_id;v_entry:=NEW.journal_entry_id;v_account:=NEW.account_id;
   END IF;
