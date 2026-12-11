@@ -61,7 +61,7 @@ BEGIN
   END IF;
   IF NEW.id IS DISTINCT FROM OLD.id OR NEW.company_id IS DISTINCT FROM OLD.company_id
     OR NEW.entry_number IS DISTINCT FROM OLD.entry_number OR NEW.currency IS DISTINCT FROM OLD.currency
-    OR NEW.created_by IS DISTINCT FROM OLD.created_by
+    OR NEW.source_module IS DISTINCT FROM OLD.source_module OR NEW.created_by IS DISTINCT FROM OLD.created_by
     THEN RAISE EXCEPTION 'Journal identity and preparer are immutable'; END IF;
 
   IF OLD.status='draft' AND NEW.status='draft' THEN
