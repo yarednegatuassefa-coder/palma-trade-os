@@ -67,6 +67,7 @@ export async function runGovernedAgentAction<T>(input:{
  details?:Record<string,unknown>;
  execute:()=>Promise<T>;
 }):Promise<T>{
+ if(typeof input.toolName!=="string"||!input.toolName.trim())throw new AgentActionDeniedError("tool_name_required");
  const agent=await loadActiveAgent(input.agentId);
  const decision=evaluateAgentAction({agent,actionName:input.actionName,toolName:input.toolName??null});
  await appendEvent(agent,{
