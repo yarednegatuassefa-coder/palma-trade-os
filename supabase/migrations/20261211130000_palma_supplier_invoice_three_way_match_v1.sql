@@ -124,7 +124,7 @@ CREATE TABLE public.accounts_payable_proposals (
   due_date date NOT NULL,
   currency char(3) NOT NULL DEFAULT 'ETB',
   amount_minor bigint NOT NULL CHECK(amount_minor>0),
-  status text NOT NULL DEFAULT 'pending_approval' CHECK(status IN('pending_approval','approved','posted','rejected')),
+  status text NOT NULL DEFAULT 'pending_approval' CHECK(status='pending_approval'),
   created_by uuid NOT NULL REFERENCES auth.users(id),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT ap_proposal_invoice_unique UNIQUE(supplier_invoice_id),
@@ -147,7 +147,7 @@ CREATE TABLE public.inventory_valuation_proposals (
   freight_minor bigint NOT NULL CHECK(freight_minor>=0),
   allocation_method text NOT NULL DEFAULT 'pro_rata_by_base_value'
     CHECK(allocation_method='pro_rata_by_base_value'),
-  status text NOT NULL DEFAULT 'pending_review' CHECK(status IN('pending_review','approved','posted','rejected')),
+  status text NOT NULL DEFAULT 'pending_review' CHECK(status='pending_review'),
   created_by uuid NOT NULL REFERENCES auth.users(id),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT inventory_valuation_proposal_invoice_unique UNIQUE(supplier_invoice_id),
@@ -183,6 +183,7 @@ SET search_path=pg_catalog,public
 AS $$
 DECLARE
   v_role text;
+  v_supplier_status text;
   v_po_supplier uuid;
   v_line_count integer;
   v_line_subtotal bigint;
@@ -196,9 +197,9 @@ BEGIN
     IF NEW.status<>'draft' THEN RAISE EXCEPTION 'Supplier invoices must begin in draft'; END IF;
     NEW.created_by:=auth.uid();
     NEW.invoice_number:=upper(trim(NEW.invoice_number));
-    SELECT s.status INTO v_po_supplier FROM public.suppliers s
+    SELECT s.status INTO v_supplier_status FROM public.suppliers s
     WHERE s.id=NEW.supplier_id AND s.company_id=NEW.company_id;
-    IF v_po_supplier IS DISTINCT FROM 'active' THEN
+    IF v_supplier_status IS DISTINCT FROM 'active' THEN
       RAISE EXCEPTION 'Supplier invoice requires an active company supplier';
     END IF;
     SELECT po.supplier_id INTO v_po_supplier FROM public.purchase_orders po
@@ -207,6 +208,10 @@ BEGIN
       RAISE EXCEPTION 'Supplier invoice supplier must match its purchase order';
     END IF;
     IF NEW.source_document_sha256 IS NOT NULL THEN NEW.source_document_sha256:=lower(NEW.source_document_sha256); END IF;
+    NEW.submitted_by:=NULL;
+    NEW.submitted_at:=NULL;
+    NEW.matched_by:=NULL;
+    NEW.matched_at:=NULL;
   ELSE
     IF NEW.id IS DISTINCT FROM OLD.id OR NEW.company_id IS DISTINCT FROM OLD.company_id
       OR NEW.supplier_id IS DISTINCT FROM OLD.supplier_id
@@ -244,14 +249,18 @@ BEGIN
         OR NEW.invoice_date IS DISTINCT FROM OLD.invoice_date
         OR NEW.due_date IS DISTINCT FROM OLD.due_date
         OR NEW.source_document_ref IS DISTINCT FROM OLD.source_document_ref
-        OR NEW.source_document_sha256 IS DISTINCT FROM OLD.source_document_sha256 THEN
+        OR NEW.source_document_sha256 IS DISTINCT FROM OLD.source_document_sha256
+        OR NEW.submitted_by IS DISTINCT FROM OLD.submitted_by
+        OR NEW.submitted_at IS DISTINCT FROM OLD.submitted_at
+        OR NEW.revision_reason IS DISTINCT FROM OLD.revision_reason THEN
         RAISE EXCEPTION 'Only the matching workflow may transition a submitted invoice';
       END IF;
+    ELSIF OLD.status='draft' AND NEW.status='draft' THEN
+      NULL;
     ELSE
-      IF OLD.status NOT IN('draft','exception') OR NEW.status IS DISTINCT FROM OLD.status THEN
-        RAISE EXCEPTION 'Supplier invoice is locked in its current state';
-      END IF;
+      RAISE EXCEPTION 'Supplier invoice is locked in its current state';
     END IF;
+    IF NEW.source_document_sha256 IS NOT NULL THEN NEW.source_document_sha256:=lower(NEW.source_document_sha256); END IF;
     NEW.updated_at:=now();
   END IF;
 
@@ -272,19 +281,25 @@ RETURNS trigger
 LANGUAGE plpgsql
 SET search_path=pg_catalog,public
 AS $$
-DECLARE v_status text; v_role text;
+DECLARE v_status text; v_role text; v_company uuid; v_invoice_id uuid;
 BEGIN
   IF TG_OP='DELETE' THEN
-    SELECT i.status INTO v_status FROM public.supplier_invoices i
-    WHERE i.id=OLD.supplier_invoice_id AND i.company_id=OLD.company_id;
-    IF v_status<>'draft' THEN RAISE EXCEPTION 'Invoice lines cannot be deleted after submission'; END IF;
-    RETURN OLD;
+    v_company:=OLD.company_id; v_invoice_id:=OLD.supplier_invoice_id;
+  ELSE
+    v_company:=NEW.company_id; v_invoice_id:=NEW.supplier_invoice_id;
   END IF;
   SELECT i.status INTO v_status FROM public.supplier_invoices i
-  WHERE i.id=NEW.supplier_invoice_id AND i.company_id=NEW.company_id;
+  WHERE i.id=v_invoice_id AND i.company_id=v_company;
   SELECT m.role INTO v_role FROM public.company_memberships m
-  WHERE m.company_id=NEW.company_id AND m.user_id=auth.uid() AND m.active LIMIT 1;
-  IF v_status<>'draft' OR v_role NOT IN('founder_a','founder_b','finance','operations')
+  WHERE m.company_id=v_company AND m.user_id=auth.uid() AND m.active LIMIT 1;
+  IF auth.uid() IS NULL OR v_status IS DISTINCT FROM 'draft' OR v_role IS NULL
+    OR v_role NOT IN('founder_a','founder_b','finance','operations') THEN
+    RAISE EXCEPTION 'Invoice lines may only be changed by authorised staff while the invoice is draft';
+  END IF;
+  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+  SELECT i.status INTO v_status FROM public.supplier_invoices i
+  WHERE i.id=NEW.supplier_invoice_id AND i.company_id=NEW.company_id;
+  IF v_status IS DISTINCT FROM 'draft' OR v_role IS NULL OR v_role NOT IN('founder_a','founder_b','finance','operations')
     THEN RAISE EXCEPTION 'Invoice lines may only be changed by authorised staff while the invoice is draft'; END IF;
   IF TG_OP='UPDATE' AND (NEW.id IS DISTINCT FROM OLD.id OR NEW.company_id IS DISTINCT FROM OLD.company_id
     OR NEW.supplier_invoice_id IS DISTINCT FROM OLD.supplier_invoice_id) THEN
