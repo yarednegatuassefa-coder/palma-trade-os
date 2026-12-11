@@ -52,8 +52,9 @@ BEGIN
   JOIN public.inventory_valuation_proposals p ON p.id=l.proposal_id
   WHERE p.supplier_invoice_id=v_invoice_id;
   SELECT accepted_quantity_milli INTO v_qty FROM public.supplier_invoice_match_lines WHERE match_run_id=v_run_id;
-  IF v_status<>'matched' OR v_run_status<>'matched' OR v_ap<>90500
-    OR v_freight<>500 OR v_base<>90000 OR v_total<>90500 OR v_qty<>9000 THEN
+  IF v_status IS DISTINCT FROM 'matched' OR v_run_status IS DISTINCT FROM 'matched' OR v_ap IS DISTINCT FROM 90500
+    OR v_freight IS DISTINCT FROM 500 OR v_base IS DISTINCT FROM 90000
+    OR v_total IS DISTINCT FROM 90500 OR v_qty IS DISTINCT FROM 9000 THEN
     RAISE EXCEPTION 'Three-way match/AP/valuation proposal invariant failed: invoice %, match %, AP %, freight %, base %, total %, qty %',
       v_status,v_run_status,v_ap,v_freight,v_base,v_total,v_qty;
   END IF;
@@ -92,7 +93,7 @@ BEGIN
   SELECT id,'INVOICE_QUANTITY_EXCEEDS_ACCEPTED_RECEIPT'=ANY(exception_codes)
     INTO v_run_id,v_code FROM public.supplier_invoice_match_runs WHERE supplier_invoice_id=v_invoice_id;
   SELECT count(*) INTO v_ap FROM public.accounts_payable_proposals WHERE supplier_invoice_id=v_invoice_id;
-  IF v_status<>'exception' OR NOT v_code OR v_ap<>0 THEN
+  IF v_status IS DISTINCT FROM 'exception' OR v_code IS DISTINCT FROM true OR v_ap<>0 THEN
     RAISE EXCEPTION 'Overbilled rejected quantity was not held as an exception';
   END IF;
 END $over_invoice$;
