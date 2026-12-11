@@ -306,6 +306,50 @@ $$;
 REVOKE ALL ON FUNCTION public.create_journal_draft(uuid,text,date,text,text,text,jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_journal_draft(uuid,text,date,text,text,text,jsonb) TO authenticated;
 
+-- Full-company trial balance from posted journal lines, never from a UI-limited page.
+CREATE OR REPLACE FUNCTION public.get_trial_balance(
+  p_company_id uuid,
+  p_as_of date
+)
+RETURNS TABLE(
+  account_id uuid,
+  account_code text,
+  account_name text,
+  account_type text,
+  normal_balance text,
+  debit_balance numeric,
+  credit_balance numeric
+)
+LANGUAGE plpgsql
+STABLE
+SET search_path=pg_catalog,public
+AS $
+BEGIN
+  IF auth.uid() IS NULL OR p_as_of IS NULL OR NOT EXISTS(
+    SELECT 1 FROM public.company_memberships m
+    WHERE m.company_id=p_company_id AND m.user_id=auth.uid() AND m.active AND m.role IN('founder_a','finance')
+  ) THEN RAISE EXCEPTION 'Trial balance requires an authorised finance user and an as-of date'; END IF;
+  RETURN QUERY
+  WITH posted_totals AS (
+    SELECT jl.account_id,sum(jl.debit)::numeric AS debits,sum(jl.credit)::numeric AS credits
+    FROM public.journal_lines jl
+    JOIN public.journal_entries je ON je.id=jl.journal_entry_id AND je.company_id=jl.company_id
+    WHERE jl.company_id=p_company_id AND je.status='posted' AND je.entry_date<=p_as_of
+    GROUP BY jl.account_id
+  )
+  SELECT a.id,a.code,a.account_name,a.account_type,a.normal_balance,
+    greatest(coalesce(t.debits,0)-coalesce(t.credits,0),0)::numeric AS debit_balance,
+    greatest(coalesce(t.credits,0)-coalesce(t.debits,0),0)::numeric AS credit_balance
+  FROM public.chart_of_accounts a
+  LEFT JOIN posted_totals t ON t.account_id=a.id
+  WHERE a.company_id=p_company_id
+  ORDER BY a.code;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.get_trial_balance(uuid,date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_trial_balance(uuid,date) TO authenticated;
+
 -- Journal lines are part of the evidence trail too.
 DROP TRIGGER IF EXISTS journal_lines_audit_event ON public.journal_lines;
 CREATE TRIGGER journal_lines_audit_event
