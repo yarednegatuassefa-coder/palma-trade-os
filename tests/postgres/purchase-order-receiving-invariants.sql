@@ -10,7 +10,7 @@ SELECT '22222222-2222-4222-8222-222222222222',
 FROM public.purchase_authority_envelopes e WHERE e.initiative_key='warehouse-stock';
 UPDATE public.purchase_requests SET status='approved' WHERE purpose='CI No-line request';
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-PO-NO-LINES',500,500,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-PO-NO-LINES',500,500,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='CI No-line request';
 DO $no_lines$
 BEGIN
@@ -31,7 +31,7 @@ FROM public.purchase_authority_envelopes e WHERE e.initiative_key='warehouse-sto
 UPDATE public.purchase_requests SET status='approved' WHERE purpose='CI Receiving request';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-RECEIVE-PO',1000,1000,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-RECEIVE-PO',1000,1000,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='CI Receiving request';
 
 INSERT INTO public.purchase_order_lines(company_id,purchase_order_id,line_number,product_id,ordered_quantity,unit_price)
