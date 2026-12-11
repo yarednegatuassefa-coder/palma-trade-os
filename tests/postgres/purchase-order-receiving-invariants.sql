@@ -81,7 +81,7 @@ BEGIN
   BEGIN
     INSERT INTO public.goods_receipt_lines(company_id,goods_receipt_id,purchase_order_id,purchase_order_line_id,product_id,location_id,accepted_quantity,rejected_quantity,unit_cost)
     SELECT gr.company_id,gr.id,gr.purchase_order_id,pol.id,pol.product_id,
-           '55555555-5555-4555-8555-555555555555',5,0,1
+           '55555555-5555-4555-8555-555555555555',3,2,1,'Two units rejected'
     FROM public.goods_receipts gr JOIN public.purchase_order_lines pol ON pol.purchase_order_id=gr.purchase_order_id
     WHERE gr.receipt_number='CI-GRN-OVER';
     RAISE EXCEPTION 'TEST FAILURE: over-receipt was accepted';
@@ -96,7 +96,7 @@ SELECT po.company_id,po.id,'CI-GRN-2','11111111-1111-4111-8111-111111111111','dr
 FROM public.purchase_orders po WHERE po.order_number='CI-RECEIVE-PO';
 INSERT INTO public.goods_receipt_lines(company_id,goods_receipt_id,purchase_order_id,purchase_order_line_id,product_id,location_id,accepted_quantity,rejected_quantity,unit_cost)
 SELECT gr.company_id,gr.id,gr.purchase_order_id,pol.id,pol.product_id,
-       '55555555-5555-4555-8555-555555555555',4,0,1
+       '55555555-5555-4555-8555-555555555555',3,0,1
 FROM public.goods_receipts gr JOIN public.purchase_order_lines pol ON pol.purchase_order_id=gr.purchase_order_id
 WHERE gr.receipt_number='CI-GRN-2';
 UPDATE public.goods_receipts SET status='posted' WHERE receipt_number='CI-GRN-2';
@@ -113,8 +113,8 @@ BEGIN
   WHERE reference_type='goods_receipt' AND reference_id IN(
     SELECT id FROM public.goods_receipts WHERE receipt_number IN('CI-GRN-1','CI-GRN-2')
   );
-  IF v_status<>'received' OR v_qty<>10 OR v_receipt_count<>2 THEN
-    RAISE EXCEPTION 'Completed receipts should close the PO and create two movement rows; status %, quantity %, rows %',v_status,v_qty,v_receipt_count;
+  IF v_status<>'received' OR v_qty<>9 OR v_receipt_count<>2 THEN
+    RAISE EXCEPTION 'Completed receipts should close the PO, count rejected units against the order and post nine accepted units; status %, quantity %, rows %',v_status,v_qty,v_receipt_count;
   END IF;
 END $$;
 
