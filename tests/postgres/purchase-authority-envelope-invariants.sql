@@ -262,7 +262,7 @@ BEGIN
   BEGIN
     DELETE FROM public.purchase_requests WHERE purpose='Warehouse request 1';
     RAISE EXCEPTION 'TEST FAILURE: Founder A deleted an approved purchase request';
-  EXCEPTION WHEN raise_exception THEN
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
     IF SQLERRM='TEST FAILURE: Founder A deleted an approved purchase request' THEN RAISE; END IF;
   END;
 END $delete_committed_request$;
