@@ -199,12 +199,12 @@ END $founder_b$;
 
 -- One initiative may not be split into multiple supplier POs below the ETB 2,000 limit.
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-INIT-1',1200,1200,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-INIT-1',1200,1200,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Warehouse request 1';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-INIT-1';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-INIT-2',900,900,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-INIT-2',900,900,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Warehouse request 2';
 DO $$
 BEGIN
@@ -253,32 +253,32 @@ END $cancelled_commitment$;
 -- The first initiative already consumes ETB 1,200. Five further ETB 1,600
 -- approvals bring the month to ETB 9,200; the sixth exceeds ETB 10,000.
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-MONTH-1',1600,1600,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-1',1600,1600,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 1';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-1';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-MONTH-2',1600,1600,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-2',1600,1600,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 2';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-2';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-MONTH-3',1600,1600,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-3',1600,1600,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 3';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-3';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-MONTH-4',1600,1600,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-4',1600,1600,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 4';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-4';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-MONTH-5',1600,1600,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-5',1600,1600,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 5';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-5';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-MONTH-6',1600,1600,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-6',1600,1600,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 6';
 DO $$
 BEGIN
