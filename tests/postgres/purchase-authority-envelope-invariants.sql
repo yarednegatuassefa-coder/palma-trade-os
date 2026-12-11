@@ -269,8 +269,8 @@ UPDATE public.purchase_requests SET status='approved' WHERE purpose='Warehouse i
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
 SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-UNRELATED-1',900,900,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose='Warehouse independent request';
-UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-UNRELATED-1';
 SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-UNRELATED-1';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
 SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-INIT-2',900,900,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
@@ -319,35 +319,36 @@ BEGIN
   END;
 END $cancelled_commitment$;
 
--- The first initiative already consumes ETB 1,200. Five further ETB 1,600
--- approvals bring the month to ETB 9,200; the sixth exceeds ETB 10,000.
+-- Founder B has approved ETB 1,200 + ETB 900 in two distinct related groups
+-- within one initiative. Five further ETB 1,400 orders bring the month to ETB 9,100;
+-- the sixth exceeds the ETB 10,000 monthly cap.
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
-SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-1',1600,1600,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-1',1400,1400,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 1';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-1';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
-SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-2',1600,1600,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-2',1400,1400,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 2';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-2';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
-SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-3',1600,1600,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-3',1400,1400,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 3';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-3';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
-SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-4',1600,1600,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-4',1400,1400,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 4';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-4';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
-SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-5',1600,1600,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-5',1400,1400,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 5';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-MONTH-5';
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
-SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-6',1600,1600,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-MONTH-6',1400,1400,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose='Monthly request 6';
 DO $$
 BEGIN
