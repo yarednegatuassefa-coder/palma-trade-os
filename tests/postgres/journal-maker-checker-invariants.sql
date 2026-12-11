@@ -25,10 +25,14 @@ BEGIN
 END $journal_maker$;
 
 -- An independent Finance user approves and posts the journal.
+RESET ROLE;
+SELECT id AS journal_id FROM public.journal_entries
+WHERE company_id='22222222-2222-4222-8222-222222222222' AND entry_number='CI-MAKER-CHECKER' \gset
+SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',false);
 SELECT public.approve_and_post_journal(
   '22222222-2222-4222-8222-222222222222',
-  (SELECT id FROM public.journal_entries WHERE company_id='22222222-2222-4222-2222-222222222222' AND entry_number='CI-MAKER-CHECKER'),
+  :'journal_id',
   'Reviewed source document and balanced accounting treatment.'
 );
 
