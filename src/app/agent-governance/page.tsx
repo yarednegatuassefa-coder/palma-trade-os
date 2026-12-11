@@ -5,7 +5,7 @@ import { useCallback,useEffect,useState,type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
 
 type Membership={company_id:string;role:string};
-type Agent={id:string;agent_key:string;display_name:string;purpose:string;owner_role:string;status:string;allowed_actions:string[];created_at:string};
+type Agent={id:string;agent_key:string;display_name:string;purpose:string;owner_role:string;status:string;allowed_actions:string[];allowed_tools:string[];created_at:string};
 type EventRow={id:string;agent_id:string;event_type:string;action_name:string;tool_name:string|null;outcome:string;occurred_at:string};
 type Alert={id:string;agent_id:string;severity:string;signal_code:string;evidence:Record<string,unknown>;status:string;created_at:string;review_reason:string|null};
 const short=(id:string)=>id.slice(0,8);
@@ -35,7 +35,7 @@ export default function AgentGovernancePage(){
    const active=memberRows as Membership[];setMemberships(active);
    const company=selected&&active.some(m=>m.company_id===selected)?selected:active[0].company_id;setCompanyId(company);
    const [a,e,d]=await Promise.all([
-    db.from("agent_registry").select("id,agent_key,display_name,purpose,owner_role,status,allowed_actions,created_at").eq("company_id",company).order("created_at",{ascending:false}),
+    db.from("agent_registry").select("id,agent_key,display_name,purpose,owner_role,status,allowed_actions,allowed_tools,created_at").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("agent_events").select("id,agent_id,event_type,action_name,tool_name,outcome,occurred_at").eq("company_id",company).order("occurred_at",{ascending:false}).limit(50),
     db.from("agent_drift_alerts").select("id,agent_id,severity,signal_code,evidence,status,created_at,review_reason").eq("company_id",company).order("created_at",{ascending:false}).limit(100)
    ]);
@@ -54,6 +54,7 @@ export default function AgentGovernancePage(){
   const purpose=String(data.get("purpose")||"").trim();
   const ownerRole=String(data.get("owner_role")||"");
   const actions=String(data.get("allowed_actions")||"").split(",").map(x=>x.trim()).filter(Boolean);
+  const tools=String(data.get("allowed_tools")||"").split(",").map(x=>x.trim()).filter(Boolean);
   if(agentKey.length<3||name.length<2||purpose.length<10||!actions.length||actions.length>30){
    setError("Provide a valid key, name, purpose and between 1 and 30 declared actions.");return;
   }
@@ -63,7 +64,7 @@ export default function AgentGovernancePage(){
    if(!user)throw new Error("Session expired. Sign in again.");
    const {error:insertError}=await db.from("agent_registry").insert({
     company_id:companyId,agent_key:agentKey,display_name:name,purpose,owner_role:ownerRole,
-    allowed_actions:actions,created_by:user.id
+    allowed_actions:actions,allowed_tools:tools,created_by:user.id
    });
    if(insertError)throw insertError;
    setNotice("Agent registered. Declared actions are governance metadata; database permissions remain the enforcement boundary.");
@@ -107,10 +108,11 @@ export default function AgentGovernancePage(){
     <label>Purpose<textarea name="purpose" required minLength={10} maxLength={1000}/></label>
     <label>Accountable owner role<select name="owner_role" defaultValue="operations"><option value="founder_a">Founder A</option><option value="finance">Finance</option><option value="operations">Operations</option><option value="sales">Sales</option><option value="technology">Technology</option></select></label>
     <label>Declared allowed actions (comma-separated)<input name="allowed_actions" required placeholder="read_purchase_orders, prepare_purchase_order"/></label>
+    <label>Declared tool identifiers (comma-separated)<input name="allowed_tools" placeholder="procurement.read, procurement.prepare"/></label>
     <div className="module-span module-form-actions"><button type="submit" disabled={busy}>{busy?"Registering…":"Register agent"}</button></div>
     <p className="module-span">Declared actions are metadata, not access control. Do not give an agent database or payment authority through this form.</p>
    </form>}
-   {agents.length?<div className="module-table-wrap"><table><thead><tr><th>Agent</th><th>Purpose</th><th>Owner</th><th>Declared actions</th><th>Status</th></tr></thead><tbody>{agents.map(a=><tr key={a.id}><td><b>{a.display_name}</b><small>{a.agent_key}</small></td><td>{a.purpose}</td><td>{a.owner_role.replaceAll("_"," ")}</td><td>{(a.allowed_actions||[]).join(", ")}</td><td><span className="module-status">{a.status}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No agents registered for this company.</div>}
+   {agents.length?<div className="module-table-wrap"><table><thead><tr><th>Agent</th><th>Purpose</th><th>Owner</th><th>Declared actions / tools</th><th>Status</th></tr></thead><tbody>{agents.map(a=><tr key={a.id}><td><b>{a.display_name}</b><small>{a.agent_key}</small></td><td>{a.purpose}</td><td>{a.owner_role.replaceAll("_"," ")}</td><td><b>Actions:</b> {(a.allowed_actions||[]).join(", ")}<small><b>Tools:</b> {(a.allowed_tools||[]).join(", ")||"None"}</small></td><td><span className="module-status">{a.status}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No agents registered for this company.</div>}
   </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">GOVERNANCE / 02</p><h2>Behavioural drift alerts</h2><p>Policy violations and unauthorised actions are critical; unexpected tools are high; retry and baseline deviations require human review.</p></div></div>
    {alerts.length?<div className="module-table-wrap"><table><thead><tr><th>Severity / signal</th><th>Agent</th><th>Evidence</th><th>Status</th><th>Review</th></tr></thead><tbody>{alerts.map(a=><tr key={a.id}><td><b>{a.severity.toUpperCase()}</b><small>{a.signal_code.replaceAll("_"," ")}</small></td><td>{agentName(a.agent_id)}</td><td><code>{JSON.stringify(a.evidence)}</code></td><td><span className="module-status">{a.status}</span>{a.review_reason&&<small>{a.review_reason}</small>}</td><td>{(a.status==="open"||a.status==="acknowledged")&&canReview?<div className="module-form-actions"><input aria-label="Review reason" value={reviewReasons[a.id]||""} onChange={e=>setReviewReasons(rows=>({...rows,[a.id]:e.target.value}))} placeholder="Review reason"/>{a.status==="open"&&<button className="module-inline" disabled={busy} onClick={()=>void review(a.id,"acknowledged")}>Acknowledge</button>}<button className="module-inline" disabled={busy} onClick={()=>void review(a.id,"resolved")}>Resolve</button></div>:(a.status==="open"||a.status==="acknowledged")?"Founder A / Finance review required":"—"}</td></tr>)}</tbody></table></div>:<div className="module-empty">No drift alerts recorded. This is not proof of agent safety; telemetry must first be integrated into trusted runtime middleware.</div>}
