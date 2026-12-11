@@ -28,7 +28,7 @@ FROM public.purchase_authority_envelopes e CROSS JOIN generate_series(1,2) n
 WHERE e.initiative_key='concurrent-initiative';
 UPDATE public.purchase_requests SET status='approved' WHERE purpose LIKE 'Concurrent initiative request %';
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-INIT-RACE-'||row_number() OVER(ORDER BY r.id),1200,1200,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-INIT-RACE-'||row_number() OVER(ORDER BY r.id),1200,1200,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose LIKE 'Concurrent initiative request %';
 SQL
 
@@ -72,7 +72,7 @@ SELECT e.company_id,'11111111-1111-4111-8111-111111111111',
 FROM public.purchase_authority_envelopes e WHERE e.initiative_key LIKE 'monthly-race-%';
 UPDATE public.purchase_requests SET status='approved' WHERE purpose LIKE 'Monthly race request %';
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,
        'CI-MONTH-RACE-'||substring(r.purpose from '[0-9]+'),
        r.estimated_total,r.estimated_total,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose LIKE 'Monthly race request %';
