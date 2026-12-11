@@ -91,7 +91,7 @@ BEGIN
     currency,subtotal_minor,tax_minor,freight_minor,total_minor,status,
     source_document_ref,source_document_sha256,created_by
   ) VALUES (
-    v_company,p_supplier_id,p_po.id,upper(trim(p_invoice_number)),p_invoice_date,p_due_date,
+    v_company,p_supplier_id,v_po.id,upper(trim(p_invoice_number)),p_invoice_date,p_due_date,
     'ETB',v_subtotal,p_tax_minor,p_freight_minor,v_total,'draft',
     nullif(trim(coalesce(p_source_document_ref,'')),''),lower(p_source_document_sha256),auth.uid()
   ) RETURNING id INTO v_invoice_id;
