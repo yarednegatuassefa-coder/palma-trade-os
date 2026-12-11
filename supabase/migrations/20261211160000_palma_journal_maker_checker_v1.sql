@@ -47,6 +47,7 @@ BEGIN
 
   IF TG_OP='INSERT' THEN
     IF NEW.status<>'draft' THEN RAISE EXCEPTION 'Journal entries must begin as drafts'; END IF;
+    IF NEW.source_module<>'manual' THEN RAISE EXCEPTION 'Client-created journals must use the manual source; system journals require a trusted integration'; END IF;
     NEW.created_by:=auth.uid();
     NEW.approved_by:=NULL;
     NEW.approved_at:=NULL;
@@ -113,6 +114,39 @@ BEGIN
   RAISE EXCEPTION 'Invalid journal transition: only draft -> approved -> posted is permitted';
 END;
 $$;
+
+-- Manual journals cannot bypass subledgers by posting directly to control accounts.
+CREATE OR REPLACE FUNCTION public.guard_journal_line_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path=pg_catalog,public
+AS $
+DECLARE
+  v_status text;
+  v_source text;
+  v_company uuid;
+  v_entry uuid;
+  v_account uuid;
+  v_control boolean;
+BEGIN
+  IF TG_OP='DELETE' THEN
+    v_company:=OLD.company_id;v_entry:=OLD.journal_entry_id;v_account:=OLD.account_id;
+  ELSE
+    v_company:=NEW.company_id;v_entry:=NEW.journal_entry_id;v_account:=NEW.account_id;
+  END IF;
+  SELECT status,source_module INTO v_status,v_source
+  FROM public.journal_entries WHERE company_id=v_company AND id=v_entry FOR UPDATE;
+  IF v_status IS DISTINCT FROM 'draft' THEN RAISE EXCEPTION 'Journal lines can only change while parent entry is draft'; END IF;
+  IF v_source='manual' THEN
+    SELECT is_control_account INTO v_control FROM public.chart_of_accounts
+    WHERE company_id=v_company AND id=v_account AND active;
+    IF v_control IS DISTINCT FROM false
+      THEN RAISE EXCEPTION 'Manual journals cannot post directly to control or inactive accounts; use the originating subledger workflow'; END IF;
+  END IF;
+  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$;
 
 -- Accounting periods cannot overlap or be silently rewritten.
 CREATE OR REPLACE FUNCTION public.guard_accounting_period_window()
@@ -204,7 +238,7 @@ BEGIN
     THEN RAISE EXCEPTION 'Only Founder A or Finance may prepare journals'; END IF;
   IF length(trim(coalesce(p_entry_number,''))) NOT BETWEEN 1 AND 80
     OR length(trim(coalesce(p_description,''))) NOT BETWEEN 3 AND 500
-    OR length(trim(coalesce(p_source_module,''))) NOT BETWEEN 1 AND 40
+    OR lower(trim(coalesce(p_source_module,'')))<>'manual'
     OR (p_source_reference IS NOT NULL AND length(trim(p_source_reference))>200)
     OR p_entry_date IS NULL
     THEN RAISE EXCEPTION 'Journal header fields are invalid'; END IF;
