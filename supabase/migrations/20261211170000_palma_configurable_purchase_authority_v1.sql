@@ -226,6 +226,18 @@ BEGIN
       THEN RAISE EXCEPTION 'Purchase orders must be created as draft or pending approval'; END IF;
   ELSE
     IF OLD.status IN ('received','cancelled') THEN RAISE EXCEPTION 'Received or cancelled purchase orders are immutable'; END IF;
+    IF OLD.status IN ('approved','sent','part_received')
+      AND (NEW.approved_by,NEW.approved_at) IS DISTINCT FROM (OLD.approved_by,OLD.approved_at)
+      THEN RAISE EXCEPTION 'Approval identity and timestamp are immutable after approval'; END IF;
+    IF OLD.status IN ('draft','pending_approval') AND NEW.status IN ('draft','pending_approval')
+      AND (NEW.approved_by IS NOT NULL OR NEW.approved_at IS NOT NULL)
+      THEN RAISE EXCEPTION 'Unapproved purchase orders cannot carry approval evidence'; END IF;
+    IF OLD.status='approved' AND NEW.status NOT IN ('approved','sent','part_received','received','cancelled')
+      THEN RAISE EXCEPTION 'An approved purchase order cannot return to a pre-approval state'; END IF;
+    IF OLD.status='sent' AND NEW.status NOT IN ('sent','part_received','received','cancelled')
+      THEN RAISE EXCEPTION 'A dispatched purchase order cannot return to an earlier state'; END IF;
+    IF OLD.status='part_received' AND NEW.status NOT IN ('part_received','received','cancelled')
+      THEN RAISE EXCEPTION 'A partially received purchase order cannot return to an earlier state'; END IF;
     IF OLD.status IN ('approved','sent','part_received') AND
       (NEW.supplier_id,NEW.request_id,NEW.order_date,NEW.currency,NEW.subtotal,NEW.delivery_cost,NEW.tax_amount,NEW.total,NEW.authority_envelope_id,NEW.commitment_group_id)
       IS DISTINCT FROM
