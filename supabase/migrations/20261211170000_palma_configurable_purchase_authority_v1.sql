@@ -85,6 +85,7 @@ WHERE m.role='founder_b'
 -- Preserve the exact launch-policy version on pre-existing Founder B approvals.
 -- The preceding procurement migration enforced these same ETB limits; this
 -- backfill records that control as the historical policy evidence.
+ALTER TABLE public.purchase_orders DISABLE TRIGGER purchase_order_authority_guard;
 UPDATE public.purchase_orders po
 SET authority_policy_id=p.id,
     authority_policy_version=p.version
@@ -99,6 +100,7 @@ WHERE p.company_id=po.company_id
     SELECT 1 FROM public.company_memberships m
     WHERE m.company_id=po.company_id AND m.user_id=po.approved_by AND m.role='founder_b'
   );
+ALTER TABLE public.purchase_orders ENABLE TRIGGER purchase_order_authority_guard;
 
 CREATE OR REPLACE FUNCTION public.guard_purchase_authority_policy()
 RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
