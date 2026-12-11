@@ -87,7 +87,7 @@ The importer can read localStorage only from the browser/device where the author
 - `/receiving` records goods-receipt drafts against approved, dispatched or partially received orders. Accepted and rejected quantities are captured separately; rejected units require a reason. Posting adds only accepted units to the immutable inventory movement ledger and advances the PO receiving state.
 - `/payables` records supplier invoice drafts and submits them for server-side three-way matching against PO price and accepted receipt quantity. A clean match creates a pending AP proposal and freight-allocation proposal; exceptions remain visible for human resolution.
 - `/accounting` remains read-only. Journal creation, independent journal approval, posting, bank reconciliation and financial statement generation are not yet enabled.
-- Goods receipt and supplier invoice workflows do not initiate payments or post AP journals. VAT/withholding, credit notes, partial settlements and multi-line invoice UI remain subsequent work.
+- Goods receipt and supplier invoice workflows do not initiate payments or post AP journals. VAT/withholding, credit notes, partial settlements, supplier payment execution and AP journal posting remain subsequent work. Multi-line supplier invoice intake is supported through an atomic server-side transaction.
 
 ### Release boundary
 
