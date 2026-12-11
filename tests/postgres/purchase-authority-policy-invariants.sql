@@ -115,4 +115,30 @@ BEGIN
   END;
 END $immutable_policy$;
 
+-- Approval evidence and status progression cannot be rewritten to evade monthly authority totals.
+DO $po_approval_state$
+DECLARE v_status text; v_approver uuid;
+BEGIN
+  BEGIN
+    UPDATE public.purchase_orders
+    SET approved_by='11111111-1111-4111-8111-111111111111'
+    WHERE order_number='CI-UNRELATED-1';
+    RAISE EXCEPTION 'TEST FAILURE: approved PO approver identity was mutable';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: approved PO approver identity was mutable' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE public.purchase_orders SET status='draft'
+    WHERE order_number='CI-UNRELATED-1';
+    RAISE EXCEPTION 'TEST FAILURE: approved PO could return to draft';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: approved PO could return to draft' THEN RAISE; END IF;
+  END;
+  SELECT status,approved_by INTO v_status,v_approver
+  FROM public.purchase_orders WHERE order_number='CI-UNRELATED-1';
+  IF v_status<>'approved' OR v_approver<>'33333333-3333-4333-8333-333333333333' THEN
+    RAISE EXCEPTION 'Approved PO evidence changed after rejected mutation attempts';
+  END IF;
+END $po_approval_state$;
+
 RESET ROLE;
