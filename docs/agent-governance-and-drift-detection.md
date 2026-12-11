@@ -8,7 +8,7 @@ This is operational governance, not a claim that an AI model has a human persona
 
 ## Data model
 
-- `agent_registry`: company, unique agent key, purpose, accountable owner role, allowed action declarations, optional OCEAN proxy baseline and lifecycle status.
+- `agent_registry`: company, unique agent key, purpose, accountable owner role, separate allowed action and tool declarations, optional OCEAN proxy baseline and lifecycle status.
 - `agent_events`: append-only record of decisions, tool calls, delegation, approvals, policy checks, task outcomes and errors.
 - `agent_drift_alerts`: immutable event evidence with a review lifecycle (open, acknowledged, resolved).
 
@@ -38,7 +38,7 @@ The proxy is not a human personality score. Never use it alone to evaluate an em
 
 ## Authority and safety boundaries
 
-- The agent registry's `allowed_actions` is declarative metadata; it is not itself an enforcement mechanism.
+- The agent registry's `allowed_actions` and `allowed_tools` are enforced by the trusted server-side `runGovernedAgentAction` wrapper before the callback executes. They remain defence-in-depth: downstream database RLS and privileges are still mandatory.
 - Existing database roles, RLS, approval functions, transaction limits and maker-checker workflows remain authoritative.
 - An alert does not automatically execute a financial reversal, payment, account lockout or privileged action.
 - Critical alerts should be surfaced to Founder A/Finance for review; future runtime middleware may independently deny a risky action before execution.
@@ -47,9 +47,9 @@ The proxy is not a human personality score. Never use it alone to evaluate an em
 ## Rollout
 
 1. Register agents with an accountable owner and narrow purpose.
-2. Instrument orchestration middleware to emit structured events to the service-role-only ingestion function.
+2. Use the server-only `runGovernedAgentAction` wrapper in trusted orchestration code; it checks both action and tool allowlists before invoking the callback, then records outcomes through the service-role-only ingestion function.
 3. Start in observe-only mode and validate false positives and missed detections.
 4. Tune baselines and thresholds using reviewed operational evidence.
-5. Add narrowly scoped pre-action policy gates only after tests demonstrate safe fail-closed behaviour.
+5. Keep each consequential operation protected by its own database permissions and maker-checker workflow; never rely on an agent allowlist as the sole financial control.
 
 The first migration and CI fixture are additive and disposable-environment tested. This does not authorize a production migration. Reconcile the existing production baseline, verify backup/restore and validate the complete migration chain before a controlled release.
