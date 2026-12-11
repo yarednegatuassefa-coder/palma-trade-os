@@ -31,6 +31,7 @@ The following files were added after the last recorded production migration. The
 |---|---|---|
 | 20261211105000 | palma_supplier_master_v1 | Company-scoped operational supplier master |
 | 20261211110000 | palma_purchase_initiative_authority_v1 | Initiative budgets and delegated purchasing enforcement |
+| 20261211115000 | palma_related_transaction_groups_v1 | Founder A-controlled related-transaction grouping for ETB 2,000 / ETB 10,000 delegated limits |
 | 20261211120000 | palma_purchase_order_receiving_v1 | PO lines, goods receipts, over-receipt protection and accepted-stock ledger posting |
 | 20261211130000 | palma_supplier_invoice_three_way_match_v1 | Supplier bills, immutable match evidence and AP/landed-cost proposals |
 | 20261211135000 | palma_procurement_tenant_rls_v1 | Tenant-scoped procurement header access |
