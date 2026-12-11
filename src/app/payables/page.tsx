@@ -236,7 +236,7 @@ export default function PayablesPage(){
     const lines=valuationLines.filter(l=>l.proposal_id===v.id);
     const decision=valuationDecisions.find(d=>d.proposal_id===v.id);
     const role=memberships.find(m=>m.company_id===companyId)?.role;
-    const canDecide=(role==="founder_a"||role==="finance")&&v.created_by!==(decisions.find(d=>d.proposal_id===v.id)?.decided_by||"");
+    const canDecide=role==="founder_a"||role==="finance";
     const allocated=lines.reduce((sum,l)=>sum+Number(l.freight_allocated_minor||0),0);
     return <tr key={v.id}><td>{invoice?.invoice_number||v.supplier_invoice_id.slice(0,8)}</td><td>{money(v.freight_minor)}</td><td>{v.allocation_method.replaceAll("_"," ")}</td><td>{lines.length} · {money(allocated)}</td><td><span className="module-status">{v.status}</span></td><td>{decision?<span>{decision.decision} · {decision.reason} · {new Date(decision.decided_at).toLocaleDateString()}</span>:<div className="module-form-actions"><input aria-label={`Valuation decision reason for ${invoice?.invoice_number||"invoice"}`} value={valuationReason[v.id]||""} onChange={e=>setValuationReason(rows=>({...rows,[v.id]:e.target.value}))} placeholder="Reason (required)"/><button className="module-inline" disabled={busy||!canDecide} onClick={()=>void decideValuation(v.id,"approved")}>Approve allocation</button><button className="module-inline" disabled={busy||!canDecide} onClick={()=>void decideValuation(v.id,"rejected")}>Reject</button></div>}</td></tr>
    })}</tbody></table></div>:<div className="module-empty">No inbound freight valuation proposals have been generated.</div>}
