@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 -- Register an agent as Founder A; only this role may create registry entries.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
@@ -17,14 +17,14 @@ GRANT SELECT ON public.agent_registry TO service_role;
 SELECT set_config('request.jwt.claim.role','service_role',false);
 SELECT set_config('request.jwt.claim.sub','',false);
 SELECT id AS agent_id FROM public.agent_registry
-WHERE agent_key='palma-procurement-ci' \\gset
+WHERE agent_key='palma-procurement-ci' \gset
 SET ROLE service_role;
 SELECT public.ingest_agent_event(
  :'agent_id'::uuid,'tool_call','create_purchase_order','procurement.create_po','blocked',
  '{"policy_violation":true,"retry_count":6}'::jsonb,
  '{"O":20,"C":40,"E":20,"A":50,"N":20}'::jsonb,
  '{"request_id":"ci-test","source":"integration-test"}'::jsonb
-) AS event_id \\gset
+) AS event_id \gset
 SELECT set_config('test.agent_event_id', :'event_id', false);
 RESET ROLE;
 
@@ -65,7 +65,7 @@ RESET ROLE;
 -- An independent Finance reviewer can acknowledge; the evidence remains company-scoped.
 SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',false);
 SET ROLE authenticated;
-SELECT id AS alert_id FROM public.agent_drift_alerts WHERE event_id=current_setting('test.agent_event_id')::uuid AND severity='critical' LIMIT 1 \\gset
+SELECT id AS alert_id FROM public.agent_drift_alerts WHERE event_id=current_setting('test.agent_event_id')::uuid AND severity='critical' LIMIT 1 \gset
 SELECT set_config('test.agent_alert_id', :'alert_id', false);
 SELECT public.review_agent_drift_alert(:'alert_id'::uuid,'acknowledged','Reviewed policy violation and confirmed containment.');
 DO $review$
