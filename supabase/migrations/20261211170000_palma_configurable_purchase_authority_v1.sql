@@ -194,7 +194,7 @@ BEGIN
     THEN RAISE EXCEPTION 'User is not authorised to manage purchase orders'; END IF;
 
   IF TG_OP='INSERT' THEN
-    IF NEW.status NOT IN ('draft','pending_approval') OR NEW.approved_by IS NOT NULL OR NEW.approved_at IS NOT NULL
+    IF NEW.status NOT IN ('draft','pending_approval') OR NEW.approved_by IS NOT NULL OR NEW.approved_at IS NOT NULL OR NEW.authority_policy_id IS NOT NULL OR NEW.authority_policy_version IS NOT NULL
       THEN RAISE EXCEPTION 'Purchase orders must be created as draft or pending approval'; END IF;
   ELSE
     IF OLD.status IN ('received','cancelled') THEN RAISE EXCEPTION 'Received or cancelled purchase orders are immutable'; END IF;
