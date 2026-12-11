@@ -192,4 +192,44 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Cross-company AP proposal read leaked % rows',n; END IF;
 END $palma_invoice_isolation$;
 
+-- Atomic multi-line intake RPC saves header and all lines together.
+SELECT public.create_supplier_invoice_with_lines(
+  '22222222-2222-4222-8222-222222222222',
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  (SELECT id FROM public.purchase_orders WHERE order_number='CI-RECEIVE-PO'),
+  'SUP-INV-ATOMIC','2026-12-11','2027-01-10',0,0,
+  '[{"product_id":"44444444-4444-4444-8444-444444444444","description":"Atomic invoice fixture","invoiced_quantity_milli":9000,"unit_price_minor":10000}]'::jsonb
+);
+DO $atomic_invoice$
+DECLARE v_subtotal bigint; v_total bigint; v_lines integer;
+BEGIN
+  SELECT subtotal_minor,total_minor INTO v_subtotal,v_total FROM public.supplier_invoices WHERE invoice_number='SUP-INV-ATOMIC';
+  SELECT count(*) INTO v_lines FROM public.supplier_invoice_lines
+  WHERE supplier_invoice_id=(SELECT id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-ATOMIC');
+  IF v_subtotal<>90000 OR v_total<>90000 OR v_lines<>1
+    THEN RAISE EXCEPTION 'Atomic supplier invoice creation did not reconcile header and line'; END IF;
+END $atomic_invoice$;
+
+-- Invalid PO product causes the entire header-and-lines transaction to roll back.
+DO $atomic_invoice_rollback$
+DECLARE v_failed boolean:=false;
+BEGIN
+  BEGIN
+    PERFORM public.create_supplier_invoice_with_lines(
+      '22222222-2222-4222-8222-222222222222',
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      (SELECT id FROM public.purchase_orders WHERE order_number='CI-RECEIVE-PO'),
+      'SUP-INV-ATOMIC-FAIL','2026-12-11','2027-01-10',0,0,
+      '[{"product_id":"99999999-9999-4999-8999-999999999999","description":"Invalid product","invoiced_quantity_milli":1000,"unit_price_minor":10000}]'::jsonb
+    );
+    RAISE EXCEPTION 'TEST FAILURE: invalid invoice line unexpectedly created an invoice';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: invalid invoice line unexpectedly created an invoice' THEN RAISE; END IF;
+    v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Atomic invoice failure was not raised'; END IF;
+  IF EXISTS(SELECT 1 FROM public.supplier_invoices WHERE invoice_number='SUP-INV-ATOMIC-FAIL')
+    THEN RAISE EXCEPTION 'Failed atomic invoice creation left an orphan header'; END IF;
+END $atomic_invoice_rollback$;
+
 RESET ROLE;
