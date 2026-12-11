@@ -17,11 +17,11 @@ CREATE TABLE public.agent_registry (
   CONSTRAINT agent_registry_baseline_shape CHECK (
     NOT (ocean_baseline ?| ARRAY['O','C','E','A','N'])
     OR (
-      (NOT ocean_baseline ? 'O' OR (jsonb_typeof(ocean_baseline->'O')='number' AND (ocean_baseline->>'O')::numeric BETWEEN 0 AND 100))
-      AND (NOT ocean_baseline ? 'C' OR (jsonb_typeof(ocean_baseline->'C')='number' AND (ocean_baseline->>'C')::numeric BETWEEN 0 AND 100))
-      AND (NOT ocean_baseline ? 'E' OR (jsonb_typeof(ocean_baseline->'E')='number' AND (ocean_baseline->>'E')::numeric BETWEEN 0 AND 100))
-      AND (NOT ocean_baseline ? 'A' OR (jsonb_typeof(ocean_baseline->'A')='number' AND (ocean_baseline->>'A')::numeric BETWEEN 0 AND 100))
-      AND (NOT ocean_baseline ? 'N' OR (jsonb_typeof(ocean_baseline->'N')='number' AND (ocean_baseline->>'N')::numeric BETWEEN 0 AND 100))
+      (NOT (ocean_baseline ? 'O') OR (jsonb_typeof(ocean_baseline->'O')='number' AND (ocean_baseline->>'O')::numeric BETWEEN 0 AND 100))
+      AND (NOT (ocean_baseline ? 'C') OR (jsonb_typeof(ocean_baseline->'C')='number' AND (ocean_baseline->>'C')::numeric BETWEEN 0 AND 100))
+      AND (NOT (ocean_baseline ? 'E') OR (jsonb_typeof(ocean_baseline->'E')='number' AND (ocean_baseline->>'E')::numeric BETWEEN 0 AND 100))
+      AND (NOT (ocean_baseline ? 'A') OR (jsonb_typeof(ocean_baseline->'A')='number' AND (ocean_baseline->>'A')::numeric BETWEEN 0 AND 100))
+      AND (NOT (ocean_baseline ? 'N') OR (jsonb_typeof(ocean_baseline->'N')='number' AND (ocean_baseline->>'N')::numeric BETWEEN 0 AND 100))
     )
   )
 );
@@ -211,7 +211,7 @@ BEGIN
   IF NOT FOUND OR v_alert.status<>'open' THEN RAISE EXCEPTION 'Only open alerts may be reviewed'; END IF;
   SELECT role INTO v_role FROM public.company_memberships
   WHERE company_id=v_alert.company_id AND user_id=auth.uid() AND active LIMIT 1;
-  IF v_role NOT IN ('founder_a','finance') THEN
+  IF v_role IS DISTINCT FROM 'founder_a' AND v_role IS DISTINCT FROM 'finance' THEN
     RAISE EXCEPTION 'Only Founder A or Finance may review agent drift alerts';
   END IF;
   UPDATE public.agent_drift_alerts SET status=p_status,reviewed_by=auth.uid(),
