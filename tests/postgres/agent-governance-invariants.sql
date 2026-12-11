@@ -10,7 +10,6 @@ VALUES('22222222-2222-4222-8222-222222222222','palma-procurement-ci','Procuremen
  '11111111-1111-4111-8111-111111111111');
 RESET ROLE;
 -- Service-role telemetry ingestion creates immutable events and evidence-backed alerts.
-CREATE ROLE service_role NOLOGIN;
 GRANT USAGE ON SCHEMA public,auth TO service_role;
 GRANT EXECUTE ON FUNCTION auth.uid() TO service_role;
 GRANT SELECT,INSERT ON public.agent_events,public.agent_drift_alerts TO service_role;
@@ -19,6 +18,7 @@ SELECT set_config('request.jwt.claim.role','service_role',false);
 SELECT set_config('request.jwt.claim.sub','',false);
 SELECT id AS agent_id FROM public.agent_registry
 WHERE agent_key='palma-procurement-ci' \\gset
+SET ROLE service_role;
 SELECT public.ingest_agent_event(
  :'agent_id'::uuid,'tool_call','create_purchase_order','procurement.create_po','blocked',
  '{"policy_violation":true,"retry_count":6}'::jsonb,
@@ -26,6 +26,7 @@ SELECT public.ingest_agent_event(
  '{"request_id":"ci-test","source":"integration-test"}'::jsonb
 ) AS event_id \\gset
 SELECT set_config('test.agent_event_id', :'event_id', false);
+RESET ROLE;
 
 DO $telemetry$
 DECLARE v_events integer; v_alerts integer; v_critical integer; v_drift integer;
@@ -63,6 +64,7 @@ RESET ROLE;
 
 -- An independent Finance reviewer can acknowledge; the evidence remains company-scoped.
 SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',false);
+SET ROLE authenticated;
 SELECT id AS alert_id FROM public.agent_drift_alerts WHERE event_id=current_setting('test.agent_event_id')::uuid AND severity='critical' LIMIT 1 \\gset
 SELECT set_config('test.agent_alert_id', :'alert_id', false);
 SELECT public.review_agent_drift_alert(:'alert_id'::uuid,'acknowledged','Reviewed policy violation and confirmed containment.');
