@@ -249,7 +249,7 @@ BEGIN
   WHERE grl.company_id=NEW.company_id AND grl.goods_receipt_id=NEW.goods_receipt_id
     AND grl.purchase_order_line_id=NEW.purchase_order_line_id
     AND (TG_OP<>'UPDATE' OR grl.id<>OLD.id);
-  IF v_prior_received+v_current_received+NEW.accepted_quantity+NEW.rejected_quantity>v_po_line.ordered_quantity
+  IF v_prior_received+v_current_received+NEW.accepted_quantity>v_po_line.ordered_quantity
     THEN RAISE EXCEPTION 'Accepted goods would exceed the remaining ordered quantity'; END IF;
   RETURN NEW;
 END; $$;
