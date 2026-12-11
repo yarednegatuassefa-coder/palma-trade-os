@@ -57,6 +57,9 @@ VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','55555555-5555-4555-8555-55555555
         'other-company','Other company initiative','RLS isolation fixture for a separate legal company.',1000);
 INSERT INTO public.suppliers(id,company_id,supplier_code,legal_name)
 VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','55555555-5555-4555-8555-555555555555','CI-SUP-2','Other Company Supplier');
+INSERT INTO public.purchase_commitment_groups(company_id,authority_envelope_id,group_key,purpose,approved_budget)
+VALUES ('55555555-5555-4555-8555-555555555555','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'other-company-group','Separate legal company related purchase group.',500);
 DO $other_company_scope$
 DECLARE n integer;
 BEGIN
@@ -124,6 +127,8 @@ BEGIN
   IF n<>0 THEN RAISE EXCEPTION 'Cross-company authority-envelope read leaked % rows',n; END IF;
   SELECT count(*) INTO n FROM public.suppliers WHERE company_id='55555555-5555-4555-8555-555555555555';
   IF n<>0 THEN RAISE EXCEPTION 'Cross-company supplier read leaked % rows',n; END IF;
+  SELECT count(*) INTO n FROM public.purchase_commitment_groups WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company commitment-group read leaked % rows',n; END IF;
   SELECT count(*) INTO n FROM public.purchase_requests WHERE company_id='55555555-5555-4555-8555-555555555555';
   IF n<>0 THEN RAISE EXCEPTION 'Cross-company purchase-request read leaked % rows',n; END IF;
   SELECT count(*) INTO n FROM public.purchase_orders WHERE company_id='55555555-5555-4555-8555-555555555555';
@@ -149,6 +154,8 @@ BEGIN
   IF n<>1 THEN RAISE EXCEPTION 'Other company authority-envelope visibility failed'; END IF;
   SELECT count(*) INTO n FROM public.suppliers WHERE company_id='55555555-5555-4555-8555-555555555555';
   IF n<>1 THEN RAISE EXCEPTION 'Other company supplier visibility failed'; END IF;
+  SELECT count(*) INTO n FROM public.purchase_commitment_groups WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>1 THEN RAISE EXCEPTION 'Other company commitment-group visibility failed'; END IF;
   SELECT count(*) INTO n FROM public.purchase_requests WHERE company_id='55555555-5555-4555-8555-555555555555';
   IF n<>1 THEN RAISE EXCEPTION 'Other company purchase-request visibility failed'; END IF;
   SELECT count(*) INTO n FROM public.purchase_orders WHERE company_id='55555555-5555-4555-8555-555555555555';
