@@ -528,6 +528,12 @@ BEGIN
   IF v_po.supplier_id<>v_invoice.supplier_id THEN v_global_codes:=array_append(v_global_codes,'SUPPLIER_MISMATCH'); END IF;
   IF v_po.status NOT IN('part_received','received') THEN v_global_codes:=array_append(v_global_codes,'PURCHASE_ORDER_NOT_RECEIVED'); END IF;
 
+  -- Serialize invoice matching per purchase order. This prevents two different
+  -- invoices from concurrently consuming the same accepted receipt quantity.
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    v_invoice.company_id::text||':purchase-order-invoice-match:'||v_po.id::text,0
+  ));
+
   SELECT count(*),coalesce(sum(l.line_subtotal_minor),0)
   INTO v_line_count,v_line_subtotal
   FROM public.supplier_invoice_lines l
@@ -557,7 +563,21 @@ BEGIN
       WHERE pol.company_id=v_invoice.company_id AND pol.purchase_order_id=v_po.id AND pol.product_id=v_line.product_id;
       v_po_line_id:=v_po_line.id;
       v_po_price:=round(v_po_line.unit_price*100)::bigint;
-      SELECT coalesce(round(sum(grl.accepted_quantity)*1000),0)::bigint INTO v_accepted
+      SELECT greatest(
+        coalesce(round(sum(grl.accepted_quantity)*1000),0)::bigint
+        - coalesce((
+          SELECT sum(previous_line.invoiced_quantity_milli)::bigint
+          FROM public.supplier_invoice_match_lines previous_line
+          JOIN public.supplier_invoice_match_runs previous_run
+            ON previous_run.id=previous_line.match_run_id
+            AND previous_run.company_id=previous_line.company_id
+          WHERE previous_line.company_id=v_invoice.company_id
+            AND previous_line.purchase_order_line_id=v_po_line.id
+            AND previous_run.status='matched'
+            AND previous_run.supplier_invoice_id<>v_invoice.id
+        ),0),
+        0
+      ) INTO v_accepted
       FROM public.goods_receipt_lines grl
       JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id AND gr.company_id=grl.company_id
       WHERE gr.company_id=v_invoice.company_id AND gr.purchase_order_id=v_po.id
