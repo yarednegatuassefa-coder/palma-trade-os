@@ -16,6 +16,38 @@ BEGIN
   END IF;
 END $launch_policy$;
 
+-- Policy records are tenant-scoped; a second company's Founder A can manage only its own policy.
+SELECT set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',false);
+INSERT INTO public.purchase_authority_policies(
+  company_id,policy_name,subject_role,currency,per_transaction_limit,
+  per_commitment_group_limit,monthly_limit,effective_from,status,rationale,created_by
+) VALUES (
+  '55555555-5555-4555-8555-555555555555','Other company draft policy',
+  'founder_b','ETB',3000,3000,15000,now()+interval '2 days','draft',
+  'Tenant isolation fixture for delegated purchasing policy records.',
+  '44444444-4444-4444-8444-444444444444'
+);
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+DO $policy_tenant_read$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM public.purchase_authority_policies
+  WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Palma Founder A can read another company purchasing policies'; END IF;
+END $policy_tenant_read$;
+DO $policy_tenant_activate$
+BEGIN
+  BEGIN
+    PERFORM public.activate_purchase_authority_policy(id)
+    FROM public.purchase_authority_policies
+    WHERE company_id='55555555-5555-4555-8555-555555555555'
+      AND policy_name='Other company draft policy';
+    RAISE EXCEPTION 'TEST FAILURE: Palma Founder A activated another company policy';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: Palma Founder A activated another company policy' THEN RAISE; END IF;
+  END;
+END $policy_tenant_activate$;
+
 -- Orders approved under launch policy retain a permanent policy/version reference.
 DO $order_policy_snapshot$
 DECLARE n integer;
