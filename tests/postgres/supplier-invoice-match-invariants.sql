@@ -84,8 +84,8 @@ INSERT INTO public.supplier_invoice_lines(company_id,supplier_invoice_id,line_nu
 SELECT i.company_id,i.id,1,'44444444-4444-4444-8444-444444444444','Duplicate billing against previously invoiced receipt',2000,10000
 FROM public.supplier_invoices i WHERE i.invoice_number='SUP-INV-DUP-QTY';
 UPDATE public.supplier_invoices SET status='submitted' WHERE invoice_number='SUP-INV-DUP-QTY';
-SELECT id AS duplicate_quantity_invoice_id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-DUP-QTY' \\gset
-SELECT public.match_supplier_invoice(:'duplicate_quantity_invoice_id'::uuid,'invoice-match-ci-duplicate-qty') AS duplicate_quantity_run_id \\gset
+SELECT id AS duplicate_quantity_invoice_id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-DUP-QTY' \gset
+SELECT public.match_supplier_invoice(:'duplicate_quantity_invoice_id'::uuid,'invoice-match-ci-duplicate-qty') AS duplicate_quantity_run_id \gset
 DO $duplicate_quantity_invoice$
 DECLARE v_status text; v_code boolean; v_ap integer; v_invoice_id uuid;
 BEGIN
