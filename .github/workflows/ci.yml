@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts]
 permissions:
   contents: read
 jobs:
@@ -57,3 +57,15 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/finance-invariants.sql
       - name: Verify immutable audit and inventory controls
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/governance-invariants.sql
+      - name: Apply company-scoped supplier master migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211105000_palma_supplier_master_v1.sql
+      - name: Apply initiative purchasing authority migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211110000_palma_purchase_initiative_authority_v1.sql
+      - name: Verify initiative aggregation and delegated authority caps
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-authority-envelope-invariants.sql
+      - name: Verify concurrent initiative and monthly authority limits
+        run: bash tests/postgres/purchase-authority-concurrency.sh
+      - name: Apply purchase-order lines and goods-receiving migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211120000_palma_purchase_order_receiving_v1.sql
+      - name: Verify PO totals, partial receipts and immutable stock posting
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-order-receiving-invariants.sql
