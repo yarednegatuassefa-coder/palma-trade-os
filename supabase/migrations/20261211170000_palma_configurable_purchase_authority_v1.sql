@@ -156,7 +156,7 @@ AFTER INSERT OR UPDATE OR DELETE ON public.purchase_authority_policies
 FOR EACH ROW EXECUTE FUNCTION public.append_business_audit_event();
 
 CREATE OR REPLACE FUNCTION public.activate_purchase_authority_policy(p_policy_id uuid)
-RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $activate_policy$
 DECLARE
   v_policy public.purchase_authority_policies%ROWTYPE;
   v_role text;
@@ -191,7 +191,7 @@ BEGIN
   SET status='active',activated_by=auth.uid(),activated_at=now()
   WHERE id=p_policy_id;
   RETURN p_policy_id;
-END; $$;
+END; $activate_policy$;
 REVOKE ALL ON FUNCTION public.activate_purchase_authority_policy(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.activate_purchase_authority_policy(uuid) TO authenticated;
 
