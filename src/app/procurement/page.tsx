@@ -126,7 +126,7 @@ export default function ProcurementPage(){
   const expectedDate=String(form.get("expected_date")||"")||null;
   const deliveryCost=String(form.get("delivery_cost")||"0").trim();
   const taxAmount=String(form.get("tax_amount")||"0").trim();
-  const validLines=poLines.filter(line=>line.product_id&&decimal(line.ordered_quantity)&&decimal(line.unit_price));
+  const validLines=poLines.filter(line=>line.product_id&&/^\\d{1,9}(?:\\.\\d{1,3})?$/.test(line.ordered_quantity.trim())&&Number(line.ordered_quantity)>0&&decimal(line.unit_price));
   if(!requestId||!supplierId||orderNumber.length<3||orderNumber.length>80||!orderDate||
     (expectedDate!==null&&expectedDate<orderDate)||
     !/^\d{1,12}(?:\.\d{1,2})?$/.test(deliveryCost)||Number(deliveryCost)<0||
