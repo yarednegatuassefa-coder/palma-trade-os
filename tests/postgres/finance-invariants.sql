@@ -137,6 +137,22 @@ BEGIN
   END;
 END $posted_immutable$;
 
+-- Trial balance is calculated from all posted lines, not the page's recent-entry window.
+DO $trial_balance$
+DECLARE v_debit numeric; v_credit numeric; v_total_debit numeric; v_total_credit numeric;
+BEGIN
+  SELECT debit_balance INTO v_debit FROM public.get_trial_balance(
+    '22222222-2222-4222-8222-222222222222','2026-12-31'
+  ) WHERE account_code='4000';
+  SELECT credit_balance INTO v_credit FROM public.get_trial_balance(
+    '22222222-2222-4222-8222-222222222222','2026-12-31'
+  ) WHERE account_code='5000';
+  SELECT sum(debit_balance),sum(credit_balance) INTO v_total_debit,v_total_credit
+  FROM public.get_trial_balance('22222222-2222-4222-8222-222222222222','2026-12-31');
+  IF v_debit<>10 OR v_credit<>10 OR v_total_debit<>v_total_credit
+    THEN RAISE EXCEPTION 'Posted-ledger trial balance failed: debit %, credit %, totals % / %',v_debit,v_credit,v_total_debit,v_total_credit; END IF;
+END $trial_balance$;
+
 -- Atomic draft RPC creates a reconciled header and all lines.
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 SELECT public.create_journal_draft(
