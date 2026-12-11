@@ -63,6 +63,81 @@ BEGIN
   END;
 END $cross_company_write$;
 
+-- Seed the second legal company across the core operational and finance tables.
+SELECT set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444', false);
+INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
+VALUES ('55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444',
+        'Other company request',250,'ETB','draft','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+UPDATE public.purchase_requests SET status='approved' WHERE purpose='Other company request';
+INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
+SELECT r.company_id,gen_random_uuid(),r.id,'CI-OTHER-CO-PO',200,200,'ETB','draft',r.authority_envelope_id
+FROM public.purchase_requests r WHERE r.purpose='Other company request';
+INSERT INTO public.accounting_periods(company_id,period_name,starts_on,ends_on,status)
+VALUES ('55555555-5555-4555-8555-555555555555','RLS test period','2026-12-01','2026-12-31','open');
+INSERT INTO public.chart_of_accounts(company_id,code,account_name,account_type,normal_balance)
+VALUES
+ ('55555555-5555-4555-8555-555555555555','1000','Other company cash','asset','debit'),
+ ('55555555-5555-4555-8555-555555555555','2000','Other company payables','liability','credit');
+INSERT INTO public.journal_entries(company_id,entry_number,entry_date,description,source_module,status)
+VALUES ('55555555-5555-4555-8555-555555555555','CI-RLS-JE-1','2026-12-11','Other company RLS fixture','manual','draft');
+INSERT INTO public.journal_lines(company_id,journal_entry_id,line_number,account_id,debit,credit,memo)
+SELECT je.company_id,je.id,1,coa.id,1000,0,'RLS fixture debit'
+FROM public.journal_entries je JOIN public.chart_of_accounts coa ON coa.company_id=je.company_id AND coa.code='1000'
+WHERE je.entry_number='CI-RLS-JE-1';
+INSERT INTO public.journal_lines(company_id,journal_entry_id,line_number,account_id,debit,credit,memo)
+SELECT je.company_id,je.id,2,coa.id,0,1000,'RLS fixture credit'
+FROM public.journal_entries je JOIN public.chart_of_accounts coa ON coa.company_id=je.company_id AND coa.code='2000'
+WHERE je.entry_number='CI-RLS-JE-1';
+INSERT INTO public.inventory_movements(company_id,product_id,location_id,movement_type,quantity_delta,unit_cost,reason,recorded_by)
+VALUES ('55555555-5555-4555-8555-555555555555',gen_random_uuid(),gen_random_uuid(),'receipt',1,100,'Other company RLS fixture','44444444-4444-4444-8444-444444444444');
+
+-- Palma's Founder A must not see the second company's records in any tested module.
+SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+DO $palma_tenant_isolation$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM public.purchase_authority_envelopes WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company authority-envelope read leaked % rows',n; END IF;
+  SELECT count(*) INTO n FROM public.purchase_requests WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company purchase-request read leaked % rows',n; END IF;
+  SELECT count(*) INTO n FROM public.purchase_orders WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company purchase-order read leaked % rows',n; END IF;
+  SELECT count(*) INTO n FROM public.accounting_periods WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company accounting-period read leaked % rows',n; END IF;
+  SELECT count(*) INTO n FROM public.chart_of_accounts WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company chart-of-accounts read leaked % rows',n; END IF;
+  SELECT count(*) INTO n FROM public.journal_entries WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company journal-entry read leaked % rows',n; END IF;
+  SELECT count(*) INTO n FROM public.journal_lines WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company journal-line read leaked % rows',n; END IF;
+  SELECT count(*) INTO n FROM public.inventory_movements WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company inventory-movement read leaked % rows',n; END IF;
+END $palma_tenant_isolation$;
+
+-- The second company's Founder A can see its own corresponding records.
+SELECT set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444', false);
+DO $other_company_visibility$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM public.purchase_authority_envelopes WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>1 THEN RAISE EXCEPTION 'Other company authority-envelope visibility failed'; END IF;
+  SELECT count(*) INTO n FROM public.purchase_requests WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>1 THEN RAISE EXCEPTION 'Other company purchase-request visibility failed'; END IF;
+  SELECT count(*) INTO n FROM public.purchase_orders WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>1 THEN RAISE EXCEPTION 'Other company purchase-order visibility failed'; END IF;
+  SELECT count(*) INTO n FROM public.accounting_periods WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>1 THEN RAISE EXCEPTION 'Other company accounting-period visibility failed'; END IF;
+  SELECT count(*) INTO n FROM public.chart_of_accounts WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>2 THEN RAISE EXCEPTION 'Other company chart-of-accounts visibility failed'; END IF;
+  SELECT count(*) INTO n FROM public.journal_entries WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>1 THEN RAISE EXCEPTION 'Other company journal-entry visibility failed'; END IF;
+  SELECT count(*) INTO n FROM public.journal_lines WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>2 THEN RAISE EXCEPTION 'Other company journal-line visibility failed'; END IF;
+  SELECT count(*) INTO n FROM public.inventory_movements WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>1 THEN RAISE EXCEPTION 'Other company inventory-movement visibility failed'; END IF;
+END $other_company_visibility$;
+SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+
 INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
 SELECT e.company_id,'11111111-1111-4111-8111-111111111111',
        CASE WHEN e.initiative_key='warehouse-stock' THEN 'Warehouse request '||n ELSE 'Monthly request '||substring(e.initiative_key from '[0-9]+') END,
