@@ -201,10 +201,9 @@ BEGIN
     END IF;
   END IF;
 
-  -- Serialize period-window changes per company; otherwise concurrent inserts
-  -- could both pass the overlap check before either transaction commits.
-  PERFORM 1 FROM public.companies c WHERE c.id=NEW.company_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Accounting period company does not exist'; END IF;
+  -- Serialize period-window changes per company without requiring UPDATE
+  -- access to the companies row or bypassing its RLS policies.
+  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text,0));
 
   IF EXISTS(
     SELECT 1 FROM public.accounting_periods p
