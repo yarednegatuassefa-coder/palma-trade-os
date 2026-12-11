@@ -21,3 +21,20 @@ This inventory records migration files already applied to the Palma-ERP-Producti
 - The fieldwork idempotency migration is also already recorded in production.
 - The original pre-migration schema baseline (the pre-existing tables, policies, functions and triggers) is not yet reconstructed as a reproducible baseline. This inventory is therefore not a complete fresh-project bootstrap.
 - Before using a fresh Supabase project, reconstruct and validate that baseline in a disposable environment. Do not infer that an empty database can be provisioned by applying only these nine migrations.
+
+
+## New procurement and warehouse migrations — pending controlled release
+
+The following files were added after the last recorded production migration. They are covered by disposable PostgreSQL integration tests in CI, but are **not recorded as applied to production**:
+
+| Version | Migration | Purpose |
+|---|---|---|
+| 20261211105000 | palma_supplier_master_v1 | Company-scoped operational supplier master |
+| 20261211110000 | palma_purchase_initiative_authority_v1 | Initiative budgets and delegated purchasing enforcement |
+| 20261211120000 | palma_purchase_order_receiving_v1 | PO lines, goods receipts, over-receipt protection and accepted-stock ledger posting |
+| 20261211130000 | palma_supplier_invoice_three_way_match_v1 | Supplier bills, immutable match evidence and AP/landed-cost proposals |
+| 20261211135000 | palma_procurement_tenant_rls_v1 | Tenant-scoped procurement header access |
+| 20261211140000 | palma_atomic_purchase_order_creation_v1 | Atomic, server-authorised PO header and line creation |
+| 20261211145000 | palma_atomic_goods_receipt_creation_v1 | Atomic, server-authorised goods receipt draft creation |
+
+Before release, compare every migration against the actual production schema and `supabase_migrations.schema_migrations` history. Validate in a staging project created from a reconstructed baseline, review policies/functions/triggers, take a verified backup, and prepare rollback/recovery steps. Do not blindly apply these files to production or to a database whose migration history is unknown.
