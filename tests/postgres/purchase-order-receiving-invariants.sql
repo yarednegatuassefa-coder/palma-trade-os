@@ -72,14 +72,14 @@ BEGIN
   END IF;
 END $$;
 
--- A second receipt cannot push accepted quantity above the ordered ten units.
+-- A second receipt cannot exceed the ordered ten units when rejected quantities are included.
 INSERT INTO public.goods_receipts(company_id,purchase_order_id,receipt_number,received_by,status)
 SELECT po.company_id,po.id,'CI-GRN-OVER','11111111-1111-4111-8111-111111111111','draft'
 FROM public.purchase_orders po WHERE po.order_number='CI-RECEIVE-PO';
 DO $over_receipt$
 BEGIN
   BEGIN
-    INSERT INTO public.goods_receipt_lines(company_id,goods_receipt_id,purchase_order_id,purchase_order_line_id,product_id,location_id,accepted_quantity,rejected_quantity,unit_cost)
+    INSERT INTO public.goods_receipt_lines(company_id,goods_receipt_id,purchase_order_id,purchase_order_line_id,product_id,location_id,accepted_quantity,rejected_quantity,unit_cost,rejection_note)
     SELECT gr.company_id,gr.id,gr.purchase_order_id,pol.id,pol.product_id,
            '55555555-5555-4555-8555-555555555555',3,2,1,'Two units rejected'
     FROM public.goods_receipts gr JOIN public.purchase_order_lines pol ON pol.purchase_order_id=gr.purchase_order_id
@@ -90,7 +90,7 @@ BEGIN
   END;
 END $over_receipt$;
 
--- A valid final receipt completes the order and adds exactly four more stock units.
+-- A valid final receipt completes the order and adds exactly three more accepted stock units.
 INSERT INTO public.goods_receipts(company_id,purchase_order_id,receipt_number,received_by,status)
 SELECT po.company_id,po.id,'CI-GRN-2','11111111-1111-4111-8111-111111111111','draft'
 FROM public.purchase_orders po WHERE po.order_number='CI-RECEIVE-PO';
