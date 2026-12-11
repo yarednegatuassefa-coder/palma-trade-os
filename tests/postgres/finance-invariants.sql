@@ -1,57 +1,164 @@
--- Runs against the actual finance-core migration in disposable PostgreSQL.
+-- Runs against the finance-core and maker-checker migrations in disposable PostgreSQL.
 \set ON_ERROR_STOP on
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
 
-INSERT INTO public.accounting_periods(company_id, period_name, starts_on, ends_on)
-VALUES ('22222222-2222-4222-8222-222222222222', 'CI test period', '2026-01-01', '2026-12-31');
+INSERT INTO public.accounting_periods(company_id,period_name,starts_on,ends_on)
+VALUES ('22222222-2222-4222-8222-222222222222','CI test period','2026-01-01','2026-12-31');
 
--- An unbalanced journal must be rejected at the database boundary.
-INSERT INTO public.journal_entries(company_id, entry_number, entry_date, description)
-VALUES ('22222222-2222-4222-8222-222222222222', 'CI-UNBALANCED', '2026-02-01', 'Expected rejection');
-INSERT INTO public.journal_lines(company_id, journal_entry_id, line_number, account_id, debit)
-SELECT e.company_id, e.id, 1, a.id, 10.00
-FROM public.journal_entries e
-JOIN public.chart_of_accounts a ON a.company_id=e.company_id AND a.code='1000'
-WHERE e.entry_number='CI-UNBALANCED';
-INSERT INTO public.journal_lines(company_id, journal_entry_id, line_number, account_id, credit)
-SELECT e.company_id, e.id, 2, a.id, 9.00
-FROM public.journal_entries e
-JOIN public.chart_of_accounts a ON a.company_id=e.company_id AND a.code='4000'
-WHERE e.entry_number='CI-UNBALANCED';
-
-DO $$
+-- Overlapping periods are rejected by the database.
+DO $period_overlap$
 BEGIN
-  UPDATE public.journal_entries SET status='posted'
-  WHERE entry_number='CI-UNBALANCED';
-  RAISE EXCEPTION 'TEST FAILURE: unbalanced journal was posted';
-EXCEPTION WHEN raise_exception THEN
-  IF SQLERRM = 'TEST FAILURE: unbalanced journal was posted' THEN RAISE; END IF;
-END $$;
+  BEGIN
+    INSERT INTO public.accounting_periods(company_id,period_name,starts_on,ends_on)
+    VALUES ('22222222-2222-4222-8222-222222222222','Overlapping period','2026-06-01','2027-01-31');
+    RAISE EXCEPTION 'TEST FAILURE: overlapping accounting period was created';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: overlapping accounting period was created' THEN RAISE; END IF;
+  END;
+END $period_overlap$;
 
--- A balanced journal must post, and a posted journal must be immutable.
-INSERT INTO public.journal_entries(company_id, entry_number, entry_date, description)
-VALUES ('22222222-2222-4222-8222-222222222222', 'CI-BALANCED', '2026-02-02', 'Balanced test journal');
-INSERT INTO public.journal_lines(company_id, journal_entry_id, line_number, account_id, debit)
-SELECT e.company_id, e.id, 1, a.id, 10.00
-FROM public.journal_entries e
-JOIN public.chart_of_accounts a ON a.company_id=e.company_id AND a.code='1000'
-WHERE e.entry_number='CI-BALANCED';
-INSERT INTO public.journal_lines(company_id, journal_entry_id, line_number, account_id, credit)
-SELECT e.company_id, e.id, 2, a.id, 10.00
-FROM public.journal_entries e
-JOIN public.chart_of_accounts a ON a.company_id=e.company_id AND a.code='4000'
-WHERE e.entry_number='CI-BALANCED';
-UPDATE public.journal_entries SET status='posted'
-WHERE entry_number='CI-BALANCED';
+-- An unbalanced journal cannot be approved by a separate finance reviewer.
+INSERT INTO public.journal_entries(company_id,entry_number,entry_date,description)
+VALUES ('22222222-2222-4222-8222-222222222222','CI-UNBALANCED','2026-02-01','Expected rejection');
+INSERT INTO public.journal_lines(company_id,journal_entry_id,line_number,account_id,debit)
+SELECT e.company_id,e.id,1,a.id,10.00
+FROM public.journal_entries e JOIN public.chart_of_accounts a
+ ON a.company_id=e.company_id AND a.code='1000'
+WHERE e.entry_number='CI-UNBALANCED';
+INSERT INTO public.journal_lines(company_id,journal_entry_id,line_number,account_id,credit)
+SELECT e.company_id,e.id,2,a.id,9.00
+FROM public.journal_entries e JOIN public.chart_of_accounts a
+ ON a.company_id=e.company_id AND a.code='4000'
+WHERE e.entry_number='CI-UNBALANCED';
 
-DO $$
+SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+DO $unbalanced$
 BEGIN
-  UPDATE public.journal_entries SET description='tampered'
-  WHERE entry_number='CI-BALANCED';
-  RAISE EXCEPTION 'TEST FAILURE: posted journal was mutable';
-EXCEPTION WHEN raise_exception THEN
-  IF SQLERRM = 'TEST FAILURE: posted journal was mutable' THEN RAISE; END IF;
-END $$;
+  BEGIN
+    UPDATE public.journal_entries SET status='approved' WHERE entry_number='CI-UNBALANCED';
+    RAISE EXCEPTION 'TEST FAILURE: unbalanced journal was approved';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: unbalanced journal was approved' THEN RAISE; END IF;
+  END;
+END $unbalanced$;
+
+-- A balanced journal still requires a different preparer and approver.
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+INSERT INTO public.journal_entries(company_id,entry_number,entry_date,description)
+VALUES ('22222222-2222-4222-8222-222222222222','CI-BALANCED','2026-02-02','Balanced test journal');
+INSERT INTO public.journal_lines(company_id,journal_entry_id,line_number,account_id,debit)
+SELECT e.company_id,e.id,1,a.id,10.00
+FROM public.journal_entries e JOIN public.chart_of_accounts a
+ ON a.company_id=e.company_id AND a.code='1000'
+WHERE e.entry_number='CI-BALANCED';
+INSERT INTO public.journal_lines(company_id,journal_entry_id,line_number,account_id,credit)
+SELECT e.company_id,e.id,2,a.id,10.00
+FROM public.journal_entries e JOIN public.chart_of_accounts a
+ ON a.company_id=e.company_id AND a.code='4000'
+WHERE e.entry_number='CI-BALANCED';
+
+DO $self_approval$
+BEGIN
+  BEGIN
+    UPDATE public.journal_entries SET status='approved' WHERE entry_number='CI-BALANCED';
+    RAISE EXCEPTION 'TEST FAILURE: journal preparer approved their own entry';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: journal preparer approved their own entry' THEN RAISE; END IF;
+  END;
+END $self_approval$;
+
+SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+UPDATE public.journal_entries SET status='approved' WHERE entry_number='CI-BALANCED';
+
+-- Approved lines cannot be changed, even by Finance.
+DO $approved_lines$
+BEGIN
+  BEGIN
+    UPDATE public.journal_lines SET debit=11.00
+    WHERE journal_entry_id=(SELECT id FROM public.journal_entries WHERE entry_number='CI-BALANCED')
+      AND line_number=1;
+    RAISE EXCEPTION 'TEST FAILURE: approved journal line was mutable';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: approved journal line was mutable' THEN RAISE; END IF;
+  END;
+END $approved_lines$;
+
+-- The preparer cannot post; a distinct Finance user can post the approved entry.
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+DO $preparer_post$
+BEGIN
+  BEGIN
+    UPDATE public.journal_entries SET status='posted' WHERE entry_number='CI-BALANCED';
+    RAISE EXCEPTION 'TEST FAILURE: journal preparer posted their own entry';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: journal preparer posted their own entry' THEN RAISE; END IF;
+  END;
+END $preparer_post$;
+
+SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+UPDATE public.journal_entries SET status='posted' WHERE entry_number='CI-BALANCED';
+
+DO $posted_immutable$
+BEGIN
+  BEGIN
+    UPDATE public.journal_entries SET description='tampered' WHERE entry_number='CI-BALANCED';
+    RAISE EXCEPTION 'TEST FAILURE: posted journal was mutable';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: posted journal was mutable' THEN RAISE; END IF;
+  END;
+END $posted_immutable$;
+
+-- Atomic draft RPC creates a reconciled header and all lines.
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+SELECT public.create_journal_draft(
+  '22222222-2222-4222-8222-222222222222','CI-ATOMIC-JE','2026-03-01',
+  'Atomic journal draft test','manual','ci-atomic-journal',
+  '[{"account_id":"00000000-0000-4000-8000-000000000001","debit":25.00,"credit":0,"memo":"Debit fixture"},
+    {"account_id":"00000000-0000-4000-8000-000000000002","debit":0,"credit":25.00,"memo":"Credit fixture"}]'::jsonb
+);
+
+DO $atomic_journal$
+DECLARE v_lines integer; v_debits numeric; v_credits numeric; v_status text;
+BEGIN
+  SELECT status INTO v_status FROM public.journal_entries WHERE entry_number='CI-ATOMIC-JE';
+  SELECT count(*),sum(debit),sum(credit) INTO v_lines,v_debits,v_credits
+  FROM public.journal_lines WHERE journal_entry_id=(SELECT id FROM public.journal_entries WHERE entry_number='CI-ATOMIC-JE');
+  IF v_status<>'draft' OR v_lines<>2 OR v_debits<>25 OR v_credits<>25
+    THEN RAISE EXCEPTION 'Atomic journal draft did not reconcile: status %, lines %, debit %, credit %',v_status,v_lines,v_debits,v_credits; END IF;
+END $atomic_journal$;
+
+-- Invalid line totals roll back the complete journal draft.
+DO $atomic_journal_rollback$
+DECLARE v_failed boolean:=false;
+BEGIN
+  BEGIN
+    PERFORM public.create_journal_draft(
+      '22222222-2222-4222-8222-222222222222','CI-ATOMIC-JE-FAIL','2026-03-02',
+      'Invalid atomic journal test','manual',NULL,
+      '[{"account_id":"00000000-0000-4000-8000-000000000001","debit":25.00,"credit":0},
+        {"account_id":"00000000-0000-4000-8000-000000000002","debit":0,"credit":24.00}]'::jsonb
+    );
+    RAISE EXCEPTION 'TEST FAILURE: unbalanced atomic journal was created';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: unbalanced atomic journal was created' THEN RAISE; END IF;
+    v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Invalid atomic journal did not fail'; END IF;
+  IF EXISTS(SELECT 1 FROM public.journal_entries WHERE entry_number='CI-ATOMIC-JE-FAIL')
+    THEN RAISE EXCEPTION 'Failed atomic journal creation left an orphan header'; END IF;
+END $atomic_journal_rollback$;
+
+-- Period closure is blocked while draft journals remain.
+DO $period_close_guard$
+BEGIN
+  BEGIN
+    UPDATE public.accounting_periods SET status='closed'
+    WHERE period_name='CI test period';
+    RAISE EXCEPTION 'TEST FAILURE: period closed with draft journals';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: period closed with draft journals' THEN RAISE; END IF;
+  END;
+END $period_close_guard$;
 
 RESET ROLE;
