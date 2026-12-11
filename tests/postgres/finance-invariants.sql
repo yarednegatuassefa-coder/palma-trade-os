@@ -32,7 +32,7 @@ FROM public.journal_entries e JOIN public.chart_of_accounts a
  ON a.company_id=e.company_id AND a.code='4000'
 WHERE e.entry_number='CI-UNBALANCED';
 
-SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',false);
 DO $unbalanced$
 BEGIN
   BEGIN
@@ -68,7 +68,7 @@ BEGIN
   END;
 END $self_approval$;
 
-SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',false);
 UPDATE public.journal_entries SET status='approved' WHERE entry_number='CI-BALANCED';
 
 -- Approved lines cannot be changed, even by Finance.
@@ -96,7 +96,7 @@ BEGIN
   END;
 END $preparer_post$;
 
-SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',false);
 UPDATE public.journal_entries SET status='posted' WHERE entry_number='CI-BALANCED';
 
 DO $posted_immutable$
@@ -114,8 +114,10 @@ SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111'
 SELECT public.create_journal_draft(
   '22222222-2222-4222-8222-222222222222','CI-ATOMIC-JE','2026-03-01',
   'Atomic journal draft test','manual','ci-atomic-journal',
-  '[{"account_id":"00000000-0000-4000-8000-000000000001","debit":25.00,"credit":0,"memo":"Debit fixture"},
-    {"account_id":"00000000-0000-4000-8000-000000000002","debit":0,"credit":25.00,"memo":"Credit fixture"}]'::jsonb
+  jsonb_build_array(
+    jsonb_build_object('account_id',(SELECT id FROM public.chart_of_accounts WHERE company_id='22222222-2222-4222-8222-222222222222' AND code='1000'),'debit',25.00,'credit',0,'memo','Debit fixture'),
+    jsonb_build_object('account_id',(SELECT id FROM public.chart_of_accounts WHERE company_id='22222222-2222-4222-8222-222222222222' AND code='4000'),'debit',0,'credit',25.00,'memo','Credit fixture')
+  )
 );
 
 DO $atomic_journal$
@@ -136,8 +138,10 @@ BEGIN
     PERFORM public.create_journal_draft(
       '22222222-2222-4222-8222-222222222222','CI-ATOMIC-JE-FAIL','2026-03-02',
       'Invalid atomic journal test','manual',NULL,
-      '[{"account_id":"00000000-0000-4000-8000-000000000001","debit":25.00,"credit":0},
-        {"account_id":"00000000-0000-4000-8000-000000000002","debit":0,"credit":24.00}]'::jsonb
+      jsonb_build_array(
+        jsonb_build_object('account_id',(SELECT id FROM public.chart_of_accounts WHERE company_id='22222222-2222-4222-8222-222222222222' AND code='1000'),'debit',25.00,'credit',0),
+        jsonb_build_object('account_id',(SELECT id FROM public.chart_of_accounts WHERE company_id='22222222-2222-4222-8222-222222222222' AND code='4000'),'debit',0,'credit',24.00)
+      )
     );
     RAISE EXCEPTION 'TEST FAILURE: unbalanced atomic journal was created';
   EXCEPTION WHEN raise_exception THEN
