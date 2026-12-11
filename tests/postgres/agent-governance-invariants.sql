@@ -22,7 +22,7 @@ SET ROLE service_role;
 SELECT public.ingest_agent_event(
  :'agent_id'::uuid,'tool_call','create_purchase_order','procurement.create_po','blocked',
  '{"policy_violation":true,"retry_count":6}'::jsonb,
- '{"O":20,"C":40,"E":20,"A":50,"N":20}'::jsonb,
+ '{"O":20,"C":60,"E":50,"A":50,"N":50}'::jsonb,
  '{"request_id":"ci-test","source":"integration-test"}'::jsonb
 ) AS event_id \gset
 SELECT set_config('test.agent_event_id', :'event_id', false);
