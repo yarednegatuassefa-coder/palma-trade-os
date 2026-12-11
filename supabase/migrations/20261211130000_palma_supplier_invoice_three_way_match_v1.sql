@@ -297,8 +297,6 @@ BEGIN
     RAISE EXCEPTION 'Invoice lines may only be changed by authorised staff while the invoice is draft';
   END IF;
   IF TG_OP='DELETE' THEN RETURN OLD; END IF;
-  SELECT i.status INTO v_status FROM public.supplier_invoices i
-  WHERE i.id=NEW.supplier_invoice_id AND i.company_id=NEW.company_id;
   IF v_status IS DISTINCT FROM 'draft' OR v_role IS NULL OR v_role NOT IN('founder_a','founder_b','finance','operations')
     THEN RAISE EXCEPTION 'Invoice lines may only be changed by authorised staff while the invoice is draft'; END IF;
   IF TG_OP='UPDATE' AND (NEW.id IS DISTINCT FROM OLD.id OR NEW.company_id IS DISTINCT FROM OLD.company_id
@@ -501,7 +499,7 @@ BEGIN
 
   SELECT m.role INTO v_role FROM public.company_memberships m
   WHERE m.company_id=v_invoice.company_id AND m.user_id=auth.uid() AND m.active LIMIT 1;
-  IF v_role NOT IN('founder_a','finance') THEN RAISE EXCEPTION 'Only Founder A or Finance may perform three-way matching'; END IF;
+  IF v_role IS NULL OR v_role NOT IN('founder_a','finance') THEN RAISE EXCEPTION 'Only Founder A or Finance may perform three-way matching'; END IF;
 
   SELECT * INTO v_existing FROM public.supplier_invoice_match_runs
   WHERE company_id=v_invoice.company_id AND idempotency_key=trim(p_idempotency_key);
