@@ -1,7 +1,7 @@
 name: Palma Control Tower CI
 on:
   pull_request:
-    branches: [main, feat/supplier-invoice-three-way-match, feat/configurable-purchase-authority-policies]
+    branches: [main, feat/supplier-invoice-three-way-match, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control]
   push:
     branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts, feat/supplier-invoice-three-way-match, feat/accounting-maker-checker-posting, feat/configurable-purchase-authority-policies]
 permissions:
@@ -90,3 +90,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211150000_palma_atomic_supplier_invoice_creation_v1.sql
       - name: Verify supplier invoice matching, AP and valuation proposals
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/supplier-invoice-match-invariants.sql
+      - name: Apply independent AP proposal approval control
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211180000_palma_ap_proposal_maker_checker_v1.sql
+      - name: Verify AP proposal maker-checker and tenant isolation
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/ap-proposal-approval-invariants.sql
