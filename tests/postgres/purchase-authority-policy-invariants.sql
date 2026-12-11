@@ -27,6 +27,10 @@ INSERT INTO public.purchase_authority_policies(
   'Tenant isolation fixture for delegated purchasing policy records.',
   '44444444-4444-4444-8444-444444444444'
 );
+SELECT set_config('test.other_policy_id',id::text,false)
+FROM public.purchase_authority_policies
+WHERE company_id='55555555-5555-4555-8555-555555555555'
+  AND policy_name='Other company draft policy';
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 DO $policy_tenant_read$
 DECLARE n integer;
@@ -38,10 +42,7 @@ END $policy_tenant_read$;
 DO $policy_tenant_activate$
 BEGIN
   BEGIN
-    PERFORM public.activate_purchase_authority_policy(id)
-    FROM public.purchase_authority_policies
-    WHERE company_id='55555555-5555-4555-8555-555555555555'
-      AND policy_name='Other company draft policy';
+    PERFORM public.activate_purchase_authority_policy(current_setting('test.other_policy_id')::uuid);
     RAISE EXCEPTION 'TEST FAILURE: Palma Founder A activated another company policy';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='TEST FAILURE: Palma Founder A activated another company policy' THEN RAISE; END IF;
