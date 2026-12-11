@@ -46,9 +46,9 @@ ALTER TABLE public.purchase_orders
 
 CREATE INDEX IF NOT EXISTS purchase_requests_authority_envelope_idx
   ON public.purchase_requests(company_id, authority_envelope_id, status);
+-- Cancelled commitments remain in the authority ledger and therefore stay indexed.
 CREATE INDEX IF NOT EXISTS purchase_orders_authority_envelope_idx
-  ON public.purchase_orders(company_id, authority_envelope_id, status)
-  WHERE status <> 'cancelled';
+  ON public.purchase_orders(company_id, authority_envelope_id, status);
 
 ALTER TABLE public.purchase_authority_envelopes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.purchase_authority_envelopes FROM anon, authenticated;
@@ -223,7 +223,7 @@ BEGIN
     PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':initiative:'||NEW.authority_envelope_id::text,0));
     SELECT coalesce(sum(po.total),0) INTO initiative_total FROM public.purchase_orders po
     WHERE po.company_id=NEW.company_id AND po.authority_envelope_id=NEW.authority_envelope_id
-      AND po.status IN ('approved','sent','part_received','received')
+      AND po.status IN ('approved','sent','part_received','received','cancelled')
       AND (TG_OP='INSERT' OR po.id<>NEW.id);
     IF initiative_total+NEW.total>e.approved_budget
       THEN RAISE EXCEPTION 'Initiative commitments would exceed the Founder A-approved envelope budget'; END IF;
