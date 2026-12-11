@@ -120,7 +120,7 @@ CREATE OR REPLACE FUNCTION public.guard_journal_line_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path=pg_catalog,public
-AS $
+AS $$
 DECLARE
   v_status text;
   v_source text;
@@ -147,7 +147,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 -- Accounting periods cannot overlap or be silently rewritten.
 CREATE OR REPLACE FUNCTION public.guard_accounting_period_window()
