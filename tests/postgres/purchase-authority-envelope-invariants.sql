@@ -258,6 +258,17 @@ BEGIN
     IF SQLERRM='TEST FAILURE: Founder B created an authority envelope' THEN RAISE; END IF;
   END;
 END $founder_b$;
+DO $founder_b_group$
+BEGIN
+  BEGIN
+    INSERT INTO public.purchase_commitment_groups(company_id,authority_envelope_id,group_key,purpose,approved_budget)
+    SELECT e.company_id,e.id,'founder-b-group','Founder B must not create related transaction groups.',1000
+    FROM public.purchase_authority_envelopes e WHERE e.initiative_key='warehouse-stock';
+    RAISE EXCEPTION 'TEST FAILURE: Founder B created a commitment group';
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
+    IF SQLERRM='TEST FAILURE: Founder B created a commitment group' THEN RAISE; END IF;
+  END;
+END $founder_b_group$;
 
 -- One related-transaction group may not be split into multiple supplier POs below ETB 2,000.
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
