@@ -48,4 +48,25 @@ FOR SELECT TO authenticated USING(EXISTS(
     AND m.user_id=(SELECT auth.uid()) AND m.active
 ));
 
--- Existing insert/update policies retain their stricter purchasing authority checks.
+DROP POLICY IF EXISTS "procurement roles insert purchase orders" ON public.purchase_orders;
+CREATE POLICY "procurement roles insert purchase orders" ON public.purchase_orders
+FOR INSERT TO authenticated WITH CHECK(EXISTS(
+  SELECT 1 FROM public.company_memberships m
+  WHERE m.company_id=purchase_orders.company_id
+    AND m.user_id=(SELECT auth.uid()) AND m.active
+    AND m.role IN('founder_a','founder_b','finance','operations')
+));
+
+DROP POLICY IF EXISTS "procurement roles update purchase orders" ON public.purchase_orders;
+CREATE POLICY "procurement roles update purchase orders" ON public.purchase_orders
+FOR UPDATE TO authenticated USING(EXISTS(
+  SELECT 1 FROM public.company_memberships m
+  WHERE m.company_id=purchase_orders.company_id
+    AND m.user_id=(SELECT auth.uid()) AND m.active
+    AND m.role IN('founder_a','founder_b','finance','operations')
+)) WITH CHECK(EXISTS(
+  SELECT 1 FROM public.company_memberships m
+  WHERE m.company_id=purchase_orders.company_id
+    AND m.user_id=(SELECT auth.uid()) AND m.active
+    AND m.role IN('founder_a','founder_b','finance','operations')
+));
