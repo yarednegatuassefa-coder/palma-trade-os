@@ -10,6 +10,22 @@ ALTER TABLE public.journal_entries
   ADD CONSTRAINT journal_entries_status_check
   CHECK(status IN('draft','approved','posted'));
 
+-- The original finance-core check allowed only draft/posted. Preserve historical
+-- posted rows without fabricated approver metadata; new transitions are enforced
+-- by guard_journal_entry().
+ALTER TABLE public.journal_entries
+  DROP CONSTRAINT IF EXISTS journal_entries_check;
+ALTER TABLE public.journal_entries
+  ADD CONSTRAINT journal_entries_workflow_identity_check
+  CHECK(
+    (status='draft' AND approved_by IS NULL AND approved_at IS NULL AND posted_by IS NULL AND posted_at IS NULL)
+    OR
+    (status='approved' AND approved_by IS NOT NULL AND approved_at IS NOT NULL AND posted_by IS NULL AND posted_at IS NULL)
+    OR
+    (status='posted' AND posted_by IS NOT NULL AND posted_at IS NOT NULL
+      AND ((approved_by IS NULL AND approved_at IS NULL) OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)))
+  );
+
 REVOKE DELETE ON public.journal_entries FROM authenticated;
 
 CREATE OR REPLACE FUNCTION public.guard_journal_entry()
@@ -130,7 +146,7 @@ BEGIN
         WHERE e.company_id=NEW.company_id AND e.entry_date BETWEEN NEW.starts_on AND NEW.ends_on
           AND e.status IN('draft','approved')
       ) THEN RAISE EXCEPTION 'Cannot close a period while draft or approved journals remain'; END IF;
-      NEW.closed_at:=coalesce(NEW.closed_at,now());
+      NEW.closed_at:=now();
       NEW.closed_by:=auth.uid();
     ELSIF NEW.status='open' THEN
       IF NEW.closed_at IS NOT NULL OR NEW.closed_by IS NOT NULL
