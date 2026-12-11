@@ -37,6 +37,8 @@ SELECT set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444
 INSERT INTO public.purchase_authority_envelopes(id,company_id,initiative_key,initiative_name,scope_description,approved_budget)
 VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','55555555-5555-4555-8555-555555555555',
         'other-company','Other company initiative','RLS isolation fixture for a separate legal company.',1000);
+INSERT INTO public.suppliers(id,company_id,supplier_code,legal_name)
+VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','55555555-5555-4555-8555-555555555555','CI-SUP-2','Other Company Supplier');
 DO $other_company_scope$
 DECLARE n integer;
 BEGIN
@@ -63,6 +65,10 @@ BEGIN
   END;
 END $cross_company_write$;
 
+-- Seed Palma's supplier master before any purchase orders are created.
+INSERT INTO public.suppliers(id,company_id,supplier_code,legal_name)
+VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','22222222-2222-4222-8222-222222222222','CI-SUP-1','CI Supplier One');
+
 -- Seed the second legal company across the core operational and finance tables.
 SELECT set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444', false);
 INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id)
@@ -70,7 +76,7 @@ VALUES ('55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-44444444
         'Other company request',250,'ETB','draft','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 UPDATE public.purchase_requests SET status='approved' WHERE purpose='Other company request';
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-OTHER-CO-PO',200,200,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'cccccccc-cccc-4ccc-8ccc-cccccccccccc',r.id,'CI-OTHER-CO-PO',200,200,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Other company request';
 INSERT INTO public.accounting_periods(company_id,period_name,starts_on,ends_on,status)
 VALUES ('55555555-5555-4555-8555-555555555555','RLS test period','2026-12-01','2026-12-31','open');
@@ -98,6 +104,8 @@ DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM public.purchase_authority_envelopes WHERE company_id='55555555-5555-4555-8555-555555555555';
   IF n<>0 THEN RAISE EXCEPTION 'Cross-company authority-envelope read leaked % rows',n; END IF;
+  SELECT count(*) INTO n FROM public.suppliers WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>0 THEN RAISE EXCEPTION 'Cross-company supplier read leaked % rows',n; END IF;
   SELECT count(*) INTO n FROM public.purchase_requests WHERE company_id='55555555-5555-4555-8555-555555555555';
   IF n<>0 THEN RAISE EXCEPTION 'Cross-company purchase-request read leaked % rows',n; END IF;
   SELECT count(*) INTO n FROM public.purchase_orders WHERE company_id='55555555-5555-4555-8555-555555555555';
@@ -121,6 +129,8 @@ DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM public.purchase_authority_envelopes WHERE company_id='55555555-5555-4555-8555-555555555555';
   IF n<>1 THEN RAISE EXCEPTION 'Other company authority-envelope visibility failed'; END IF;
+  SELECT count(*) INTO n FROM public.suppliers WHERE company_id='55555555-5555-4555-8555-555555555555';
+  IF n<>1 THEN RAISE EXCEPTION 'Other company supplier visibility failed'; END IF;
   SELECT count(*) INTO n FROM public.purchase_requests WHERE company_id='55555555-5555-4555-8555-555555555555';
   IF n<>1 THEN RAISE EXCEPTION 'Other company purchase-request visibility failed'; END IF;
   SELECT count(*) INTO n FROM public.purchase_orders WHERE company_id='55555555-5555-4555-8555-555555555555';
@@ -170,7 +180,7 @@ SELECT e.company_id,'11111111-1111-4111-8111-111111111111','Founder A strategic 
 FROM public.purchase_authority_envelopes e WHERE e.initiative_key='founder-a-large';
 UPDATE public.purchase_requests SET status='approved' WHERE purpose='Founder A strategic purchase';
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id)
-SELECT r.company_id,gen_random_uuid(),r.id,'CI-FOUNDER-A-LARGE',3500,3500,'ETB','draft',r.authority_envelope_id
+SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-FOUNDER-A-LARGE',3500,3500,'ETB','draft',r.authority_envelope_id
 FROM public.purchase_requests r WHERE r.purpose='Founder A strategic purchase';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-FOUNDER-A-LARGE';
 
