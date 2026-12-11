@@ -12,7 +12,7 @@ type Product={id:string;name:string;sku:string;unit:string};
 type Envelope={id:string;initiative_key:string;initiative_name:string;scope_description:string;approved_budget:string|number;status:string;valid_from:string;valid_until:string|null};
 type CommitmentGroup={id:string;authority_envelope_id:string;group_key:string;purpose:string;approved_budget:string|number;status:string};
 type RequestRow={id:string;purpose:string;estimated_total:string|number;currency:string;status:string;created_at:string;requested_by:string|null;authority_envelope_id:string;commitment_group_id:string|null};
-type OrderRow={id:string;order_number:string;order_date:string;expected_date:string|null;status:string;total:string|number;currency:string;supplier_id:string;request_id:string|null};
+type OrderRow={id:string;order_number:string;order_date:string;expected_date:string|null;status:string;total:string|number;currency:string;supplier_id:string;request_id:string|null;commitment_group_id:string|null};
 type POLineDraft={product_id:string;ordered_quantity:string;unit_price:string};
 type PurchaseOrderLine={id:string;purchase_order_id:string;product_id:string;ordered_quantity:string|number;unit_price:string|number;line_total:string|number};
 type QuoteRow={id:string;supplier_id:string;product_id:string;quoted_unit_cost:string|number;currency:string;minimum_order_qty:string|number|null;lead_time_days:number|null;quote_valid_until:string|null;delivery_cost:string|number;verified:boolean;created_at:string};
@@ -62,7 +62,7 @@ export default function ProcurementPage(){
     db.from("counterparties").select("id,legal_name,trading_name,status").eq("company_id",company).eq("kind","supplier").order("legal_name"),
     db.from("products").select("id,name,sku,unit").eq("company_id",company).eq("active",true).order("name"),
     db.from("purchase_requests").select("id,purpose,estimated_total,currency,status,created_at,requested_by,authority_envelope_id,commitment_group_id").eq("company_id",company).order("created_at",{ascending:false}),
-    db.from("purchase_orders").select("id,order_number,order_date,expected_date,status,total,currency,supplier_id,request_id").eq("company_id",company).order("created_at",{ascending:false}),
+    db.from("purchase_orders").select("id,order_number,order_date,expected_date,status,total,currency,supplier_id,request_id,commitment_group_id").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("supplier_quotes").select("id,supplier_id,product_id,quoted_unit_cost,currency,minimum_order_qty,lead_time_days,quote_valid_until,delivery_cost,verified,created_at").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("purchase_authority_envelopes").select("id,initiative_key,initiative_name,scope_description,approved_budget,status,valid_from,valid_until").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("purchase_commitment_groups").select("id,authority_envelope_id,group_key,purpose,approved_budget,status").eq("company_id",company).order("created_at",{ascending:false}),
@@ -187,6 +187,8 @@ export default function ProcurementPage(){
  async function approvePurchaseOrder(id:string){
   if(busy)return;const role=memberships.find(m=>m.company_id===companyId)?.role;
   if(role!=="founder_a"&&role!=="founder_b"){setError("Only Founder A or Founder B may approve a purchase order.");return;}
+  const order=orders.find(x=>x.id===id);
+  if(role==="founder_b"&&!order?.commitment_group_id){setError("Founder B approval requires a Founder A-assigned related-transaction group.");return;}
   const order=orders.find(o=>o.id===id);
   if(!window.confirm("Approve purchase order "+(order?.order_number||"")+" for "+money(order?.total||0)+"? Server-side initiative and delegated authority limits will be checked."))return;
   setBusy(true);setError("");setNotice("");
@@ -277,7 +279,7 @@ export default function ProcurementPage(){
     </div>
     <div className="module-form-actions module-span"><button disabled={busy}>{busy?"Saving…":"Save draft purchase order"}</button><button type="button" className="module-secondary" onClick={()=>setPurchaseOrderOpen(false)}>Cancel</button></div>
    </form>}
-   {orders.length?<div className="module-table-wrap"><table><thead><tr><th>Order</th><th>Supplier</th><th>Date</th><th>Expected</th><th>Lines</th><th>Total</th><th>Status / action</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}><td>{o.order_number}</td><td>{orderSupplierName(o.supplier_id)}</td><td>{o.order_date}</td><td>{o.expected_date||"—"}</td><td>{purchaseOrderLines.filter(l=>l.purchase_order_id===o.id).length}</td><td>{money(o.total)}</td><td><span className="module-status">{o.status.replaceAll("_"," ")}</span> {(o.status==="draft"||o.status==="pending_approval")&&(memberships.find(m=>m.company_id===companyId)?.role==="founder_a"||memberships.find(m=>m.company_id===companyId)?.role==="founder_b")&&<button className="module-inline" disabled={busy} onClick={()=>void approvePurchaseOrder(o.id)}>Approve</button>}</td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase orders have been created.</div>}
+   {orders.length?<div className="module-table-wrap"><table><thead><tr><th>Order</th><th>Supplier</th><th>Date</th><th>Expected</th><th>Related group</th><th>Lines</th><th>Total</th><th>Status / action</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}><td>{o.order_number}</td><td>{orderSupplierName(o.supplier_id)}</td><td>{o.order_date}</td><td>{o.expected_date||"—"}</td><td>{commitmentGroups.find(g=>g.id===o.commitment_group_id)?.group_key||"—"}</td><td>{purchaseOrderLines.filter(l=>l.purchase_order_id===o.id).length}</td><td>{money(o.total)}</td><td><span className="module-status">{o.status.replaceAll("_"," ")}</span> {(o.status==="draft"||o.status==="pending_approval")&&(memberships.find(m=>m.company_id===companyId)?.role==="founder_a"||memberships.find(m=>m.company_id===companyId)?.role==="founder_b")&&<button className="module-inline" disabled={busy} onClick={()=>void approvePurchaseOrder(o.id)}>Approve</button>}</td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase orders have been created.</div>}
    <div className="module-boundary"><b>Receiving workflow</b><p>Use the <a href="/receiving">warehouse receiving workspace</a> to capture draft receipts and post accepted quantities. Rejected units are recorded but excluded from inventory movements.</p></div>
   </section>
   <footer className="module-footer">PALMA · PROCUREMENT CONTROL · AUTHENTICATED DATABASE SESSION</footer>
