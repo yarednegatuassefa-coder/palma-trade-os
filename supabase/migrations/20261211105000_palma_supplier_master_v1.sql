@@ -104,6 +104,9 @@ CREATE TRIGGER suppliers_audit_event
 AFTER INSERT OR UPDATE ON public.suppliers
 FOR EACH ROW EXECUTE FUNCTION public.append_business_audit_event();
 
+CREATE INDEX purchase_orders_company_supplier_idx
+  ON public.purchase_orders(company_id,supplier_id);
+
 ALTER TABLE public.purchase_orders
   ADD CONSTRAINT purchase_orders_supplier_company_fk
   FOREIGN KEY(supplier_id,company_id) REFERENCES public.suppliers(id,company_id);
