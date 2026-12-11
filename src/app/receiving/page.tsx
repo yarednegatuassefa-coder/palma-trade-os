@@ -33,7 +33,7 @@ export default function ReceivingPage(){
  const [draftLines,setDraftLines]=useState<DraftLine[]>([{purchase_order_line_id:"",location_id:"",accepted_quantity:"1",rejected_quantity:"0",rejection_note:""}]);
 
  const load=useCallback(async(selected?:string)=>{
-  setLoading(true);setError("");
+  setLoading(true);setError("");setSelectedOrder("");setDraftLines([{purchase_order_line_id:"",location_id:"",accepted_quantity:"1",rejected_quantity:"0",rejection_note:""}]);
   try{
    const db=createClient();const {data:{user},error:userError}=await db.auth.getUser();
    if(userError||!user)throw new Error("Session expired. Sign in again.");
@@ -101,6 +101,8 @@ export default function ReceivingPage(){
  }
  async function postReceipt(id:string){
   if(busy)return;if(!canReceive){setError("Only Founder A or Operations may post a goods receipt.");return;}
+  const receipt=receipts.find(r=>r.id===id);
+  if(!window.confirm("Post goods receipt "+(receipt?.receipt_number||"")+"? Accepted quantities will enter stock and this receipt will become immutable."))return;
   setBusy(true);setError("");setNotice("");
   try{const db=createClient();const {data,error:updateError}=await db.from("goods_receipts").update({status:"posted"}).eq("id",id).eq("company_id",companyId).eq("status","draft").select("id").maybeSingle();
    if(updateError)throw updateError;if(!data)throw new Error("Receipt was not posted. Refresh and check its current state.");
