@@ -224,4 +224,26 @@ BEGIN
   END IF;
 END $atomic_grn_post$;
 
+-- A second receipt cannot exceed the remaining ordered quantity.
+DO $over_receipt$
+DECLARE v_po uuid; v_line uuid; v_failed boolean:=false;
+BEGIN
+  SELECT id INTO v_po FROM public.purchase_orders WHERE order_number='CI-ATOMIC-PO-1';
+  SELECT id INTO v_line FROM public.purchase_order_lines WHERE purchase_order_id=v_po ORDER BY line_number LIMIT 1;
+  BEGIN
+    PERFORM public.create_goods_receipt_with_lines(
+      v_po,'CI-OVER-RECEIPT',current_date,'Over-receipt rejection fixture',
+      jsonb_build_array(jsonb_build_object(
+        'purchase_order_line_id',v_line,'location_id','55555555-5555-4555-8555-555555555555',
+        'accepted_quantity',2,'rejected_quantity',0
+      ))
+    );
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM LIKE '%exceed%' OR SQLERRM LIKE '%remaining%' THEN v_failed:=true; ELSE RAISE; END IF;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'TEST FAILURE: over-receipt was accepted'; END IF;
+  IF EXISTS(SELECT 1 FROM public.goods_receipts WHERE receipt_number='CI-OVER-RECEIPT')
+    THEN RAISE EXCEPTION 'Rejected over-receipt left an orphan header'; END IF;
+END $over_receipt$;
+
 RESET ROLE;
