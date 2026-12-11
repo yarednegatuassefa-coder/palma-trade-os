@@ -71,6 +71,17 @@ END $self_approval$;
 SELECT set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',false);
 UPDATE public.journal_entries SET status='approved' WHERE entry_number='CI-BALANCED';
 
+-- Manual journal source classification cannot be changed to bypass subledger controls.
+DO $source_immutability$
+BEGIN
+  BEGIN
+    UPDATE public.journal_entries SET source_module='inventory' WHERE entry_number='CI-BALANCED';
+    RAISE EXCEPTION 'TEST FAILURE: manual journal source was mutable';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: manual journal source was mutable' THEN RAISE; END IF;
+  END;
+END $source_immutability$;
+
 -- Approved lines cannot be changed, even by Finance.
 DO $approved_lines$
 BEGIN
@@ -129,6 +140,29 @@ BEGIN
   IF v_status<>'draft' OR v_lines<>2 OR v_debits<>25 OR v_credits<>25
     THEN RAISE EXCEPTION 'Atomic journal draft did not reconcile: status %, lines %, debit %, credit %',v_status,v_lines,v_debits,v_credits; END IF;
 END $atomic_journal$;
+
+-- Manual journal RPC cannot write to control accounts such as cash.
+DO $manual_control_account$
+DECLARE v_failed boolean:=false;
+BEGIN
+  BEGIN
+    PERFORM public.create_journal_draft(
+      '22222222-2222-4222-8222-222222222222','CI-MANUAL-CONTROL-FAIL','2026-03-03',
+      'Manual control account rejection','manual',NULL,
+      jsonb_build_array(
+        jsonb_build_object('account_id',(SELECT id FROM public.chart_of_accounts WHERE company_id='22222222-2222-4222-8222-222222222222' AND code='1000'),'debit',25.00,'credit',0),
+        jsonb_build_object('account_id',(SELECT id FROM public.chart_of_accounts WHERE company_id='22222222-2222-4222-8222-222222222222' AND code='4000'),'debit',0,'credit',25.00)
+      )
+    );
+    RAISE EXCEPTION 'TEST FAILURE: manual journal used a control account';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: manual journal used a control account' THEN RAISE; END IF;
+    v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'Manual control-account posting was not rejected'; END IF;
+  IF EXISTS(SELECT 1 FROM public.journal_entries WHERE entry_number='CI-MANUAL-CONTROL-FAIL')
+    THEN RAISE EXCEPTION 'Rejected control-account journal left an orphan header'; END IF;
+END $manual_control_account$;
 
 -- Invalid line totals roll back the complete journal draft.
 DO $atomic_journal_rollback$
