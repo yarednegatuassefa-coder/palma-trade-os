@@ -10,10 +10,11 @@
     "typecheck": "tsc --noEmit",
     "test:finance": "node --test src/lib/finance/ledger.test.mjs",
     "test:procurement": "node --test src/lib/finance/procurement.test.mjs",
-    "test": "npm run test:finance && npm run test:procurement && npm run test:fieldwork && npm run test:regulatory && npm run test:monitor",
+    "test": "npm run test:finance && npm run test:procurement && npm run test:fieldwork && npm run test:regulatory && npm run test:monitor && npm run test:agent-governance",
     "test:fieldwork": "node --test src/lib/fieldwork/mapper.test.mjs",
     "test:regulatory": "node --test src/lib/regulatory/registry.test.mjs",
-    "test:monitor": "node --test scripts/regulatory-monitor.test.mjs"
+    "test:monitor": "node --test scripts/regulatory-monitor.test.mjs",
+    "test:agent-governance": "node --test src/lib/agent-governance/policy.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
