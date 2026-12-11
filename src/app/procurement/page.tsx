@@ -10,7 +10,8 @@ type Supplier={id:string;legal_name:string;trading_name:string|null;status:strin
 type SupplierMaster={id:string;supplier_code:string;legal_name:string;trading_name:string|null;status:string};
 type Product={id:string;name:string;sku:string;unit:string};
 type Envelope={id:string;initiative_key:string;initiative_name:string;scope_description:string;approved_budget:string|number;status:string;valid_from:string;valid_until:string|null};
-type RequestRow={id:string;purpose:string;estimated_total:string|number;currency:string;status:string;created_at:string;requested_by:string|null;authority_envelope_id:string};
+type CommitmentGroup={id:string;authority_envelope_id:string;group_key:string;purpose:string;approved_budget:string|number;status:string};
+type RequestRow={id:string;purpose:string;estimated_total:string|number;currency:string;status:string;created_at:string;requested_by:string|null;authority_envelope_id:string;commitment_group_id:string|null};
 type OrderRow={id:string;order_number:string;order_date:string;expected_date:string|null;status:string;total:string|number;currency:string;supplier_id:string;request_id:string|null};
 type POLineDraft={product_id:string;ordered_quantity:string;unit_price:string};
 type PurchaseOrderLine={id:string;purchase_order_id:string;product_id:string;ordered_quantity:string|number;unit_price:string|number;line_total:string|number};
@@ -27,6 +28,8 @@ export default function ProcurementPage(){
  const [products,setProducts]=useState<Product[]>([]);
  const [requests,setRequests]=useState<RequestRow[]>([]);
  const [envelopes,setEnvelopes]=useState<Envelope[]>([]);
+ const [commitmentGroups,setCommitmentGroups]=useState<CommitmentGroup[]>([]);
+ const [requestGroupSelections,setRequestGroupSelections]=useState<Record<string,string>>({});
  const [orders,setOrders]=useState<OrderRow[]>([]);
  const [purchaseOrderLines,setPurchaseOrderLines]=useState<PurchaseOrderLine[]>([]);
  const [quotes,setQuotes]=useState<QuoteRow[]>([]);
@@ -36,6 +39,7 @@ export default function ProcurementPage(){
  const [notice,setNotice]=useState("");
  const [requestOpen,setRequestOpen]=useState(false);
  const [envelopeOpen,setEnvelopeOpen]=useState(false);
+ const [groupOpen,setGroupOpen]=useState(false);
  const [supplierOpen,setSupplierOpen]=useState(false);
  const [supplierMasterOpen,setSupplierMasterOpen]=useState(false);
  const [quoteOpen,setQuoteOpen]=useState(false);
@@ -43,7 +47,7 @@ export default function ProcurementPage(){
  const [poLines,setPoLines]=useState<POLineDraft[]>([{product_id:"",ordered_quantity:"1",unit_price:""}]);
 
  const load=useCallback(async(selected?:string)=>{
-  setLoading(true);setError("");setCompanyId("");setSuppliers([]);setSupplierMasters([]);setProducts([]);setRequests([]);setOrders([]);setPurchaseOrderLines([]);setQuotes([]);setEnvelopes([]);
+  setLoading(true);setError("");setCompanyId("");setSuppliers([]);setSupplierMasters([]);setProducts([]);setRequests([]);setOrders([]);setPurchaseOrderLines([]);setQuotes([]);setEnvelopes([]);setCommitmentGroups([]);setRequestGroupSelections({});
   try{
    const db=createClient();
    const {data:{user},error:userError}=await db.auth.getUser();
@@ -57,28 +61,50 @@ export default function ProcurementPage(){
    const results=await Promise.all([
     db.from("counterparties").select("id,legal_name,trading_name,status").eq("company_id",company).eq("kind","supplier").order("legal_name"),
     db.from("products").select("id,name,sku,unit").eq("company_id",company).eq("active",true).order("name"),
-    db.from("purchase_requests").select("id,purpose,estimated_total,currency,status,created_at,requested_by,authority_envelope_id").eq("company_id",company).order("created_at",{ascending:false}),
+    db.from("purchase_requests").select("id,purpose,estimated_total,currency,status,created_at,requested_by,authority_envelope_id,commitment_group_id").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("purchase_orders").select("id,order_number,order_date,expected_date,status,total,currency,supplier_id,request_id").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("supplier_quotes").select("id,supplier_id,product_id,quoted_unit_cost,currency,minimum_order_qty,lead_time_days,quote_valid_until,delivery_cost,verified,created_at").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("purchase_authority_envelopes").select("id,initiative_key,initiative_name,scope_description,approved_budget,status,valid_from,valid_until").eq("company_id",company).order("created_at",{ascending:false}),
+    db.from("purchase_commitment_groups").select("id,authority_envelope_id,group_key,purpose,approved_budget,status").eq("company_id",company).order("created_at",{ascending:false}),
     db.from("suppliers").select("id,supplier_code,legal_name,trading_name,status").eq("company_id",company).order("legal_name"),
     db.from("purchase_order_lines").select("id,purchase_order_id,product_id,ordered_quantity,unit_price,line_total").eq("company_id",company).order("line_number"),
    ]);
    for(const result of results)if(result.error)throw result.error;
-   setSuppliers(results[0].data||[]);setProducts(results[1].data||[]);setRequests(results[2].data||[]);setOrders(results[3].data||[]);setQuotes(results[4].data||[]);setEnvelopes(results[5].data||[]);setSupplierMasters(results[6].data||[]);setPurchaseOrderLines(results[7].data||[]);
+   setSuppliers(results[0].data||[]);setProducts(results[1].data||[]);setRequests(results[2].data||[]);setOrders(results[3].data||[]);setQuotes(results[4].data||[]);setEnvelopes(results[5].data||[]);setCommitmentGroups(results[6].data||[]);setSupplierMasters(results[7].data||[]);setPurchaseOrderLines(results[8].data||[]);
   }catch(e){setError(e instanceof Error?e.message:"Unable to load procurement records.");}
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void load();},[load]);
 
+ async function createCommitmentGroup(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(busy)return;
+  if(memberships.find(x=>x.company_id===companyId)?.role!=="founder_a"){setError("Only Founder A may establish related-transaction groups.");return;}
+  const formElement=e.currentTarget;const form=new FormData(formElement);
+  const envelopeId=String(form.get("authority_envelope_id")||"");
+  const key=String(form.get("group_key")||"").trim().toLowerCase();
+  const purpose=String(form.get("purpose")||"").trim();
+  const budget=String(form.get("approved_budget")||"").trim();
+  const envelope=envelopes.find(x=>x.id===envelopeId&&x.status==="active");
+  if(!envelope||!/^[a-z0-9][a-z0-9_-]{2,79}$/.test(key)||purpose.length<8||purpose.length>500||
+    !decimal(budget)||Number(budget)>Number(envelope.approved_budget)){
+    setError("Choose an active initiative and enter a unique group key, clear purpose and budget within its approved ceiling.");return;
+  }
+  setBusy(true);setError("");setNotice("");
+  try{const db=createClient();const {error:insertError}=await db.from("purchase_commitment_groups").insert({
+    company_id:companyId,authority_envelope_id:envelopeId,group_key:key,purpose,approved_budget:budget,currency:"ETB",status:"active",created_by:userId
+  });if(insertError)throw insertError;setNotice("Related-transaction group established by Founder A. Founder B approvals will aggregate all commitments assigned to this group.");formElement.reset();setGroupOpen(false);await load(companyId);}
+  catch(err){setError(err instanceof Error?err.message:"Related-transaction group was not created.");}
+  finally{setBusy(false);}
+ }
  async function createRequest(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return;const formElement=e.currentTarget;const form=new FormData(formElement);
   const purpose=String(form.get("purpose")||"").trim(),amount=String(form.get("estimated_total")||"").trim(),envelopeId=String(form.get("authority_envelope_id")||"");
+  const commitmentGroupId=memberships.find(x=>x.company_id===companyId)?.role==="founder_a"?String(form.get("commitment_group_id")||"")||null:null;
   if(purpose.length<8||purpose.length>1000){setError("Purpose must be between 8 and 1,000 characters.");return;}
   if(!envelopeId||!envelopes.some(x=>x.id===envelopeId&&x.status==="active")){setError("Choose an active Founder A-approved initiative envelope.");return;}
   if(!decimal(amount)){setError("Enter a positive ETB estimate with no more than two decimal places.");return;}
   setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {error:insertError}=await db.from("purchase_requests").insert({company_id:companyId,requested_by:userId,purpose,estimated_total:amount,currency:"ETB",status:"draft",authority_envelope_id:envelopeId});if(insertError)throw insertError;setNotice("Draft purchase request saved. It creates no purchase commitment.");formElement.reset();setRequestOpen(false);await load(companyId);}
+  try{const db=createClient();const {error:insertError}=await db.from("purchase_requests").insert({company_id:companyId,requested_by:userId,purpose,estimated_total:amount,currency:"ETB",status:"draft",authority_envelope_id:envelopeId,commitment_group_id:commitmentGroupId});if(insertError)throw insertError;setNotice("Draft purchase request saved. It creates no purchase commitment.");formElement.reset();setRequestOpen(false);await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Purchase request was not saved.");}
   finally{setBusy(false);}
  }
@@ -104,11 +130,22 @@ export default function ProcurementPage(){
  }
  async function decideRequest(id:string,status:"approved"|"rejected"){
   if(busy||memberships.find(x=>x.company_id===companyId)?.role!=="founder_a")return;
+  const request=requests.find(x=>x.id===id);
+  const groupId=requestGroupSelections[id]||request?.commitment_group_id||"";
+  if(status==="approved"&&(!groupId||!commitmentGroups.some(g=>g.id===groupId&&g.authority_envelope_id===request?.authority_envelope_id&&g.status==="active"))){
+    setError("Assign an active Founder A-approved related-transaction group before approving this request.");return;
+  }
   setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {data:updated,error:updateError}=await db.from("purchase_requests").update({status,approval_notes:status==="approved"?"Approved by Founder A in Palma procurement workspace.":"Rejected by Founder A in Palma procurement workspace."}).eq("id",id).eq("company_id",companyId).eq("status","submitted").select("id").maybeSingle();if(updateError)throw updateError;if(!updated)throw new Error("No matching submitted request was updated. Refresh and verify its current status.");setNotice(status==="approved"?"Purchase request approved. A purchase order has not yet been created.":"Purchase request rejected.");await load(companyId);}
-  catch(err){setError(err instanceof Error?err.message:"Purchase request decision could not be saved.");}
+  try{const db=createClient();const {data:updated,error:updateError}=await db.from("purchase_requests").update({
+    status,commitment_group_id:status==="approved"?groupId:request?.commitment_group_id||null,
+    approval_notes:status==="approved"?"Approved by Founder A in Palma procurement workspace.":"Rejected by Founder A in Palma procurement workspace."
+   }).eq("id",id).eq("company_id",companyId).eq("status","submitted").select("id").maybeSingle();
+   if(updateError)throw updateError;if(!updated)throw new Error("No matching submitted request was updated. Refresh and verify its current status.");
+   setNotice(status==="approved"?"Purchase request approved and assigned to its related-transaction group. A purchase order has not yet been created.":"Purchase request rejected.");await load(companyId);
+  }catch(err){setError(err instanceof Error?err.message:"Purchase request decision could not be saved.");}
   finally{setBusy(false);}
  }
+
  async function createSupplier(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return;const formElement=e.currentTarget;const form=new FormData(formElement);
   const legal=String(form.get("legal_name")||"").trim();if(legal.length<2){setError("Enter the supplier's legal or trading identity.");return;}
@@ -200,9 +237,13 @@ export default function ProcurementPage(){
    {envelopeOpen&&<form className="module-form module-form-grid" onSubmit={createEnvelope}><label>Initiative key<input name="initiative_key" required pattern="[a-z0-9][a-z0-9_-]{2,79}" placeholder="warehouse-replenishment"/></label><label>Initiative name<input name="initiative_name" required minLength={3}/></label><label className="module-span">Approved scope<textarea name="scope_description" required minLength={10} rows={3}/></label><label>Approved budget (ETB)<input name="approved_budget" inputMode="decimal" required/></label><label>Valid until (optional)<input name="valid_until" type="date"/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy?"Saving…":"Establish authority envelope"}</button><button type="button" className="module-secondary" onClick={()=>setEnvelopeOpen(false)}>Cancel</button></div></form>}
    {envelopes.length?<div className="module-table-wrap"><table><thead><tr><th>Initiative</th><th>Scope</th><th>Budget</th><th>Validity</th><th>Status</th></tr></thead><tbody>{envelopes.map(e=><tr key={e.id}><td><b>{e.initiative_name}</b><br/><small>{e.initiative_key}</small></td><td>{e.scope_description}</td><td>{money(e.approved_budget)}</td><td>{e.valid_from} – {e.valid_until||"open-ended"}</td><td><span className="module-status">{e.status}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No approved purchasing initiatives. Founder A must establish an initiative and budget before purchase requests can be submitted.</div>}
   </section>
+  <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">DELEGATED AUTHORITY / RELATED TRANSACTIONS</p><h2>Commitment groups</h2><p>Founder A defines which requests belong to one related purchase. Founder B approvals aggregate across the group, not across every unrelated purchase in an initiative.</p></div><button onClick={()=>setGroupOpen(v=>!v)} disabled={memberships.find(x=>x.company_id===companyId)?.role!=="founder_a"}>{groupOpen?"Close":"Create commitment group +"}</button></div>
+   {groupOpen&&<form className="module-form module-form-grid" onSubmit={createCommitmentGroup}><label>Initiative<select name="authority_envelope_id" required defaultValue=""><option value="">Choose initiative…</option>{envelopes.filter(e=>e.status==="active").map(e=><option key={e.id} value={e.id}>{e.initiative_name} · {money(e.approved_budget)}</option>)}</select></label><label>Group key<input name="group_key" required pattern="[a-z0-9][a-z0-9_-]{2,79}" placeholder="warehouse-replenishment"/></label><label>Group budget (ETB)<input name="approved_budget" required inputMode="decimal"/></label><label className="module-span">Related purchase purpose<textarea name="purpose" required minLength={8} maxLength={500} rows={2}/></label><div className="module-form-actions module-span"><button disabled={busy}>{busy?"Saving…":"Create group"}</button><button type="button" className="module-secondary" onClick={()=>setGroupOpen(false)}>Cancel</button></div></form>}
+   {commitmentGroups.length?<div className="module-table-wrap"><table><thead><tr><th>Group</th><th>Initiative</th><th>Related purpose</th><th>Budget</th><th>Status</th></tr></thead><tbody>{commitmentGroups.map(g=><tr key={g.id}><td>{g.group_key}</td><td>{envelopes.find(e=>e.id===g.authority_envelope_id)?.initiative_name||"Unknown initiative"}</td><td>{g.purpose}</td><td>{money(g.approved_budget)}</td><td><span className="module-status">{g.status}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No related-transaction groups have been established. Founder A must define a group before Founder B can approve a purchase order.</div>}
+  </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PROCUREMENT / 01</p><h2>Purchase requests</h2><p>Draft → submitted → Founder A decision. Submission is not an order or spending approval.</p></div><button onClick={()=>setRequestOpen(x=>!x)}>New request +</button></div>
-   {requestOpen&&<form className="module-form" onSubmit={createRequest}><label>Approved initiative<select name="authority_envelope_id" required><option value="">Choose initiative…</option>{envelopes.filter(x=>x.status==="active").map(x=><option key={x.id} value={x.id}>{x.initiative_name} · {money(x.approved_budget)}</option>)}</select></label><label>Purpose / business justification<textarea name="purpose" required minLength={8} maxLength={1000} rows={3}/></label><label>Estimated total (ETB)<input name="estimated_total" inputMode="decimal" placeholder="0.00" required/></label><div className="module-form-actions"><button disabled={busy}>{busy?"Saving…":"Save draft request"}</button><button type="button" className="module-secondary" onClick={()=>setRequestOpen(false)}>Cancel</button></div></form>}
-   {requests.length?<div className="module-table-wrap"><table><thead><tr><th>Created</th><th>Initiative</th><th>Purpose</th><th>Estimate</th><th>Status</th><th>Action</th></tr></thead><tbody>{requests.map(r=><tr key={r.id}><td>{new Date(r.created_at).toLocaleDateString()}</td><td>{envelopes.find(x=>x.id===r.authority_envelope_id)?.initiative_name||"Unknown initiative"}</td><td>{r.purpose}</td><td>{money(r.estimated_total)}</td><td><span className="module-status">{r.status.replaceAll("_"," ")}</span></td><td>{r.status==="draft"&&r.requested_by===userId?<button className="module-inline" disabled={busy} onClick={()=>void submitRequest(r.id)}>Submit for review</button>:r.status==="submitted"&&memberships.find(x=>x.company_id===companyId)?.role==="founder_a"?<div className="module-button-row"><button className="module-inline" disabled={busy} onClick={()=>void decideRequest(r.id,"approved")}>Approve</button><button className="module-inline module-secondary" disabled={busy} onClick={()=>void decideRequest(r.id,"rejected")}>Reject</button></div>:<span className="module-muted">—</span>}</td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase requests yet. Create a draft with a clear business purpose and estimate.</div>}
+   {requestOpen&&<form className="module-form" onSubmit={createRequest}><label>Approved initiative<select name="authority_envelope_id" required><option value="">Choose initiative…</option>{envelopes.filter(x=>x.status==="active").map(x=><option key={x.id} value={x.id}>{x.initiative_name} · {money(x.approved_budget)}</option>)}</select></label><label>Purpose / business justification<textarea name="purpose" required minLength={8} maxLength={1000} rows={3}/></label><label>Estimated total (ETB)<input name="estimated_total" inputMode="decimal" placeholder="0.00" required/></label>{memberships.find(x=>x.company_id===companyId)?.role==="founder_a"&&<label>Related-transaction group (optional)<select name="commitment_group_id" defaultValue=""><option value="">Assign at approval</option>{commitmentGroups.filter(g=>g.status==="active").map(g=><option key={g.id} value={g.id}>{g.group_key} · {money(g.approved_budget)}</option>)}</select></label>}<div className="module-form-actions"><button disabled={busy}>{busy?"Saving…":"Save draft request"}</button><button type="button" className="module-secondary" onClick={()=>setRequestOpen(false)}>Cancel</button></div></form>}
+   {requests.length?<div className="module-table-wrap"><table><thead><tr><th>Created</th><th>Initiative</th><th>Purpose</th><th>Estimate</th><th>Related group</th><th>Status</th><th>Action</th></tr></thead><tbody>{requests.map(r=><tr key={r.id}><td>{new Date(r.created_at).toLocaleDateString()}</td><td>{envelopes.find(x=>x.id===r.authority_envelope_id)?.initiative_name||"Unknown initiative"}</td><td>{r.purpose}</td><td>{money(r.estimated_total)}</td><td>{commitmentGroups.find(g=>g.id===r.commitment_group_id)?.group_key||"Not assigned"}</td><td><span className="module-status">{r.status.replaceAll("_"," ")}</span></td><td>{r.status==="draft"&&r.requested_by===userId?<button className="module-inline" disabled={busy} onClick={()=>void submitRequest(r.id)}>Submit for review</button>:r.status==="submitted"&&memberships.find(x=>x.company_id===companyId)?.role==="founder_a"?<div className="module-button-row"><select aria-label={"Related transaction group for "+r.purpose} value={requestGroupSelections[r.id]||r.commitment_group_id||""} onChange={e=>setRequestGroupSelections(v=>({...v,[r.id]:e.target.value}))}><option value="">Choose group…</option>{commitmentGroups.filter(g=>g.status==="active"&&g.authority_envelope_id===r.authority_envelope_id).map(g=><option key={g.id} value={g.id}>{g.group_key} · {money(g.approved_budget)}</option>)}</select><button className="module-inline" disabled={busy} onClick={()=>void decideRequest(r.id,"approved")}>Approve</button><button className="module-inline module-secondary" disabled={busy} onClick={()=>void decideRequest(r.id,"rejected")}>Reject</button></div>:<span className="module-muted">—</span>}</td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase requests yet. Create a draft with a clear business purpose and estimate.</div>}
   </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PROCUREMENT / 02</p><h2>Suppliers and quotations</h2><p>Prospects and written quotations are evidence records. Verification remains a separate human control.</p></div><div className="module-button-row"><button className="module-secondary" onClick={()=>setSupplierOpen(x=>!x)}>Add supplier</button><button onClick={()=>setQuoteOpen(x=>!x)} disabled={!suppliers.length||!products.length}>Record quote +</button></div></div>
    {supplierOpen&&<form className="module-form module-form-grid" onSubmit={createSupplier}><label>Legal / registered name<input name="legal_name" required/></label><label>Trading name<input name="trading_name"/></label><label>TIN (if verified)<input name="tin"/></label><label>Phone<input name="phone"/></label><label className="module-span">Address<input name="address"/></label><div className="module-form-actions module-span"><button disabled={busy}>Save supplier prospect</button><button type="button" className="module-secondary" onClick={()=>setSupplierOpen(false)}>Cancel</button></div></form>}
