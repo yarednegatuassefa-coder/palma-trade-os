@@ -240,11 +240,11 @@ BEGIN
   NEW.unit_cost:=v_po_line.unit_price;
 
   PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':po-line:'||NEW.purchase_order_line_id::text,0));
-  SELECT coalesce(sum(grl.accepted_quantity+grl.rejected_quantity),0) INTO v_prior_received
+  SELECT coalesce(sum(grl.accepted_quantity),0) INTO v_prior_received
   FROM public.goods_receipt_lines grl JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id
   WHERE grl.company_id=NEW.company_id AND grl.purchase_order_line_id=NEW.purchase_order_line_id
     AND gr.status='posted' AND gr.id<>NEW.goods_receipt_id;
-  SELECT coalesce(sum(grl.accepted_quantity+grl.rejected_quantity),0) INTO v_current_received
+  SELECT coalesce(sum(grl.accepted_quantity),0) INTO v_current_received
   FROM public.goods_receipt_lines grl
   WHERE grl.company_id=NEW.company_id AND grl.goods_receipt_id=NEW.goods_receipt_id
     AND grl.purchase_order_line_id=NEW.purchase_order_line_id
@@ -292,11 +292,11 @@ BEGIN
         WHERE goods_receipt_id=NEW.id AND company_id=NEW.company_id ORDER BY purchase_order_line_id
       LOOP
         PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':po-line:'||v_line.purchase_order_line_id::text,0));
-        SELECT coalesce(sum(grl.accepted_quantity+grl.rejected_quantity),0) INTO v_prior_received
+        SELECT coalesce(sum(grl.accepted_quantity),0) INTO v_prior_received
         FROM public.goods_receipt_lines grl JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id
         WHERE grl.company_id=NEW.company_id AND grl.purchase_order_line_id=v_line.purchase_order_line_id
           AND gr.status='posted' AND gr.id<>NEW.id;
-        SELECT coalesce(sum(grl.accepted_quantity+grl.rejected_quantity),0) INTO v_current_received
+        SELECT coalesce(sum(grl.accepted_quantity),0) INTO v_current_received
         FROM public.goods_receipt_lines grl
         WHERE grl.company_id=NEW.company_id AND grl.goods_receipt_id=NEW.id
           AND grl.purchase_order_line_id=v_line.purchase_order_line_id;
@@ -351,7 +351,7 @@ BEGIN
     SET status=CASE WHEN EXISTS(
       SELECT 1 FROM public.purchase_order_lines pol
       LEFT JOIN (
-        SELECT grl.purchase_order_line_id,sum(grl.accepted_quantity+grl.rejected_quantity) AS received
+        SELECT grl.purchase_order_line_id,sum(grl.accepted_quantity) AS received
         FROM public.goods_receipt_lines grl JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id
         WHERE gr.company_id=NEW.company_id AND gr.purchase_order_id=NEW.purchase_order_id AND gr.status='posted'
         GROUP BY grl.purchase_order_line_id
