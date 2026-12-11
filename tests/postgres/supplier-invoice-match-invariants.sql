@@ -13,7 +13,7 @@ BEGIN
   JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id
   WHERE gr.receipt_number IN('CI-GRN-1','CI-GRN-2') AND gr.status='posted';
   IF v_status<>'received' OR v_accepted<>10 OR v_rejected<>1 THEN
-    RAISE EXCEPTION 'Supplier invoice test requires a received PO with nine accepted and one rejected unit';
+    RAISE EXCEPTION 'Supplier invoice test requires a received PO with ten accepted units, including one replacement, and one rejected unit';
   END IF;
 END $receipt_precondition$;
 
@@ -81,7 +81,7 @@ SELECT po.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',po.id,'SUP-INV-OVER'
        '2026-12-11','2027-01-10','ETB',110000,0,0,110000
 FROM public.purchase_orders po WHERE po.order_number='CI-RECEIVE-PO';
 INSERT INTO public.supplier_invoice_lines(company_id,supplier_invoice_id,line_number,product_id,description,invoiced_quantity_milli,unit_price_minor)
-SELECT i.company_id,i.id,1,'44444444-4444-4444-8444-444444444444','Overbilled rejected unit',11000,10000
+SELECT i.company_id,i.id,1,'44444444-4444-4444-8444-444444444444','Overbilled quantity beyond accepted PO units',11000,10000
 FROM public.supplier_invoices i WHERE i.invoice_number='SUP-INV-OVER';
 UPDATE public.supplier_invoices SET status='submitted' WHERE invoice_number='SUP-INV-OVER';
 SELECT id AS over_invoice_id FROM public.supplier_invoices WHERE invoice_number='SUP-INV-OVER' \gset
