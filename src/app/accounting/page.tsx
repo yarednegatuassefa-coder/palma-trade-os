@@ -11,7 +11,9 @@ type Period={id:string;period_name:string;starts_on:string;ends_on:string;status
 type Entry={id:string;entry_number:string;entry_date:string;description:string;source_module:string;source_reference:string|null;currency:string;status:string;created_by:string|null;approved_by:string|null;approved_at:string|null;posted_by:string|null;posted_at:string|null};
 type JournalLineDraft={account_id:string;debit:string;credit:string;memo:string};
 type Line={id:string;journal_entry_id:string;line_number:number;account_id:string;debit:string|number;credit:string|number;memo:string|null};
+type TrialBalanceRow={account_id:string;account_code:string;account_name:string;account_type:string;normal_balance:string;debit_balance:string|number;credit_balance:string|number};
 const amount=(v:string|number)=>new Intl.NumberFormat("en-ET",{style:"currency",currency:"ETB",maximumFractionDigits:2}).format(Number(v)||0);
+const ethiopiaToday=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Addis_Ababa",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 
 export default function AccountingPage(){
  const [memberships,setMemberships]=useState<Membership[]>([]);
@@ -21,6 +23,10 @@ export default function AccountingPage(){
  const [periods,setPeriods]=useState<Period[]>([]);
  const [entries,setEntries]=useState<Entry[]>([]);
  const [lines,setLines]=useState<Line[]>([]);
+ const [trialBalance,setTrialBalance]=useState<TrialBalanceRow[]>([]);
+ const [trialBalanceDate,setTrialBalanceDate]=useState(ethiopiaToday());
+ const [trialBalanceLoading,setTrialBalanceLoading]=useState(false);
+ const [trialBalanceError,setTrialBalanceError]=useState("");
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [refreshedAt,setRefreshedAt]=useState("");
@@ -31,7 +37,7 @@ export default function AccountingPage(){
  const [journalLinesDraft,setJournalLinesDraft]=useState<JournalLineDraft[]>([{account_id:"",debit:"",credit:"",memo:""},{account_id:"",debit:"",credit:"",memo:""}]);
 
  const load=useCallback(async(selected?:string)=>{
-  setLoading(true);setError("");setCompanyId("");setAccounts([]);setPeriods([]);setEntries([]);setLines([]);
+  setLoading(true);setError("");setCompanyId("");setAccounts([]);setPeriods([]);setEntries([]);setLines([]);setTrialBalance([]);setTrialBalanceError("");
   try{
    const db=createClient();const {data:{user},error:userError}=await db.auth.getUser();
    if(userError||!user)throw new Error("Session expired. Sign in again.");
@@ -46,6 +52,14 @@ export default function AccountingPage(){
    ]);
    for(const result of results)if(result.error)throw result.error;
    setAccounts(results[0].data||[]);setPeriods(results[1].data||[]);setEntries(results[2].data||[]);
+   const selectedRole=m.find(x=>x.company_id===company)?.role;
+   const asOf=ethiopiaToday();setTrialBalanceDate(asOf);
+   if(selectedRole==="founder_a"||selectedRole==="finance"){
+    const {data:tb,error:tbError}=await db.rpc("get_trial_balance",{p_company_id:company,p_as_of:asOf});
+    if(tbError){setTrialBalanceError("Trial balance is unavailable until the accounting reporting migration is active: "+tbError.message);setTrialBalance([]);}
+    else setTrialBalance((tb||[]) as TrialBalanceRow[]);
+   }else{setTrialBalance([]);setTrialBalanceError("Trial balance is restricted to Founder A and Finance.");}
+
    const entryIds=(results[2].data||[]).map(x=>x.id);
    if(entryIds.length){const {data:journalLines,error:lineError}=await db.from("journal_lines").select("id,journal_entry_id,line_number,account_id,debit,credit,memo").eq("company_id",company).in("journal_entry_id",entryIds).order("line_number");if(lineError)throw lineError;setLines(journalLines||[]);}else setLines([]);
    setRefreshedAt(new Date().toLocaleTimeString());
@@ -53,6 +67,21 @@ export default function AccountingPage(){
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void load();},[load]);
+
+ async function refreshTrialBalance(){
+  if(trialBalanceLoading||!companyId)return;
+  const selectedRole=memberships.find(m=>m.company_id===companyId)?.role;
+  if(selectedRole!=="founder_a"&&selectedRole!=="finance"){setTrialBalanceError("Only Founder A or Finance may view the trial balance.");return;}
+  if(!trialBalanceDate){setTrialBalanceError("Choose an as-of date.");return;}
+  setTrialBalanceLoading(true);setTrialBalanceError("");
+  try{
+   const db=createClient();
+   const {data,error:rpcError}=await db.rpc("get_trial_balance",{p_company_id:companyId,p_as_of:trialBalanceDate});
+   if(rpcError)throw rpcError;
+   setTrialBalance((data||[]) as TrialBalanceRow[]);
+  }catch(e){setTrialBalanceError(e instanceof Error?e.message:"Trial balance could not be loaded.");}
+  finally{setTrialBalanceLoading(false);}
+ }
  async function createPeriod(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(busy)return;
   const form=event.currentTarget;const data=new FormData(form);
@@ -158,6 +187,11 @@ export default function AccountingPage(){
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">ACCOUNTING / 02</p><h2>Chart of accounts</h2><p>Tenant-scoped account definitions from the existing production database.</p></div></div>
    {accounts.length?<div className="module-table-wrap"><table><thead><tr><th>Code</th><th>Account</th><th>Type</th><th>Normal balance</th><th>Control</th><th>Status</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td>{a.code}</td><td>{a.account_name}{a.is_system_account&&<small className="module-tag">SYSTEM</small>}</td><td>{a.account_type.replaceAll("_"," ")}</td><td>{a.normal_balance}</td><td>{a.is_control_account?"Yes":"—"}</td><td><span className="module-status">{a.active?"Active":"Inactive"}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No chart-of-accounts records are available to this company.</div>}
   </section>
+
+  {canManage&&<section className="module-section"><div className="module-section-head"><div><p className="eyebrow">ACCOUNTING / 03</p><h2>Trial balance</h2><p>All posted journal lines through the selected date. Debit and credit totals must reconcile.</p></div><div className="module-form-actions"><label>As of<input type="date" value={trialBalanceDate} onChange={e=>setTrialBalanceDate(e.target.value)}/></label><button className="module-secondary" disabled={trialBalanceLoading} onClick={()=>void refreshTrialBalance()}>{trialBalanceLoading?"Loading…":"Refresh report"}</button></div></div>
+   {trialBalanceError&&<div className="module-alert" role="status">{trialBalanceError}</div>}
+   {trialBalance.length?<div className="module-table-wrap"><table><thead><tr><th>Code</th><th>Account</th><th>Type</th><th>Normal balance</th><th>Debit balance</th><th>Credit balance</th></tr></thead><tbody>{trialBalance.map(row=><tr key={row.account_id}><td>{row.account_code}</td><td>{row.account_name}</td><td>{row.account_type.replaceAll("_"," ")}</td><td>{row.normal_balance}</td><td>{amount(row.debit_balance)}</td><td>{amount(row.credit_balance)}</td></tr>)}</tbody><tfoot><tr><th colSpan={4}>Total</th><th>{amount(trialBalance.reduce((sum,row)=>sum+Number(row.debit_balance||0),0))}</th><th>{amount(trialBalance.reduce((sum,row)=>sum+Number(row.credit_balance||0),0))}</th></tr></tfoot></table></div>:!trialBalanceError&&<div className="module-empty">No posted balances are available for this date.</div>}
+  </section>}
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">ACCOUNTING / 03</p><h2>Journal register</h2><p>Draft → independent approval → posting. Manual entries cannot target control accounts; those require the originating subledger.</p></div><button onClick={()=>setJournalOpen(v=>!v)} disabled={!canManage||!periods.some(p=>p.status==="open")||activeManualAccounts.length<2}>{journalOpen?"Close":"New manual journal +"}</button></div>
    {journalOpen&&<form className="module-form module-form-grid" onSubmit={createJournal}><label>Entry number<input name="entry_number" required maxLength={80}/></label><label>Entry date<input name="entry_date" type="date" required/></label><label className="module-span">Description<input name="description" required minLength={3} maxLength={500}/></label><label className="module-span">Source reference (optional)<input name="source_reference" maxLength={200}/></label>
     <div className="module-span"><div className="module-subhead"><h3>Journal lines</h3><p>Each line has either a debit or a credit. Control accounts are handled by integrated subledgers.</p></div>
