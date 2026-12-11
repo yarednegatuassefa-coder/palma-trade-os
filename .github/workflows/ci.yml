@@ -71,6 +71,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211120000_palma_purchase_order_receiving_v1.sql
       - name: Apply atomic purchase-order creation workflow
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211140000_palma_atomic_purchase_order_creation_v1.sql
+      - name: Apply atomic goods-receipt creation workflow
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211145000_palma_atomic_goods_receipt_creation_v1.sql
       - name: Verify PO totals, partial receipts and immutable stock posting
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-order-receiving-invariants.sql
       - name: Apply supplier invoice matching and AP proposal migration
