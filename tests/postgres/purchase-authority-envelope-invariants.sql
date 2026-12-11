@@ -253,7 +253,7 @@ BEGIN
   BEGIN
     DELETE FROM public.purchase_orders WHERE order_number='CI-INIT-1';
     RAISE EXCEPTION 'TEST FAILURE: Founder A deleted an approved purchase order';
-  EXCEPTION WHEN raise_exception THEN
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
     IF SQLERRM='TEST FAILURE: Founder A deleted an approved purchase order' THEN RAISE; END IF;
   END;
 END $delete_committed_po$;
