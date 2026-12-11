@@ -14,7 +14,7 @@ CREATE TABLE public.suppliers (
   address text,
   default_payment_terms_days integer NOT NULL DEFAULT 0,
   status text NOT NULL DEFAULT 'active',
-  created_by uuid NOT NULL,
+  created_by uuid NOT NULL REFERENCES auth.users(id),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT suppliers_code_format CHECK(supplier_code ~ '^[A-Z0-9][A-Z0-9_-]{1,39}$'),
@@ -84,6 +84,8 @@ BEGIN
     IF NEW.status IS DISTINCT FROM OLD.status AND v_role NOT IN('founder_a','finance')
       THEN RAISE EXCEPTION 'Only Founder A or Finance may change supplier status'; END IF;
     NEW.legal_name:=trim(NEW.legal_name);
+    IF NEW.trading_name IS NOT NULL THEN NEW.trading_name:=nullif(trim(NEW.trading_name),''); END IF;
+    IF NEW.tax_identifier IS NOT NULL THEN NEW.tax_identifier:=nullif(trim(NEW.tax_identifier),''); END IF;
     NEW.updated_at:=now();
   END IF;
   IF length(NEW.legal_name)<2 OR length(NEW.legal_name)>200
