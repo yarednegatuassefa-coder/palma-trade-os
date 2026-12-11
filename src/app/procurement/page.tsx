@@ -150,6 +150,8 @@ export default function ProcurementPage(){
  async function approvePurchaseOrder(id:string){
   if(busy)return;const role=memberships.find(m=>m.company_id===companyId)?.role;
   if(role!=="founder_a"&&role!=="founder_b"){setError("Only Founder A or Founder B may approve a purchase order.");return;}
+  const order=orders.find(o=>o.id===id);
+  if(!window.confirm("Approve purchase order "+(order?.order_number||"")+" for "+money(order?.total||0)+"? Server-side initiative and delegated authority limits will be checked."))return;
   setBusy(true);setError("");setNotice("");
   try{const db=createClient();const {data,error:updateError}=await db.from("purchase_orders").update({status:"approved"}).eq("id",id).eq("company_id",companyId).in("status",["draft","pending_approval"]).select("id").maybeSingle();
    if(updateError)throw updateError;if(!data)throw new Error("Purchase order was not approved. Refresh and check its status and line totals.");
