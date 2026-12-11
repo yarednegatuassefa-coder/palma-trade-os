@@ -228,7 +228,8 @@ This register separates code in the repository from live operational capability.
 - Persistent end-to-end fieldwork import and real evidence reconciliation.
 - Procurement chain is implemented through AP and landed-cost proposals on open PR #54; source-document storage, supplier returns/credit notes, AP approval, proposed journal generation and independently authorized posting remain unfinished. It is not merged or production-proven.
 - Founder B anti-splitting controls use Founder A-defined related-transaction groups and database-level concurrency tests on open PR #54; verify the final CI result and staging migration before release.
-- Accounting posting, bank/payment reconciliation and period-close controls.
+- Manual general-ledger workflow is on stacked draft PR #55: non-overlapping periods, atomic balanced drafts, independent approval, preparer/poster separation, immutable approved lines and posted entries. Manual entries cannot target subledger control accounts.
+- Automated AP/AR/inventory journal generation, bank/payment reconciliation, trial balance/financial statements and full period close remain unfinished.
 - Regulatory monitoring and accounting-service workflow branches; these require consolidation/rebase into the current authenticated application and review before merge.
 - Deployment and live production verification: GitHub CI passing is not proof that the latest code is deployed or that the live application works.
 - Production security hardening and two-tenant RLS testing.
