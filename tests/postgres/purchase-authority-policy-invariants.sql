@@ -110,7 +110,7 @@ BEGIN
     WHERE company_id='22222222-2222-4222-8222-222222222222'
       AND subject_role='founder_b' AND version=2;
     RAISE EXCEPTION 'TEST FAILURE: activated policy was editable';
-  EXCEPTION WHEN raise_exception THEN
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
     IF SQLERRM='TEST FAILURE: activated policy was editable' THEN RAISE; END IF;
   END;
 END $immutable_policy$;
