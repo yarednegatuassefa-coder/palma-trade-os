@@ -95,6 +95,23 @@ BEGIN
   END;
 END $approved_lines$;
 
+-- Moving a line from an approved journal into a draft journal must not bypass immutability.
+INSERT INTO public.journal_entries(company_id,entry_number,entry_date,description)
+VALUES ('22222222-2222-4222-8222-222222222222','CI-TARGET-DRAFT','2026-02-03','Target draft for immutability test');
+
+DO $approved_line_move$
+BEGIN
+  BEGIN
+    UPDATE public.journal_lines
+    SET journal_entry_id=(SELECT id FROM public.journal_entries WHERE entry_number='CI-TARGET-DRAFT')
+    WHERE journal_entry_id=(SELECT id FROM public.journal_entries WHERE entry_number='CI-BALANCED')
+      AND line_number=1;
+    RAISE EXCEPTION 'TEST FAILURE: approved journal line was moved into a draft journal';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: approved journal line was moved into a draft journal' THEN RAISE; END IF;
+  END;
+END $approved_line_move$;
+
 -- The preparer cannot post; a distinct Finance user can post the approved entry.
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 DO $preparer_post$
