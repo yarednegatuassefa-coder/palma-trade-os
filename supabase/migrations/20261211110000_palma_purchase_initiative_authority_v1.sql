@@ -237,7 +237,7 @@ BEGIN
       SELECT coalesce(sum(po.total),0) INTO month_total FROM public.purchase_orders po
       WHERE po.company_id=NEW.company_id AND po.approved_by=auth.uid()
         AND po.approved_at>=month_start AND po.approved_at<month_end
-        AND po.status IN ('approved','sent','part_received','received')
+        AND po.status IN ('approved','sent','part_received','received','cancelled')
         AND (TG_OP='INSERT' OR po.id<>NEW.id);
       IF month_total+NEW.total>10000
         THEN RAISE EXCEPTION 'Founder B monthly delegated purchasing cap of ETB 10,000 would be exceeded'; END IF;
