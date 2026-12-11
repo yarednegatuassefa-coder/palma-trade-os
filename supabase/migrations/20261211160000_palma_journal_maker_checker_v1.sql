@@ -128,6 +128,7 @@ DECLARE
   v_entry uuid;
   v_account uuid;
   v_control boolean;
+  v_active boolean;
 BEGIN
   IF TG_OP='DELETE' THEN
     v_company:=OLD.company_id;v_entry:=OLD.journal_entry_id;v_account:=OLD.account_id;
@@ -137,13 +138,13 @@ BEGIN
   SELECT status,source_module INTO v_status,v_source
   FROM public.journal_entries WHERE company_id=v_company AND id=v_entry FOR UPDATE;
   IF v_status IS DISTINCT FROM 'draft' THEN RAISE EXCEPTION 'Journal lines can only change while parent entry is draft'; END IF;
+  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
   IF v_source='manual' THEN
-    SELECT is_control_account INTO v_control FROM public.chart_of_accounts
-    WHERE company_id=v_company AND id=v_account AND active;
-    IF v_control IS DISTINCT FROM false
+    SELECT is_control_account,active INTO v_control,v_active FROM public.chart_of_accounts
+    WHERE company_id=v_company AND id=v_account;
+    IF v_control IS DISTINCT FROM false OR v_active IS DISTINCT FROM true
       THEN RAISE EXCEPTION 'Manual journals cannot post directly to control or inactive accounts; use the originating subledger workflow'; END IF;
   END IF;
-  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $;
@@ -266,7 +267,7 @@ BEGIN
       THEN RAISE EXCEPTION 'Journal line % must contain one positive debit or credit amount',v_line_number; END IF;
     IF NOT EXISTS(
       SELECT 1 FROM public.chart_of_accounts a
-      WHERE a.id=v_account_id AND a.company_id=p_company_id AND a.active
+      WHERE a.id=v_account_id AND a.company_id=p_company_id AND a.active AND NOT a.is_control_account
     ) THEN RAISE EXCEPTION 'Journal line % requires an active same-company account',v_line_number; END IF;
     v_debits:=v_debits+v_debit;
     v_credits:=v_credits+v_credit;
