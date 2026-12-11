@@ -216,8 +216,8 @@ DECLARE
   v_po_status text;
   v_po_line public.purchase_order_lines%ROWTYPE;
   v_location_active boolean;
-  v_prior_accepted numeric(18,3);
-  v_current_accepted numeric(18,3);
+  v_prior_received numeric(18,3);
+  v_current_received numeric(18,3);
 BEGIN
   SELECT gr.status INTO v_receipt_status FROM public.goods_receipts gr
   WHERE gr.id=NEW.goods_receipt_id AND gr.company_id=NEW.company_id AND gr.purchase_order_id=NEW.purchase_order_id;
@@ -240,16 +240,16 @@ BEGIN
   NEW.unit_cost:=v_po_line.unit_price;
 
   PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':po-line:'||NEW.purchase_order_line_id::text,0));
-  SELECT coalesce(sum(grl.accepted_quantity),0) INTO v_prior_accepted
+  SELECT coalesce(sum(grl.accepted_quantity+grl.rejected_quantity),0) INTO v_prior_received
   FROM public.goods_receipt_lines grl JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id
   WHERE grl.company_id=NEW.company_id AND grl.purchase_order_line_id=NEW.purchase_order_line_id
     AND gr.status='posted' AND gr.id<>NEW.goods_receipt_id;
-  SELECT coalesce(sum(grl.accepted_quantity),0) INTO v_current_accepted
+  SELECT coalesce(sum(grl.accepted_quantity+grl.rejected_quantity),0) INTO v_current_received
   FROM public.goods_receipt_lines grl
   WHERE grl.company_id=NEW.company_id AND grl.goods_receipt_id=NEW.goods_receipt_id
     AND grl.purchase_order_line_id=NEW.purchase_order_line_id
     AND (TG_OP<>'UPDATE' OR grl.id<>OLD.id);
-  IF v_prior_accepted+v_current_accepted+NEW.accepted_quantity>v_po_line.ordered_quantity
+  IF v_prior_received+v_current_received+NEW.accepted_quantity+NEW.rejected_quantity>v_po_line.ordered_quantity
     THEN RAISE EXCEPTION 'Accepted goods would exceed the remaining ordered quantity'; END IF;
   RETURN NEW;
 END; $$;
@@ -263,8 +263,8 @@ DECLARE
   v_role text;
   v_po_status text;
   v_line record;
-  v_prior_accepted numeric(18,3);
-  v_current_accepted numeric(18,3);
+  v_prior_received numeric(18,3);
+  v_current_received numeric(18,3);
 BEGIN
   SELECT m.role INTO v_role FROM public.company_memberships m
   WHERE m.company_id=NEW.company_id AND m.user_id=auth.uid() AND m.active LIMIT 1;
@@ -292,15 +292,15 @@ BEGIN
         WHERE goods_receipt_id=NEW.id AND company_id=NEW.company_id ORDER BY purchase_order_line_id
       LOOP
         PERFORM pg_advisory_xact_lock(hashtextextended(NEW.company_id::text||':po-line:'||v_line.purchase_order_line_id::text,0));
-        SELECT coalesce(sum(grl.accepted_quantity),0) INTO v_prior_accepted
+        SELECT coalesce(sum(grl.accepted_quantity+grl.rejected_quantity),0) INTO v_prior_received
         FROM public.goods_receipt_lines grl JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id
         WHERE grl.company_id=NEW.company_id AND grl.purchase_order_line_id=v_line.purchase_order_line_id
           AND gr.status='posted' AND gr.id<>NEW.id;
-        SELECT coalesce(sum(grl.accepted_quantity),0) INTO v_current_accepted
+        SELECT coalesce(sum(grl.accepted_quantity+grl.rejected_quantity),0) INTO v_current_received
         FROM public.goods_receipt_lines grl
         WHERE grl.company_id=NEW.company_id AND grl.goods_receipt_id=NEW.id
           AND grl.purchase_order_line_id=v_line.purchase_order_line_id;
-        IF v_prior_accepted+v_current_accepted>
+        IF v_prior_received+v_current_received>
           (SELECT pol.ordered_quantity FROM public.purchase_order_lines pol WHERE pol.id=v_line.purchase_order_line_id)
           THEN RAISE EXCEPTION 'Posting this receipt would over-receive a purchase-order line'; END IF;
       END LOOP;
@@ -351,13 +351,13 @@ BEGIN
     SET status=CASE WHEN EXISTS(
       SELECT 1 FROM public.purchase_order_lines pol
       LEFT JOIN (
-        SELECT grl.purchase_order_line_id,sum(grl.accepted_quantity) AS accepted
+        SELECT grl.purchase_order_line_id,sum(grl.accepted_quantity+grl.rejected_quantity) AS received
         FROM public.goods_receipt_lines grl JOIN public.goods_receipts gr ON gr.id=grl.goods_receipt_id
         WHERE gr.company_id=NEW.company_id AND gr.purchase_order_id=NEW.purchase_order_id AND gr.status='posted'
         GROUP BY grl.purchase_order_line_id
       ) received ON received.purchase_order_line_id=pol.id
       WHERE pol.purchase_order_id=NEW.purchase_order_id AND pol.company_id=NEW.company_id
-        AND coalesce(received.accepted,0)<pol.ordered_quantity
+        AND coalesce(received.received,0)<pol.ordered_quantity
     ) THEN 'part_received' ELSE 'received' END
     WHERE po.id=NEW.purchase_order_id AND po.company_id=NEW.company_id;
   END IF;
