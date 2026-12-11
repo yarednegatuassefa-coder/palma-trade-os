@@ -20,7 +20,8 @@ CREATE TABLE public.purchase_authority_policies (
   activated_at timestamptz,
   CONSTRAINT purchase_authority_policy_dates CHECK (effective_until IS NULL OR effective_until > effective_from),
   CONSTRAINT purchase_authority_policy_version_unique UNIQUE(company_id,subject_role,version),
-  CONSTRAINT purchase_authority_policy_id_company_unique UNIQUE(id,company_id)
+  CONSTRAINT purchase_authority_policy_id_company_unique UNIQUE(id,company_id),
+  CONSTRAINT purchase_authority_policy_snapshot_unique UNIQUE(id,company_id,version)
 );
 CREATE INDEX purchase_authority_policy_effective_idx
   ON public.purchase_authority_policies(company_id,subject_role,effective_from DESC);
@@ -29,9 +30,13 @@ ALTER TABLE public.purchase_orders
   ADD COLUMN authority_policy_id uuid,
   ADD COLUMN authority_policy_version integer;
 ALTER TABLE public.purchase_orders
+  ADD CONSTRAINT purchase_orders_authority_policy_snapshot_pair
+  CHECK ((authority_policy_id IS NULL AND authority_policy_version IS NULL)
+      OR (authority_policy_id IS NOT NULL AND authority_policy_version IS NOT NULL AND authority_policy_version > 0));
+ALTER TABLE public.purchase_orders
   ADD CONSTRAINT purchase_orders_authority_policy_fk
-  FOREIGN KEY(authority_policy_id,company_id)
-  REFERENCES public.purchase_authority_policies(id,company_id);
+  FOREIGN KEY(authority_policy_id,company_id,authority_policy_version)
+  REFERENCES public.purchase_authority_policies(id,company_id,version);
 
 ALTER TABLE public.purchase_authority_policies ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.purchase_authority_policies FROM anon,authenticated;
@@ -71,10 +76,28 @@ SELECT DISTINCT m.company_id,'Launch delegation — Founder B','founder_b','ETB'
        2000,2000,10000,now(),'active',1,
        'Initial low-capital operating policy. Values are intentionally conservative and may be changed prospectively through Founder A approval.'
 FROM public.company_memberships m
-WHERE m.active AND m.role='founder_b'
+WHERE m.role='founder_b'
   AND NOT EXISTS (
     SELECT 1 FROM public.purchase_authority_policies p
     WHERE p.company_id=m.company_id AND p.subject_role='founder_b'
+  );
+
+-- Preserve the exact launch-policy version on pre-existing Founder B approvals.
+-- The preceding procurement migration enforced these same ETB limits; this
+-- backfill records that control as the historical policy evidence.
+UPDATE public.purchase_orders po
+SET authority_policy_id=p.id,
+    authority_policy_version=p.version
+FROM public.purchase_authority_policies p
+WHERE p.company_id=po.company_id
+  AND p.subject_role='founder_b'
+  AND p.version=1
+  AND po.approved_by IS NOT NULL
+  AND po.approved_at IS NOT NULL
+  AND po.status IN ('approved','sent','part_received','received','cancelled')
+  AND EXISTS (
+    SELECT 1 FROM public.company_memberships m
+    WHERE m.company_id=po.company_id AND m.user_id=po.approved_by AND m.role='founder_b'
   );
 
 CREATE OR REPLACE FUNCTION public.guard_purchase_authority_policy()
@@ -144,7 +167,7 @@ BEGIN
   IF NOT FOUND OR v_policy.status<>'draft' THEN
     RAISE EXCEPTION 'Only a draft purchasing policy can be activated';
   END IF;
-  IF v_policy.effective_from < now() - interval '1 minute' THEN
+  IF v_policy.effective_from <= now() THEN
     RAISE EXCEPTION 'Policy activation must be prospective; choose a future effective time';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended(v_policy.company_id::text||':authority-policy:'||v_policy.subject_role,0));
