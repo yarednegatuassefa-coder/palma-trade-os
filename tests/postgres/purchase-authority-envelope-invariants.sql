@@ -259,15 +259,18 @@ FROM public.purchase_requests r WHERE r.purpose='Warehouse request 1';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-INIT-1';
 
 -- An unrelated transaction in the same initiative may use its own Founder A group.
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 INSERT INTO public.purchase_requests(company_id,requested_by,purpose,estimated_total,currency,status,authority_envelope_id,commitment_group_id)
-SELECT e.company_id,'11111111-1111-4111-8111-111111111111','Warehouse independent request',900,'ETB','approved',e.id,g.id
+SELECT e.company_id,'11111111-1111-4111-8111-111111111111','Warehouse independent request',900,'ETB','draft',e.id,g.id
 FROM public.purchase_authority_envelopes e JOIN public.purchase_commitment_groups g
  ON g.company_id=e.company_id AND g.authority_envelope_id=e.id AND g.group_key='warehouse-independent'
 WHERE e.initiative_key='warehouse-stock';
+UPDATE public.purchase_requests SET status='approved' WHERE purpose='Warehouse independent request';
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
 SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-UNRELATED-1',900,900,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
 FROM public.purchase_requests r WHERE r.purpose='Warehouse independent request';
 UPDATE public.purchase_orders SET status='approved' WHERE order_number='CI-UNRELATED-1';
+SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
 
 INSERT INTO public.purchase_orders(company_id,supplier_id,request_id,order_number,subtotal,total,currency,status,authority_envelope_id,commitment_group_id)
 SELECT r.company_id,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',r.id,'CI-INIT-2',900,900,'ETB','draft',r.authority_envelope_id,r.commitment_group_id
