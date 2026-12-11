@@ -45,7 +45,7 @@ async function appendEvent(agent:AgentRow,event:RuntimeEvent){
   p_agent_id:agent.id,
   p_event_type:event.eventType,
   p_action_name:event.actionName,
-  p_tool_name:event.toolName??null,
+  p_tool_name:(event.toolName??null) as never,
   p_outcome:event.outcome,
   p_risk_signals:event.riskSignals??{},
   p_ocean_proxy:event.oceanProxy??{},
