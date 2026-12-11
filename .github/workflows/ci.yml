@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, feat/supplier-invoice-three-way-match, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control, feat/agent-governance-drift-detection]
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts, feat/supplier-invoice-three-way-match, feat/accounting-maker-checker-posting, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control, feat/agent-governance-drift-detection]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/purchase-initiative-authority-envelopes, feat/purchase-order-lines-goods-receipts, feat/supplier-invoice-three-way-match, feat/accounting-maker-checker-posting, feat/configurable-purchase-authority-policies, feat/ap-proposal-approval-control, feat/agent-governance-drift-detection, feat/erp-core-integration]
 permissions:
   contents: read
 jobs:
@@ -54,7 +54,7 @@ jobs:
       - name: Apply append-only governance migration and finance grants
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211100000_palma_append_only_governance_v1.sql
       - name: Apply journal maker-checker migration for stacked accounting PR
-        if: github.event.pull_request.head.ref == 'feat/accounting-maker-checker-posting' || github.ref_name == 'feat/accounting-maker-checker-posting'
+        if: github.event.pull_request.head.ref == 'feat/accounting-maker-checker-posting' || github.ref_name == 'feat/accounting-maker-checker-posting' || github.event.pull_request.head.ref == 'feat/erp-core-integration' || github.ref_name == 'feat/erp-core-integration'
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211160000_palma_journal_maker_checker_v1.sql
       - name: Verify journal posting and immutability constraints
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/finance-invariants.sql
