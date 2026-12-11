@@ -1,6 +1,7 @@
 -- Atomic supplier-invoice intake. The invoice header and every line either
 -- commit together or roll back together; source evidence remains optional.
 CREATE OR REPLACE FUNCTION public.create_supplier_invoice_with_lines(
+  p_company_id uuid,
   p_supplier_id uuid,
   p_purchase_order_id uuid,
   p_invoice_number text,
@@ -35,9 +36,9 @@ BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Supplier invoice creation requires an authenticated user'; END IF;
   SELECT m.company_id,m.role INTO v_company,v_role
   FROM public.company_memberships m
-  WHERE m.user_id=auth.uid() AND m.active AND m.role IN('founder_a','founder_b','finance','operations')
-  ORDER BY m.created_at LIMIT 1;
-  IF v_company IS NULL THEN RAISE EXCEPTION 'No active authorised company membership'; END IF;
+  WHERE m.company_id=p_company_id AND m.user_id=auth.uid() AND m.active
+    AND m.role IN('founder_a','founder_b','finance','operations') LIMIT 1;
+  IF v_company IS NULL THEN RAISE EXCEPTION 'No active authorised membership for the selected company'; END IF;
   IF p_tax_minor<0 OR p_freight_minor<0 OR p_tax_minor>1000000000000 OR p_freight_minor>1000000000000
     THEN RAISE EXCEPTION 'Tax and freight must be non-negative bounded ETB minor-unit amounts'; END IF;
   IF p_invoice_date IS NULL OR p_due_date IS NULL OR p_due_date<p_invoice_date
@@ -112,5 +113,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.create_supplier_invoice_with_lines(uuid,uuid,text,date,date,bigint,bigint,jsonb,text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_with_lines(uuid,uuid,text,date,date,bigint,bigint,jsonb,text,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_supplier_invoice_with_lines(uuid,uuid,uuid,text,date,date,bigint,bigint,jsonb,text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_supplier_invoice_with_lines(uuid,uuid,uuid,text,date,date,bigint,bigint,jsonb,text,text) TO authenticated;
