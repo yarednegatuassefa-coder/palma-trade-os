@@ -8,6 +8,7 @@ CREATE TABLE public.agent_registry (
   purpose text NOT NULL CHECK (length(trim(purpose)) BETWEEN 10 AND 1000),
   owner_role text NOT NULL CHECK (owner_role IN ('founder_a','finance','operations','sales','technology')),
   allowed_actions jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(allowed_actions)='array'),
+  allowed_tools jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(allowed_tools)='array'),
   ocean_baseline jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(ocean_baseline)='object'),
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','retired')),
   created_by uuid NOT NULL REFERENCES auth.users(id),
