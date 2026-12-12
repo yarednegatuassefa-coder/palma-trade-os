@@ -164,3 +164,17 @@
 .fieldwork-sidebar .brand-lockup img{width:174px;height:auto;display:block}
 .fieldwork-sidebar .brand-lockup{padding-bottom:22px}
 @media(max-width:600px){.module-brand img{width:112px}.fieldwork-sidebar .brand-lockup img{width:145px}}
+
+
+/* Visual refinement — PALMA ERP; presentation only. */
+.company-card,.workspace-module-links>a,.workspace-note,.workspace-card,.module-card,.journal-card,.module-table-wrap,.auth-card{border-radius:16px;box-shadow:0 8px 28px rgba(7,61,40,.055);transition:box-shadow .22s ease,transform .22s ease,border-color .22s ease}
+.company-card:hover,.workspace-module-links>a:hover,.module-card:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(7,61,40,.10);border-color:#b8d1be}
+.workspace-intro{max-width:880px;padding-block:clamp(34px,6vw,72px)}
+.workspace-intro h1,.module-hero h1{letter-spacing:-.045em;text-wrap:balance;line-height:1.02}
+.workspace-module-links>a{padding:22px 24px;background:linear-gradient(145deg,#fff 0%,#f8fbf8 100%)}
+.company-card{padding:clamp(20px,3vw,30px)}
+button,.quiet-button,.primary,.module-primary,.module-secondary{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+button:not(:disabled):active,.quiet-button:active,.primary:active{transform:translateY(1px)}
+input,select,textarea{border-radius:9px}
+:focus-visible{outline:3px solid #20B52666;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.company-card,.workspace-module-links>a,.workspace-note,.workspace-card,.module-card,.journal-card,.module-table-wrap,.auth-card,button{transition:none}}
