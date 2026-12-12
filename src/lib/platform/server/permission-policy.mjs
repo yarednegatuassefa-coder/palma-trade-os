@@ -11,15 +11,18 @@ const deny = (code, permissionId = null) => Object.freeze({ allowed: false, code
  *
  * Never accept grants or approval evidence directly from an untrusted client.
  */
-export function evaluatePalmaPermission({ principal, companyId, resourceCompanyId, permissionId, grants, approval = null, evaluatedAt }) {
+export function evaluatePalmaPermission({ principal, companyId, resourceCompanyId, resourceId, permissionId, grants, approval = null, evaluatedAt }) {
   if (!principal || typeof principal.userId !== "string" || !principal.userId) return deny("INVALID_PRINCIPAL", permissionId ?? null);
   if (typeof companyId !== "string" || !companyId) return deny("INVALID_COMPANY", permissionId ?? null);
   if (typeof resourceCompanyId !== "string" || !resourceCompanyId) return deny("INVALID_RESOURCE_COMPANY", permissionId ?? null);
   if (resourceCompanyId !== companyId) return deny("CROSS_COMPANY_RESOURCE", permissionId ?? null);
   if (!Array.isArray(principal.memberships)) return deny("INVALID_MEMBERSHIP_CONTEXT", permissionId ?? null);
 
-  const membership = principal.memberships.find((item) => item && item.active === true && item.company_id === companyId);
-  if (!membership || typeof membership.role !== "string" || !["founder_a", "founder_b", "finance", "operations", "sales", "read_only"].includes(membership.role)) return deny("NO_ACTIVE_COMPANY_MEMBERSHIP", permissionId ?? null);
+  const matchingMemberships = principal.memberships.filter((item) => item && item.active === true && item.company_id === companyId);
+  if (matchingMemberships.length === 0) return deny("NO_ACTIVE_COMPANY_MEMBERSHIP", permissionId ?? null);
+  if (matchingMemberships.length !== 1) return deny("AMBIGUOUS_MEMBERSHIP_CONTEXT", permissionId ?? null);
+  const membership = matchingMemberships[0];
+  if (typeof membership.role !== "string" || !["founder_a", "founder_b", "finance", "operations", "sales", "read_only"].includes(membership.role)) return deny("NO_ACTIVE_COMPANY_MEMBERSHIP", permissionId ?? null);
 
   const permission = CATALOG.get(permissionId);
   if (!permission) return deny("UNKNOWN_PERMISSION", permissionId ?? null);
@@ -43,12 +46,15 @@ export function evaluatePalmaPermission({ principal, companyId, resourceCompanyI
   if (!applicable.some((grant) => grant.effect === "allow")) return deny("NO_EXPLICIT_GRANT", permissionId);
 
   if (permission.approval === "maker_checker" || permission.approval === "maker_checker_independent_executor") {
+    if (typeof resourceId !== "string" || !resourceId) return deny("APPROVAL_RESOURCE_REQUIRED", permissionId);
     if (!approval || approval.status !== "approved" ||
+        approval.companyId !== companyId || approval.permissionId !== permissionId || approval.resourceId !== resourceId ||
         typeof approval.requestedBy !== "string" || !approval.requestedBy ||
         typeof approval.approvedBy !== "string" || !approval.approvedBy) {
       return deny("INDEPENDENT_APPROVAL_REQUIRED", permissionId);
     }
     if (approval.requestedBy === approval.approvedBy) return deny("MAKER_CHECKER_CONFLICT", permissionId);
+    if (permission.approvalActor === "approver" && approval.approvedBy !== principal.userId) return deny("APPROVER_IDENTITY_MISMATCH", permissionId);
     if (permission.approval === "maker_checker_independent_executor") {
       if (approval.executorId !== principal.userId) return deny("EXECUTOR_IDENTITY_MISMATCH", permissionId);
       if (approval.executorId === approval.requestedBy || approval.executorId === approval.approvedBy) {
