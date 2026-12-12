@@ -1,0 +1,22 @@
+.os-module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:13px}
+.os-module-card{display:flex;flex-direction:column;min-width:0;padding:19px;background:#fff;border:1px solid var(--palma-line);border-radius:10px}
+.os-module-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.os-status{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:5px 9px;border:1px solid;border-radius:999px;font-size:10px;font-weight:700}
+.os-status--active{background:#eaf4ec;border-color:#c5dfca;color:#205c36}
+.os-status--foundation{background:#f5f0e4;border-color:#e4d5b4;color:#795b21}
+.os-status--planned{background:#f2f3f1;border-color:#dfe3dd;color:#68736b}
+.os-module-code{font:10px 'DM Mono',monospace;letter-spacing:.12em;color:#8a968b}
+.os-module-card h3{margin:16px 0 7px;color:var(--palma-forest);font-size:20px;letter-spacing:-.025em}
+.os-module-card>p{min-height:62px;margin:0;color:var(--palma-muted);font-size:12px;line-height:1.6}
+.os-module-card ul{display:grid;gap:7px;margin:17px 0;padding-left:17px;color:#4e6254;font-size:11px;line-height:1.5}
+.os-module-evidence{margin-top:auto;padding:12px;background:var(--palma-soft-2);border-radius:7px}
+.os-module-evidence b{font-size:10px;color:#486452}
+.os-module-evidence p{margin:6px 0 0;color:#657369;font-size:11px;line-height:1.55}
+.os-module-link,.os-module-unavailable{display:flex;justify-content:space-between;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid var(--palma-line);font-size:11px;font-weight:700}
+.os-module-link{color:var(--palma-forest);text-decoration:none}
+.os-module-link:hover{text-decoration:underline;text-underline-offset:3px}
+.os-module-unavailable{color:#89938a;font-weight:500}
+.os-principles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.os-principles p{margin:0;padding:15px;background:var(--palma-soft-2);border-radius:8px;color:#637267;font-size:12px;line-height:1.65}
+.os-principles b{display:block;margin-bottom:5px;color:var(--palma-forest)}
+@media(max-width:640px){.os-module-card>p{min-height:0}.os-module-grid{grid-template-columns:1fr}}
