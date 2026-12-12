@@ -27,8 +27,6 @@ const lines = [
   "  SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid",
   "$$;",
   "CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY);",
-  "GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;",
-  "GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;",
   "CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;",
   "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\" WITH SCHEMA extensions;",
 ];
@@ -44,6 +42,8 @@ for (const [role, attributes] of Object.entries(roleSql)) {
   lines.push(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN CREATE ROLE ${q(role)} ${attributes}; END IF; END $$;`);
 }
 lines.push("GRANT anon, authenticated, service_role TO authenticator;");
+lines.push("GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;");
+lines.push("GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;");
 
 const tablePrivilegeMap = { a: "INSERT", r: "SELECT", w: "UPDATE", d: "DELETE", D: "TRUNCATE", x: "REFERENCES", t: "TRIGGER", m: "MAINTAIN" };
 const sequencePrivilegeMap = { r: "SELECT", w: "UPDATE", U: "USAGE" };
@@ -107,9 +107,6 @@ for (const policy of policies) {
   lines.push(ddl + ";");
 }
 
-const tablePrivilegeMap = { a: "INSERT", r: "SELECT", w: "UPDATE", d: "DELETE", D: "TRUNCATE", x: "REFERENCES", t: "TRIGGER", m: "MAINTAIN" };
-const sequencePrivilegeMap = { r: "SELECT", w: "UPDATE", U: "USAGE" };
-const functionPrivilegeMap = { X: "EXECUTE" };
 for (const item of privileges) {
   if (item.kind !== "table" && item.kind !== "function" && item.kind !== "sequence") continue;
   const [objectPart] = item.name.split("(");
