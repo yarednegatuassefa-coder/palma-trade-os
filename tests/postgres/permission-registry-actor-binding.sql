@@ -28,7 +28,7 @@ BEGIN
     PERFORM public.palma_submit_permission_change_authenticated(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       '20000000-0000-4000-8000-000000000002',
-      'grant', 'role', NULL, 'finance', 'finance.journal.draft', 'allow',
+      'grant', 'role', NULL, 'finance', 'finance.journal.approve', 'allow',
       NULL, NULL, NULL, 'Actor spoofing must fail', 4
     );
     RAISE EXCEPTION 'ACTOR_SPOOFING_DID_NOT_FAIL';
@@ -40,7 +40,7 @@ BEGIN
   proposal_id := public.palma_submit_permission_change_authenticated(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'grant', 'role', NULL, 'finance', 'finance.journal.draft', 'allow',
+    'grant', 'role', NULL, 'finance', 'finance.journal.approve', 'allow',
     NULL, NULL, NULL, 'Actor-bound authenticated proposal', 4
   );
   IF proposal_id IS NULL THEN RAISE EXCEPTION 'Authenticated proposal was not created'; END IF;
@@ -56,7 +56,7 @@ BEGIN
     PERFORM public.palma_submit_permission_change_authenticated(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       '10000000-0000-4000-8000-000000000001',
-      'grant', 'role', NULL, 'finance', 'finance.journal.draft', 'allow',
+      'grant', 'role', NULL, 'finance', 'finance.journal.approve', 'allow',
       NULL, NULL, NULL, 'Service-role spoofing must fail', 4
     );
     RAISE EXCEPTION 'SERVICE_ROLE_IMPERSONATION_DID_NOT_FAIL';
