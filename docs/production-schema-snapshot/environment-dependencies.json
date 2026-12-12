@@ -62,6 +62,36 @@
       "login": true,
       "replication": true,
       "bypassRls": true
+    },
+    {
+      "name": "dashboard_user",
+      "superuser": false,
+      "inherit": true,
+      "createRole": true,
+      "createDb": true,
+      "login": false,
+      "replication": true,
+      "bypassRls": false
+    },
+    {
+      "name": "supabase_auth_admin",
+      "superuser": false,
+      "inherit": false,
+      "createRole": true,
+      "createDb": false,
+      "login": true,
+      "replication": false,
+      "bypassRls": false
+    },
+    {
+      "name": "pg_database_owner",
+      "superuser": false,
+      "inherit": true,
+      "createRole": false,
+      "createDb": false,
+      "login": false,
+      "replication": false,
+      "bypassRls": false
     }
   ],
   "extensions": [
@@ -115,6 +145,50 @@
   "notes": [
     "These are environment dependencies and role attributes, not a complete Supabase platform bootstrap.",
     "Do not create production Supabase roles or recreate managed schemas by copying this file into production.",
-    "Disposable PostgreSQL tests may stub auth.users and auth.uid() for application-schema replay; that does not validate Supabase Auth or Storage."
-  ]
+    "Disposable PostgreSQL tests may stub auth.users and auth.uid() for application-schema replay; that does not validate Supabase Auth or Storage.",
+    "Schema ACLs and additional managed Supabase roles are captured for dependency accounting only. The disposable generator intentionally creates a minimal app-test role model and does not clone Auth, Storage, Vault, dashboard or platform-administration privileges."
+  ],
+  "schemas": {
+    "auth": {
+      "owner": "supabase_admin",
+      "acl": [
+        "supabase_admin=UC/supabase_admin",
+        "anon=U/supabase_admin",
+        "authenticated=U/supabase_admin",
+        "service_role=U/supabase_admin",
+        "supabase_auth_admin=UC/supabase_admin",
+        "dashboard_user=UC/supabase_admin",
+        "postgres=U/supabase_admin"
+      ]
+    },
+    "extensions": {
+      "owner": "postgres",
+      "acl": [
+        "postgres=UC/postgres",
+        "anon=U/postgres",
+        "authenticated=U/postgres",
+        "service_role=U/postgres",
+        "dashboard_user=UC/postgres"
+      ]
+    },
+    "public": {
+      "owner": "pg_database_owner",
+      "acl": [
+        "pg_database_owner=UC/pg_database_owner",
+        "=U/pg_database_owner",
+        "postgres=U/pg_database_owner",
+        "anon=U/pg_database_owner",
+        "authenticated=U/pg_database_owner",
+        "service_role=U/pg_database_owner"
+      ]
+    },
+    "vault": {
+      "owner": "supabase_admin",
+      "acl": [
+        "supabase_admin=UC/supabase_admin",
+        "postgres=U*/supabase_admin",
+        "service_role=U/supabase_admin"
+      ]
+    }
+  }
 }
