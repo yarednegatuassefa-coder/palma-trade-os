@@ -1,0 +1,40 @@
+
+/* Palma Artifact Library */
+.library-shell{max-width:1600px;margin:0 auto}
+.library-hero{padding-top:38px}
+.library-hero h1{font-family:Georgia,serif;font-weight:500;letter-spacing:-.045em}
+.library-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.library-filters{margin-bottom:18px}
+.library-filter-form{display:grid;grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) minmax(160px,1fr) auto;gap:12px;align-items:end}
+.library-filter-form label{display:grid;gap:7px;color:var(--palma-muted);font-size:11px;font-weight:650}
+.library-filter-form input,.library-filter-form select{width:100%;min-width:0;border:1px solid #C9D9CD;border-radius:7px;background:#FFF;color:var(--palma-ink);padding:11px 12px;font:13px 'DM Sans',Arial,sans-serif}
+.library-filter-form input:focus,.library-filter-form select:focus{outline:none;border-color:var(--palma-leaf);box-shadow:var(--focus-ring)}
+.library-filter-actions{display:flex;align-items:center;gap:12px;padding-bottom:2px}
+.library-filter-actions button{border:1px solid var(--palma-forest);border-radius:7px;background:var(--palma-forest);color:#FFF;padding:11px 13px;font-size:12px;font-weight:700;cursor:pointer}
+.library-filter-actions a,.library-empty a{color:var(--palma-forest);font-size:12px;font-weight:700;text-decoration:none}
+.library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.library-card{min-width:0;padding:20px;background:#FFF;border:1px solid var(--palma-line);border-radius:10px;box-shadow:0 1px 2px #123C2008}
+.library-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.library-type,.library-version{display:inline-flex;padding:5px 8px;border-radius:999px;background:var(--palma-soft);color:var(--palma-forest);font-size:10px;font-weight:700}
+.library-version{background:#F3F6F3;color:var(--palma-muted)}
+.library-division{margin:17px 0 6px;color:var(--palma-success);font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+.library-card h2{margin:0;color:var(--palma-forest);font-size:21px;letter-spacing:-.025em}
+.library-description{min-height:42px;color:var(--palma-muted);font-size:12px;line-height:1.6}
+.library-card-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #EAF0EB;color:var(--palma-muted);font-size:10px}
+.library-preview{border-top:1px solid #EAF0EB;padding-top:12px}
+.library-preview summary{color:var(--palma-forest);font-size:12px;font-weight:700;cursor:pointer}
+.library-preview-body{padding:12px 0 0;color:var(--palma-ink);font-size:12px;line-height:1.65}
+.library-preview-body h3{margin:15px 0 5px;color:var(--palma-forest);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.library-preview-body p{margin:4px 0;color:var(--palma-muted)}
+.library-preview-body ul{margin:5px 0;padding-left:20px;color:var(--palma-muted)}
+.library-preview-body pre{max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--palma-soft-2);border:1px solid var(--palma-line);border-radius:7px;padding:14px;color:#314C3A;font:11px/1.65 'DM Mono',monospace}
+.library-card-foot{margin:15px 0 0;color:var(--palma-muted);font-size:10px}
+.library-empty{padding:34px;max-width:850px}
+.library-empty h2{color:var(--palma-forest);font-size:22px}
+.library-empty p{max-width:680px;color:var(--palma-muted);font-size:13px;line-height:1.7}
+.library-empty-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--palma-forest);color:#FFF;font:22px Georgia,serif}
+.library-footer{margin-top:30px}
+@media(max-width:900px){.library-filter-form{grid-template-columns:repeat(2,minmax(0,1fr))}.library-search{grid-column:1/-1}.library-filter-actions{grid-column:1/-1}}
+@media(max-width:640px){.library-hero{padding-top:26px}.library-hero h1{font-size:32px}.library-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.library-grid{grid-template-columns:1fr}.library-filter-form{grid-template-columns:1fr}.library-search,.library-filter-actions{grid-column:1}.library-filter-actions{justify-content:flex-start}.library-card{padding:16px}.library-empty{padding:22px 17px}}
+
+.library-review-queue{margin-top:22px}.library-review-count,.library-review-status{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid #E7D8A8;border-radius:999px;background:#FBF7E9;color:#795D16;font-size:10px;font-weight:700}.library-review-status{white-space:nowrap}
