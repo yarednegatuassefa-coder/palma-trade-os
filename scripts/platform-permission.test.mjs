@@ -8,7 +8,8 @@ const companyB = "company-b";
 const principal = { userId, memberships: [{ company_id: companyA, role: "finance", active: true }] };
 const now = "2026-12-13T12:00:00.000Z";
 const grant = (overrides = {}) => ({ companyId: companyA, subjectType: "role", subjectId: "finance", permissionId: "finance.journal.draft", effect: "allow", active: true, ...overrides });
-const evaluate = (overrides = {}) => evaluatePalmaPermission({ principal, companyId: companyA, resourceCompanyId: companyA, permissionId: "finance.journal.draft", grants: [grant()], evaluatedAt: now, ...overrides });
+const evaluate = (overrides = {}) => evaluatePalmaPermission({ principal, companyId: companyA, resourceCompanyId: companyA, resourceId: "resource-1", permissionId: "finance.journal.draft", grants: [grant()], evaluatedAt: now, ...overrides });
+const approvalFor = (permissionId, overrides = {}) => ({ status: "approved", companyId: companyA, permissionId, resourceId: "journal-1", requestedBy: "maker", approvedBy: userId, ...overrides });
 
 test("permission catalogue has unique, namespaced identifiers and makes no role grants", () => {
   const permissions = listPalmaPermissions();
@@ -50,17 +51,19 @@ test("user-specific grants work without widening other company or role access", 
 });
 
 test("maker-checker permissions require distinct requester and approver", () => {
-  const input = { permissionId: "finance.journal.approve", grants: [grant({ permissionId: "finance.journal.approve" })] };
+  const input = { permissionId: "finance.journal.approve", resourceId: "journal-1", grants: [grant({ permissionId: "finance.journal.approve" })] };
   assert.equal(evaluate(input).code, "INDEPENDENT_APPROVAL_REQUIRED");
-  assert.equal(evaluate({ ...input, approval: { status: "approved", requestedBy: userId, approvedBy: userId } }).code, "MAKER_CHECKER_CONFLICT");
-  assert.equal(evaluate({ ...input, approval: { status: "approved", requestedBy: "maker", approvedBy: "checker" } }).allowed, true);
+  assert.equal(evaluate({ ...input, approval: approvalFor(input.permissionId, { requestedBy: userId, approvedBy: userId }) }).code, "MAKER_CHECKER_CONFLICT");
+  assert.equal(evaluate({ ...input, approval: approvalFor(input.permissionId) }).allowed, true);
+  assert.equal(evaluate({ ...input, approval: approvalFor(input.permissionId, { approvedBy: "someone-else" }) }).code, "APPROVER_IDENTITY_MISMATCH");
+  assert.equal(evaluate({ ...input, approval: approvalFor(input.permissionId, { resourceId: "another-journal" }) }).code, "INDEPENDENT_APPROVAL_REQUIRED");
 });
 
 test("journal posting requires maker, checker and executor to be three distinct people", () => {
-  const input = { permissionId: "finance.journal.post", grants: [grant({ permissionId: "finance.journal.post" })] };
-  assert.equal(evaluate({ ...input, approval: { status: "approved", requestedBy: "maker", approvedBy: "checker", executorId: userId } }).allowed, true);
-  assert.equal(evaluate({ ...input, approval: { status: "approved", requestedBy: userId, approvedBy: "checker", executorId: userId } }).code, "INDEPENDENT_EXECUTOR_REQUIRED");
-  assert.equal(evaluate({ ...input, approval: { status: "approved", requestedBy: "maker", approvedBy: userId, executorId: userId } }).code, "INDEPENDENT_EXECUTOR_REQUIRED");
+  const input = { permissionId: "finance.journal.post", resourceId: "journal-1", grants: [grant({ permissionId: "finance.journal.post" })] };
+  assert.equal(evaluate({ ...input, approval: approvalFor(input.permissionId, { approvedBy: "checker", executorId: userId }) }).allowed, true);
+  assert.equal(evaluate({ ...input, approval: approvalFor(input.permissionId, { requestedBy: userId, approvedBy: "checker", executorId: userId }) }).code, "INDEPENDENT_EXECUTOR_REQUIRED");
+  assert.equal(evaluate({ ...input, approval: approvalFor(input.permissionId, { approvedBy: userId, executorId: userId }) }).code, "INDEPENDENT_EXECUTOR_REQUIRED");
 });
 
 test("permission engine rejects malformed principal and evaluation timestamp", () => {
