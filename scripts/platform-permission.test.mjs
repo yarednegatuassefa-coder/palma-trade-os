@@ -96,6 +96,8 @@ test("permission engine denies unknown permissions and unavailable or malformed 
   assert.equal(evaluate({ grantSnapshot: { ...snapshot(), grantCount: 99 } }).code, "POLICY_MALFORMED");
   assert.equal(evaluate({ grantSnapshot: { ...snapshot(), policyVersion: 99 } }).code, "POLICY_VERSION_MISMATCH");
   assert.equal(evaluate({ grantSnapshot: { ...snapshot(), companyId: companyB } }).code, "POLICY_SCOPE_MISMATCH");
+  assert.equal(evaluate({ grantSnapshot: snapshot([grant()], { loadedAt: "2026-12-13T11:59:29.000Z" }) }).code, "POLICY_SNAPSHOT_STALE");
+  assert.equal(evaluate({ grantSnapshot: snapshot([grant()], { loadedAt: "2026-12-13T12:00:01.000Z" }) }).code, "POLICY_SNAPSHOT_FROM_FUTURE");
 });
 
 test("user-specific grants work without widening other company or role access", () => {
@@ -135,6 +137,7 @@ test("grant snapshot rejects malformed, cross-company, duplicate and invalid rec
   assert.equal(createPalmaGrantSnapshot({ companyId: companyA, policyVersion: 1, loadedAt: now, grants: [grant({ createdAt: "2026-02-31T00:00:00.000Z" })] }).code, "INVALID_GRANT_VALUE");
   assert.equal(createPalmaGrantSnapshot({ companyId: companyA, policyVersion: 1, loadedAt: now, grants: [grant({ extra: "not-allowed" })] }).code, "INVALID_GRANT_FIELDS");
   assert.equal(createPalmaGrantSnapshot({ companyId: companyA, policyVersion: 1, loadedAt: now, grants: [grant({ active: false })] }).code, "INACTIVE_GRANT_MISSING_REVOCATION");
+  assert.equal(createPalmaGrantSnapshot({ companyId: companyA, policyVersion: 1, loadedAt: now, grants: [grant({ active: false, revokedAt: "2026-11-30T00:00:00.000Z" })] }).code, "REVOCATION_PRECEDES_CREATION");
 });
 
 test("grant snapshot is immutable and deterministically ordered", () => {
