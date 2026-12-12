@@ -128,3 +128,54 @@ select defaclobjtype, defaclnamespace::regnamespace::text as schema_name,
 from pg_default_acl
 where defaclnamespace='public'::regnamespace
 order by defaclobjtype,grantor;
+-- 8. Sequence definitions (without reading or copying live sequence values).
+select n.nspname || '.' || c.relname as object_name,
+       pg_get_userbyid(c.relowner) as owner,
+       format('create sequence %I.%I as %s start with %s increment by %s minvalue %s maxvalue %s cache %s %s;',
+         n.nspname,c.relname,format_type(s.seqtypid,null),s.seqstart,s.seqincrement,
+         s.seqmin,s.seqmax,s.seqcache,case when s.seqcycle then 'cycle' else 'no cycle' end) as ddl
+from pg_class c
+join pg_namespace n on n.oid=c.relnamespace
+join pg_sequence s on s.seqrelid=c.oid
+where n.nspname='public' and c.relkind='S'
+order by c.relname;
+
+-- 9. Object owners, comments and explicit ACLs.
+select 'table' as object_type, n.nspname || '.' || c.relname as object_name,
+       pg_get_userbyid(c.relowner) as owner,
+       obj_description(c.oid,'pg_class') as comment,
+       coalesce(array_to_string(c.relacl,E'\n'),'[default ACL]') as acl
+from pg_class c
+join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='public' and c.relkind in ('r','p','v','m','S')
+order by c.relname;
+
+select 'column' as object_type, n.nspname || '.' || c.relname || '.' || a.attname as object_name,
+       col_description(c.oid,a.attnum) as comment
+from pg_class c
+join pg_namespace n on n.oid=c.relnamespace
+join pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped
+where n.nspname='public' and col_description(c.oid,a.attnum) is not null
+order by c.relname,a.attnum;
+
+select 'function' as object_type, n.nspname || '.' || p.proname || '(' ||
+       pg_get_function_identity_arguments(p.oid) || ')' as object_name,
+       pg_get_userbyid(p.proowner) as owner,
+       obj_description(p.oid,'pg_proc') as comment,
+       coalesce(array_to_string(p.proacl,E'\n'),'[default ACL]') as acl
+from pg_proc p
+join pg_namespace n on n.oid=p.pronamespace
+where n.nspname='public'
+order by p.proname,pg_get_function_identity_arguments(p.oid);
+
+select n.nspname as schema_name, pg_get_userbyid(n.nspowner) as owner,
+       coalesce(array_to_string(n.nspacl,E'\n'),'[default ACL]') as acl
+from pg_namespace n
+where n.nspname='public';
+
+-- 10. Default privileges. These are not implied by current object ACLs.
+select defaclobjtype, defaclnamespace::regnamespace::text as schema_name,
+       defaclrole::regrole::text as grantor, defaclacl
+from pg_default_acl
+where defaclnamespace='public'::regnamespace
+order by defaclobjtype,grantor;
