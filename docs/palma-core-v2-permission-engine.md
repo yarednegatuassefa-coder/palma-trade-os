@@ -68,7 +68,7 @@ The permission catalogue maps proposed business actions to relevant database ope
 - Explicit role and user grants.
 - Default deny and inactive/expired grants.
 - Deny-overrides-allow.
-- Company and resource tenant isolation.
+- Company and resource tenant isolation, including mandatory resource-company context and ambiguous-membership rejection.
 - Unknown permissions and unavailable policy data.
 - Maker-checker and three-person journal-posting separation.
 - Invalid principal and policy evaluation time.
