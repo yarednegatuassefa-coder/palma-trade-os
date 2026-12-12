@@ -114,20 +114,6 @@ select schemaname || '.' || matviewname as object_name,
 from pg_matviews where schemaname='public'
 order by 1;
 
--- 8. Explicit grants and default privileges must be reviewed separately
--- before a bootstrap script is considered complete.
-select 'table' as object_type, n.nspname || '.' || c.relname as object_name,
-       coalesce(array_to_string(c.relacl, E'\n'),'[default ACL]') as acl
-from pg_class c
-join pg_namespace n on n.oid=c.relnamespace
-where n.nspname='public' and c.relkind in ('r','p','v','m','S')
-order by c.relname;
-
-select defaclobjtype, defaclnamespace::regnamespace::text as schema_name,
-       defaclrole::regrole::text as grantor, defaclacl
-from pg_default_acl
-where defaclnamespace='public'::regnamespace
-order by defaclobjtype,grantor;
 -- 8. Sequence definitions (without reading or copying live sequence values).
 select n.nspname || '.' || c.relname as object_name,
        pg_get_userbyid(c.relowner) as owner,
