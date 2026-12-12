@@ -117,7 +117,7 @@ BEGIN
     RAISE EXCEPTION 'Regrant did not create a new immutable grant version';
   END IF;
 END
-$;
+$$;
 RESET ROLE;
 
 DO $$
