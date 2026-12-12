@@ -36,7 +36,9 @@ Do not place a current-state snapshot into the ordinary production migration str
 
 - A complete, versioned application-schema metadata snapshot with no business-row data, including default privileges and explicit Supabase-managed dependency boundaries.
 - Every table, constraint, index, function, trigger, view, policy, grant and default privilege accounted for.
-- A disposable PostgreSQL 17 replay that succeeds from an empty database.
+- A disposable PostgreSQL 17 replay that succeeds from an empty database. **Implemented in CI:** the generator reconstructs the captured 25-table application schema, constraints, indexes, routines, triggers, RLS policies and default privileges; smoke tests verify object counts and two-tenant isolation.
+- The candidate PALMA Core permission-registry SQL is applied only after this replay in CI; proposal, independent approval, apply, version increment, snapshot, revocation, self-approval rejection and privilege-boundary tests pass.
+- This is structural replay and selected behaviour evidence, not yet a definition-by-definition comparison against a fresh live production catalog export.
 - Schema-diff evidence showing the replay matches the intended baseline.
 - Two-company RLS and privilege tests pass.
 - Production backup and restore are demonstrated without modifying production.
