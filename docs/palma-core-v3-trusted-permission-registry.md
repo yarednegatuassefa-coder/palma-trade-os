@@ -1,6 +1,6 @@
 # PALMA Core v3 — Trusted Permission Registry Design
 
-**Status:** Snapshot contract implemented; candidate registry schema, controlled proposal/approval/apply functions and snapshot RPC are implemented as a proposal-only SQL artifact and have passed disposable PostgreSQL 17 tests against the reconstructed PALMA application schema. No production migration, trusted application repository or business-command integration is enabled.
+**Status:** Snapshot contract implemented; candidate registry schema, controlled proposal/approval/apply functions and snapshot RPC are implemented as a proposal-only SQL artifact and have passed disposable PostgreSQL 17 tests against the reconstructed PALMA application schema. No production migration or business-command integration is enabled. A server-only repository foundation now resolves the caller's cookie-bound company membership, calls the service-role-only snapshot RPC, and validates the returned snapshot; it is fail-closed when `SUPABASE_SERVICE_ROLE_KEY` is unavailable. The repository is not yet called by transactional business commands or runtime-verified against the deployed Supabase project.
 
 ## 1. Objective
 
@@ -81,7 +81,7 @@ No founder, finance or operations role is automatically granted registry-adminis
 
 The candidate contains a canonical permission catalogue, company policy versions, explicit registry-administrator grants and revocations, permission grants and revocations, immutable change proposals, independent approvals and one-time application records. No Founder, Finance or Operations role is automatically a registry administrator. Initial registry administrators are not seeded; they require a separately controlled bootstrap decision. The SQL exposes a service-role-only snapshot function that returns active grants in the shape consumed by the TypeScript snapshot validator. The snapshot intentionally omits revoked historical grant rows; the append-only revocation table preserves that history, while grant versions allow a later regrant.
 
-The proposal also applies append-only mutation guards, enables RLS on all registry tables, removes direct table privileges from `anon` and `authenticated`, restricts writes to controlled functions or the explicit trusted bootstrap path, and limits RPC execution to `service_role`. CI tests prove proposal, independent approval, application, policy-version increment, snapshot generation, revocation, self-approval rejection and direct privilege boundaries. This is disposable-environment evidence, not production security certification.
+The proposal also applies append-only mutation guards, enables RLS on all registry tables, removes direct table privileges from `anon` and `authenticated`, restricts writes to controlled functions or the explicit trusted bootstrap path, and limits RPC execution to `service_role`. CI tests prove proposal, independent approval, application, policy-version increment, idempotent application, stale-proposal rejection, revocation, regrant with a new grant version, self-approval rejection, direct privilege boundaries and end-to-end compatibility between the SQL snapshot RPC and the TypeScript validator. This is disposable-environment evidence, not production security certification.
 
 ## 4. Transactional read contract
 
@@ -121,8 +121,9 @@ The Supabase Data API exposure setting and database grants must be checked separ
 
 - Complete a definition-level schema comparison against a fresh read-only production catalog export; the current replay proves structural counts and selected RLS behaviour, not exact live-schema equivalence.
 - Review the candidate SQL, SECURITY DEFINER ownership, Supabase Data API exposure, grants and bootstrap administrator procedure.
-- Implement a server-only trusted repository that obtains the authenticated principal from the cookie-bound session, scopes every call to verified company membership and never accepts browser-supplied snapshots or approval records.
+- Configure `SUPABASE_SERVICE_ROLE_KEY` only in the server-side runtime, verify the repository against the deployed Supabase RPC, and confirm the secret is absent from client bundles and browser responses.
+- Wire the server-only repository into domain command handlers; it currently exists as an isolated foundation and is not yet used to authorize writes.
 - Integrate the evaluator with transactional domain commands. High-risk authorization and mutation must share a transaction or recheck the policy version at commit.
-- Add concurrency, stale proposal, revocation race, restore and failure-rollback tests.
+- Add concurrent apply/revocation race, restore and failure-rollback tests; stale-version and idempotency cases are already covered in disposable PostgreSQL CI.
 
 No production registry table or policy has been created. The candidate remains outside the migration stream and production deployment requires a separate explicit approval.
