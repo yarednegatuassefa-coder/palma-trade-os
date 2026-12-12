@@ -36,9 +36,10 @@ test("PALMA capability catalogue has valid owners and non-empty feature definiti
       if (capability.features) assert.ok(capability.features.length > 0, capability.id);
     }
   }
+  const businessCapabilityIds = new Set(catalogue.businessCapabilities.map((capability) => capability.id));
   for (const pack of catalogue.industryPacks) {
     assert.ok(pack.composes.length > 0, pack.id);
-    for (const owner of pack.composes) assert.ok(ids.has(owner), pack.id);
+    for (const capabilityId of pack.composes) assert.ok(businessCapabilityIds.has(capabilityId), `${pack.id} composes unknown business capability ${capabilityId}`);
   }
 });
 
