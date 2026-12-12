@@ -31,6 +31,7 @@ DECLARE
   v_proposal uuid;
   v_self_proposal uuid;
   v_revoke_proposal uuid;
+  v_regrant_proposal uuid;
   v_grant_id uuid;
   v_version integer;
   v_snapshot jsonb;
@@ -96,7 +97,26 @@ BEGIN
   IF (SELECT count(*) FROM public.palma_permission_revocations WHERE grant_id = v_grant_id) <> 1 THEN
     RAISE EXCEPTION 'Immutable revocation event was not recorded';
   END IF;
-END $$;
+
+  v_regrant_proposal := public.palma_submit_permission_change(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    'grant', 'role', NULL, 'finance', 'finance.journal.draft', 'allow',
+    NULL, NULL, NULL, 'Regrant after immutable revocation', 3
+  );
+  PERFORM public.palma_record_permission_approval(
+    v_regrant_proposal, '20000000-0000-4000-8000-000000000002', 'approved', 'Independent regrant approval'
+  );
+  v_version := public.palma_apply_permission_change(
+    v_regrant_proposal, '20000000-0000-4000-8000-000000000002'
+  );
+  IF v_version <> 4 THEN RAISE EXCEPTION 'Expected policy version 4 after regrant, got %', v_version; END IF;
+  v_snapshot := public.palma_get_permission_snapshot('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  IF jsonb_array_length(v_snapshot->'grants') <> 1
+     OR (v_snapshot->'grants'->0->>'grantVersion')::integer <> 2 THEN
+    RAISE EXCEPTION 'Regrant did not create a new immutable grant version';
+  END IF;
+END $;
 RESET ROLE;
 
 DO $$
