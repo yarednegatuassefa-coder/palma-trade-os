@@ -24,7 +24,7 @@ Provide one server-side method for PALMA applications to resolve the currently a
 - `no-active-membership`: authenticated user with no active company membership.
 - `authorized`: verified user plus validated active membership records.
 
-A valid membership contains the exact company ID, a role from the current database constraint and `active: true`. Duplicate active memberships for one company are rejected rather than choosing a role arbitrarily.
+A valid membership contains the exact company ID, a role from the current database constraint and `active: true`. Duplicate active memberships for one company are rejected rather than choosing a role arbitrarily. `resolvePalmaCompanyContext(companyId)` authorises a requested company only by exact matching against this verified membership set; a caller-supplied ID never grants access.
 
 ## Explicit limits
 
@@ -34,7 +34,7 @@ No service-role client is used. No production schema, RLS policy, membership rec
 
 ## Adoption
 
-The home workspace, PALMA OS control centre and capability catalogue use this resolver. New server routes and server actions should use this contract rather than writing their own authentication/membership query. Before migrating more workflows, add action-specific permission contracts and negative tests.
+The home workspace, PALMA OS control centre and capability catalogue use this resolver. New server routes and server actions should use this contract rather than writing their own authentication/membership query. Company-specific operations should use `resolvePalmaCompanyContext(companyId)` before domain work. Before migrating more workflows, add action-specific permission contracts and negative tests.
 
 ## Tests
 
