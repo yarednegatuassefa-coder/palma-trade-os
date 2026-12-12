@@ -115,7 +115,7 @@ These are platform-wide requirements, not new divisions. They must be implemente
 
 The capability catalogue defines **scope**, not delivery status. The 12-division registry remains the authoritative source for division-level status.
 
-Every feature implementation must additionally be tracked as one of:
+When implementation begins, each feature must additionally be tracked as one of:
 - **Planned:** no usable implementation.
 - **Foundation:** partial infrastructure or limited workflow exists.
 - **Implemented:** code and automated tests exist, but production readiness is not yet established.
