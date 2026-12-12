@@ -8,7 +8,8 @@
     ],
     "risk": "low",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "procurement.request.create",
@@ -19,7 +20,8 @@
     ],
     "risk": "medium",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "procurement.request.update",
@@ -30,7 +32,8 @@
     ],
     "risk": "medium",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "procurement.request.delete",
@@ -41,7 +44,8 @@
     ],
     "risk": "high",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "procurement.purchase_order.create",
@@ -52,7 +56,8 @@
     ],
     "risk": "high",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "procurement.purchase_order.update",
@@ -63,7 +68,8 @@
     ],
     "risk": "high",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "procurement.purchase_order.delete",
@@ -74,7 +80,8 @@
     ],
     "risk": "critical",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "procurement.invoice.record",
@@ -85,7 +92,8 @@
     ],
     "risk": "medium",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "procurement.invoice.update",
@@ -96,7 +104,8 @@
     ],
     "risk": "high",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "finance.accounting_period.manage",
@@ -108,7 +117,8 @@
     ],
     "risk": "critical",
     "approval": "maker_checker",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
   },
   {
     "id": "finance.chart_of_accounts.manage",
@@ -120,7 +130,8 @@
     ],
     "risk": "critical",
     "approval": "maker_checker",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
   },
   {
     "id": "finance.journal.draft",
@@ -132,7 +143,8 @@
     ],
     "risk": "high",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "finance.journal.delete_draft",
@@ -143,7 +155,8 @@
     ],
     "risk": "critical",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "finance.journal.approve",
@@ -152,7 +165,8 @@
     "databaseOperations": [],
     "risk": "critical",
     "approval": "maker_checker",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
   },
   {
     "id": "finance.journal.post",
@@ -161,7 +175,8 @@
     "databaseOperations": [],
     "risk": "critical",
     "approval": "maker_checker_independent_executor",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "executor"
   },
   {
     "id": "finance.cash_transaction.record",
@@ -173,7 +188,8 @@
     ],
     "risk": "high",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "inventory.movement.record",
@@ -185,7 +201,8 @@
     ],
     "risk": "high",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "documents.record",
@@ -197,7 +214,8 @@
     ],
     "risk": "medium",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "documents.delete",
@@ -208,7 +226,8 @@
     ],
     "risk": "high",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "commercial.evidence.record",
@@ -220,7 +239,8 @@
     ],
     "risk": "medium",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "commercial.evidence.delete",
@@ -231,7 +251,8 @@
     ],
     "risk": "high",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   },
   {
     "id": "audit.events.read",
@@ -242,6 +263,7 @@
     ],
     "risk": "low",
     "approval": "none",
-    "implementationStatus": "catalog_only_no_role_grants"
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   }
 ]
