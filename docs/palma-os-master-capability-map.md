@@ -101,7 +101,7 @@ Industry packs compose capabilities; they do not fork the platform or duplicate 
 - **Hospitality and food service:** property/room operations, reservations, restaurant/POS, recipes, inventory, workforce and maintenance.
 - **Construction and real estate:** projects/sites, BOQ, procurement, contractors, variations, properties, leases and project cash flow.
 - **Professional and technology services:** client engagements, projects, resource utilisation, time capture, recurring billing and service-level agreements.
-- **Investment and holding operations:** investment proposals, approvals, portfolio register, treasury, performance, related-party and conflict controls.
+- **Investment and holding operations:** investment proposals, approvals, portfolio register, treasury, portfolio valuation and performance analysis, scenario modelling, related-party and conflict controls.
 
 Industry packs should be activated only when PALMA has a real operating need, appropriate licensing and verified local legal requirements.
 
