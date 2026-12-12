@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "../../actions";
-import { createClient } from "../../../lib/supabase/server";
+import { resolvePalmaPrincipal } from "../../../lib/platform/server/principal";
 import { palmaModules } from "../../../lib/platform/modules";
 import catalogue from "../../../lib/platform/capabilities.json";
 
@@ -25,21 +25,14 @@ function CapabilityGroup({ title, description, entries }: { title: string; descr
 }
 
 export default async function PalmaCapabilitiesPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const resolution = await resolvePalmaPrincipal();
+  if (resolution.status === "unauthenticated") redirect("/login");
 
-  const { data: memberships, error } = await supabase
-    .from("company_memberships")
-    .select("company_id, role, active")
-    .eq("user_id", user.id)
-    .eq("active", true);
-
-  if (error || !memberships?.length) {
+  if (resolution.status !== "authorized") {
     return <main className="workspace-shell"><section className="workspace-card">
       <p className="eyebrow">PALMA OS / ACCESS CONTROL</p>
-      <h1>Company access could not be verified.</h1>
-      <p>{error?.message ?? "An active company membership is required to view the PALMA capability catalogue."}</p>
+      <h1>{resolution.status === "no-active-membership" ? "Company membership required." : "Company access could not be verified."}</h1>
+      <p>{resolution.status === "no-active-membership" ? "An active company membership is required to view the PALMA capability catalogue." : "PALMA could not safely resolve your identity or company access. Please try again or contact an authorised administrator."}</p>
       <form action={signOut}><button className="quiet-button">Sign out</button></form>
     </section></main>;
   }
