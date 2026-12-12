@@ -8,7 +8,7 @@ const OPTIONAL_GRANT_KEYS = ["validFrom", "validUntil", "revokedAt"];
 const GRANT_KEYS = new Set([...REQUIRED_GRANT_KEYS, ...OPTIONAL_GRANT_KEYS]);
 
 const failure = (code, index = null) => Object.freeze({ ok: false, code, index });
-const isInstant = (value) => typeof value === "string" && ISO_INSTANT.test(value) && Number.isFinite(Date.parse(value));
+const isInstant = (value) => typeof value === "string" && ISO_INSTANT.test(value) && Number.isFinite(Date.parse(value)) && new Date(Date.parse(value)).toISOString() === value;
 
 /**
  * Validate and freeze a complete server-loaded grant snapshot.
