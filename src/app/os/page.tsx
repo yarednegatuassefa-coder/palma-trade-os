@@ -1,31 +1,25 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "../actions";
-import { createClient } from "../../lib/supabase/server";
+import { resolvePalmaPrincipal } from "../../lib/platform/server/principal";
 import { getPalmaModuleStatusLabel, palmaModuleLayers, palmaModules } from "../../lib/platform/modules";
 
 export const dynamic = "force-dynamic";
 
 export default async function PalmaOSPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const resolution = await resolvePalmaPrincipal();
+  if (resolution.status === "unauthenticated") redirect("/login");
 
-  const { data: memberships, error } = await supabase
-    .from("company_memberships")
-    .select("company_id, role, active")
-    .eq("user_id", user.id)
-    .eq("active", true);
-
-  if (error || !memberships?.length) {
+  if (resolution.status !== "authorized") {
     return <main className="workspace-shell"><section className="workspace-card">
       <p className="eyebrow">PALMA OS / ACCESS CONTROL</p>
-      <h1>{error ? "Company access could not be verified." : "Company membership required."}</h1>
-      <p>{error?.message ?? "Your account is authenticated, but no active company membership is assigned. An authorised founder must provision access."}</p>
+      <h1>{resolution.status === "no-active-membership" ? "Company membership required." : "Company access could not be verified."}</h1>
+      <p>{resolution.status === "no-active-membership" ? "Your account is authenticated, but no active company membership is assigned. An authorised founder must provision access." : "PALMA could not safely resolve your identity or company access. Please try again or contact an authorised administrator."}</p>
       <form action={signOut}><button className="quiet-button">Sign out</button></form>
     </section></main>;
   }
 
+  const { user, memberships } = resolution.principal;
   const activeCount = palmaModules.filter((module) => module.status === "active").length;
   const foundationCount = palmaModules.filter((module) => module.status === "foundation").length;
   const plannedCount = palmaModules.filter((module) => module.status === "planned").length;
