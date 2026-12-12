@@ -57,6 +57,7 @@ export function createPalmaGrantSnapshot({ companyId, policyVersion, loadedAt, g
     }
     if (grant.active && grant.revokedAt) return failure("ACTIVE_GRANT_HAS_REVOCATION", index);
     if (!grant.active && !grant.revokedAt) return failure("INACTIVE_GRANT_MISSING_REVOCATION", index);
+    if (grant.revokedAt && Date.parse(grant.revokedAt) < Date.parse(grant.createdAt)) return failure("REVOCATION_PRECEDES_CREATION", index);
 
     if (grantIds.has(grant.grantId)) return failure("DUPLICATE_GRANT_ID", index);
     grantIds.add(grant.grantId);
