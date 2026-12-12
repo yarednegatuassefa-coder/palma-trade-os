@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { parseActiveMemberships, findCompanyMembership, getAuthorizedCompanyIds, PALMA_COMPANY_ROLES } from "../src/lib/platform/server/membership-policy.mjs";
 const schemaConstraints = JSON.parse(readFileSync(new URL("../docs/production-schema-snapshot/constraints.json", import.meta.url), "utf8"));
 const membershipRoleConstraint = schemaConstraints.find((entry) => entry.table_name === "public.company_memberships" && entry.conname === "company_memberships_role_check");
