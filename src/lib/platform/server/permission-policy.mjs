@@ -1,0 +1,64 @@
+import catalog from "./permission-catalog.json" with { type: "json" };
+
+const CATALOG = new Map(catalog.map((permission) => [permission.id, permission]));
+
+const deny = (code, permissionId = null) => Object.freeze({ allowed: false, code, permissionId });
+
+/**
+ * Evaluate an action against a trusted, server-loaded grant snapshot.
+ * This is an application policy check; PostgreSQL RLS and domain invariants
+ * remain independent enforcement layers.
+ *
+ * Never accept grants or approval evidence directly from an untrusted client.
+ */
+export function evaluatePalmaPermission({ principal, companyId, resourceCompanyId, permissionId, grants, approval = null, evaluatedAt }) {
+  if (!principal || typeof principal.userId !== "string" || !principal.userId) return deny("INVALID_PRINCIPAL", permissionId ?? null);
+  if (typeof companyId !== "string" || !companyId) return deny("INVALID_COMPANY", permissionId ?? null);
+  if (resourceCompanyId !== undefined && resourceCompanyId !== companyId) return deny("CROSS_COMPANY_RESOURCE", permissionId ?? null);
+  if (!Array.isArray(principal.memberships)) return deny("INVALID_MEMBERSHIP_CONTEXT", permissionId ?? null);
+
+  const membership = principal.memberships.find((item) => item && item.active === true && item.company_id === companyId);
+  if (!membership) return deny("NO_ACTIVE_COMPANY_MEMBERSHIP", permissionId ?? null);
+
+  const permission = CATALOG.get(permissionId);
+  if (!permission) return deny("UNKNOWN_PERMISSION", permissionId ?? null);
+  if (!Array.isArray(grants)) return deny("POLICY_UNAVAILABLE", permissionId);
+
+  const now = Date.parse(evaluatedAt);
+  if (!Number.isFinite(now)) return deny("INVALID_POLICY_EVALUATION_TIME", permissionId);
+
+  const applicable = grants.filter((grant) => {
+    if (!grant || grant.companyId !== companyId || grant.permissionId !== permissionId || grant.active !== true) return false;
+    const subjectMatches = grant.subjectType === "user"
+      ? grant.subjectId === principal.userId
+      : grant.subjectType === "role" && grant.subjectId === membership.role;
+    if (!subjectMatches) return false;
+    if (grant.validFrom && (!Number.isFinite(Date.parse(grant.validFrom)) || now < Date.parse(grant.validFrom))) return false;
+    if (grant.validUntil && (!Number.isFinite(Date.parse(grant.validUntil)) || now >= Date.parse(grant.validUntil))) return false;
+    return grant.effect === "allow" || grant.effect === "deny";
+  });
+
+  if (applicable.some((grant) => grant.effect === "deny")) return deny("EXPLICIT_DENY", permissionId);
+  if (!applicable.some((grant) => grant.effect === "allow")) return deny("NO_EXPLICIT_GRANT", permissionId);
+
+  if (permission.approval === "maker_checker" || permission.approval === "maker_checker_independent_executor") {
+    if (!approval || approval.status !== "approved" ||
+        typeof approval.requestedBy !== "string" || !approval.requestedBy ||
+        typeof approval.approvedBy !== "string" || !approval.approvedBy) {
+      return deny("INDEPENDENT_APPROVAL_REQUIRED", permissionId);
+    }
+    if (approval.requestedBy === approval.approvedBy) return deny("MAKER_CHECKER_CONFLICT", permissionId);
+    if (permission.approval === "maker_checker_independent_executor") {
+      if (approval.executorId !== principal.userId) return deny("EXECUTOR_IDENTITY_MISMATCH", permissionId);
+      if (approval.executorId === approval.requestedBy || approval.executorId === approval.approvedBy) {
+        return deny("INDEPENDENT_EXECUTOR_REQUIRED", permissionId);
+      }
+    }
+  }
+
+  return Object.freeze({ allowed: true, code: "EXPLICIT_GRANT", permissionId, companyId, role: membership.role });
+}
+
+export function listPalmaPermissions() {
+  return catalog.map((permission) => ({ ...permission }));
+}
