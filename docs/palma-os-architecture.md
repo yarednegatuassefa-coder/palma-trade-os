@@ -8,7 +8,7 @@
 
 PALMA OS is the parent enterprise operating platform. PALMA ERP is the first major business application running on it. The platform is not a collection of twelve independent products by default: each capability is a bounded module, and it becomes a separately deployable application only when its lifecycle, security boundary, user journey or commercial model justifies that separation.
 
-PALMA's governing AI strategy is defined in `docs/palma-agent-native-architecture.md`: model-independent, agent-native and transaction-authoritative. This is an architectural contract, not a claim that agent infrastructure is already implemented. The canonical product register is `src/lib/platform/modules.json`. The detailed scope catalogue is `src/lib/platform/capabilities.json`, documented in `docs/palma-os-master-capability-map.md`. The authenticated `/os` control centre reads the product register and displays division-level delivery status and evidence. The capability catalogue defines intended scope; it does not imply implementation.
+PALMA's governing AI strategy is defined in `docs/palma-agent-native-architecture.md`: model-independent, agent-native and transaction-authoritative. This is an architectural contract, not a claim that agent infrastructure is already implemented. The canonical product register is `src/lib/platform/modules.json`. The detailed scope catalogue is `src/lib/platform/capabilities.json`, documented in `docs/palma-os-master-capability-map.md`. The authenticated `/os` control centre reads the product register and displays division-level delivery status and evidence. The capability catalogue defines intended scope; it does not imply implementation. PALMA Core v1 has begun extracting authenticated principal and active company-membership resolution into `src/lib/platform/server/principal.ts`; see `docs/palma-core-v1-principal-contract.md` and `docs/palma-core-existing-authorization-inventory.md`. This is not yet a complete role-to-permission service.
 
 ## 2. Product boundaries
 
@@ -79,11 +79,11 @@ The module registry's evidence statement must be updated when status changes. A 
 ## 6. Delivery sequence
 
 ### Stage A — Establish the platform contract
-1. Maintain the central module registry and authenticated OS control centre.
-2. Define shared organisation and permission contracts from existing ERP membership behaviour.
+1. Maintain the central module registry and authenticated OS control centre. **Foundation implemented in PR #63; CI verification pending.**
+2. Extract authenticated principal and active membership resolution from existing ERP behaviour. **Core v1 foundation implemented in PR #63; full permission contracts remain outstanding.**
 3. Reconstruct and validate the production database baseline in disposable PostgreSQL 17 before further finance migrations.
 4. Establish domain ownership, service boundaries and migration conventions.
-5. Add security and module-registry tests to CI.
+5. Add security, principal-resolution and module-registry tests to CI.
 
 ### Stage B — Complete the ERP transaction backbone
 1. Procurement authority and approval.
