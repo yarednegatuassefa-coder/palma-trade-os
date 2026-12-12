@@ -228,8 +228,11 @@ BEGIN
     SELECT 1 FROM public.palma_registry_admin_grants a
     WHERE a.company_id = p_company_id AND a.user_id = p_actor_id AND a.can_propose
       AND NOT EXISTS (SELECT 1 FROM public.palma_registry_admin_revocations r WHERE r.grant_id = a.grant_id)
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.company_memberships m
+    WHERE m.company_id = p_company_id AND m.user_id = p_actor_id AND m.active
   ) THEN
-    RAISE EXCEPTION 'Actor is not an active permission-registry proposer for this company';
+    RAISE EXCEPTION 'Actor is not an active company member and permission-registry proposer';
   END IF;
   INSERT INTO public.palma_company_policy_versions (company_id, policy_version, updated_by)
   VALUES (p_company_id, 1, p_actor_id) ON CONFLICT (company_id) DO NOTHING;
@@ -249,8 +252,11 @@ BEGIN
     ELSIF p_subject_type NOT IN ('user','role') THEN
       RAISE EXCEPTION 'Invalid permission subject type';
     END IF;
-    IF p_subject_type = 'user' AND NOT EXISTS (SELECT 1 FROM auth.users WHERE id = p_subject_user_id) THEN
-      RAISE EXCEPTION 'Permission subject user does not exist';
+    IF p_subject_type = 'user' AND NOT EXISTS (
+      SELECT 1 FROM public.company_memberships
+      WHERE company_id = p_company_id AND user_id = p_subject_user_id AND active
+    ) THEN
+      RAISE EXCEPTION 'Permission subject must be an active member of this company';
     END IF;
     IF p_valid_from IS NOT NULL AND p_valid_until IS NOT NULL AND p_valid_from >= p_valid_until THEN
       RAISE EXCEPTION 'Permission grant validity window is invalid';
