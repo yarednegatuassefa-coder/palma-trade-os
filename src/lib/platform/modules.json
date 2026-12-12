@@ -11,7 +11,7 @@
       "Policy and configuration registry",
       "Shared tenancy context"
     ],
-    "currentEvidence": "Shared server-side principal and exact company-context resolution are used by the ERP workspace and PALMA OS routes. PALMA Core has a namespaced permission catalogue, deny-by-default evaluator, explicit company/resource scope, deny precedence, maker-checker and independent-executor rules, plus strict versioned grant-snapshot validation with stale-snapshot rejection. A candidate append-only grant/revocation registry, explicit registry-admin grants, proposal/approval/apply workflow and service-role-only snapshot RPC now pass disposable PostgreSQL 17 tests. No initial registry administrators are seeded, no trusted application repository is connected, and no production command authorization integration exists.",
+    "currentEvidence": "Shared server-side principal and exact company-context resolution are used by the ERP workspace and PALMA OS routes. PALMA Core has a namespaced permission catalogue, deny-by-default evaluator, explicit company/resource scope, deny precedence, maker-checker and independent-executor rules, plus strict versioned grant-snapshot validation. A candidate append-only grant/revocation registry, explicit registry-admin grants, proposal/approval/apply workflow and service-role-only snapshot RPC pass disposable PostgreSQL 17 tests, including stale proposal, idempotency, revocation/regrant and SQL-to-TypeScript snapshot validation. A server-only repository foundation resolves cookie-bound company membership before loading and validating the RPC snapshot; it is not yet runtime-configured or connected to business commands. No production migration has run.",
     "route": "/os"
   },
   {
