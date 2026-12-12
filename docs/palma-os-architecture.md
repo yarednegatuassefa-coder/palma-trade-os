@@ -8,7 +8,7 @@
 
 PALMA OS is the parent enterprise operating platform. PALMA ERP is the first major business application running on it. The platform is not a collection of twelve independent products by default: each capability is a bounded module, and it becomes a separately deployable application only when its lifecycle, security boundary, user journey or commercial model justifies that separation.
 
-The initial product register is `src/lib/platform/modules.json`. The authenticated `/os` control centre reads that registry and displays delivery status and evidence.
+The canonical product register is `src/lib/platform/modules.json`. The detailed scope catalogue is `src/lib/platform/capabilities.json`, documented in `docs/palma-os-master-capability-map.md`. The authenticated `/os` control centre reads the product register and displays division-level delivery status and evidence. The capability catalogue defines intended scope; it does not imply implementation.
 
 ## 2. Product boundaries
 
@@ -16,7 +16,7 @@ The initial product register is `src/lib/platform/modules.json`. The authenticat
 |---|---|---|
 | Shared platform | Core, Workflow, Documents, Connect, Governance, AI | Reusable identity, orchestration, records, integration, controls and governed assistance |
 | Business applications | ERP, Finance, Commerce, People | Domain workflows and authoritative business transactions |
-| Intelligence | Intelligence, Analytics | Analysis, forecasts, exception management and executive measurement |
+| Intelligence | Intelligence, Analytics | Analysis, forecasts, exception management and executive measurement |\n\nThe product architecture also has two cross-cutting dimensions that are not additional divisions: **experience and ecosystem** (customer, supplier, employee, partner, management and developer portals) and **industry solution packs** (composed configurations for trading/distribution, agriculture, hospitality, construction/real estate, professional services and investment/holding operations).
 
 PALMA Finance is initially a finance domain within the ERP, not a second ledger. It may become an independently deployable product later, but there must remain one authoritative accounting subledger/general ledger per legal entity and accounting basis. PALMA Analytics and PALMA Intelligence are related but distinct: Analytics reports governed facts and KPIs; Intelligence evaluates evidence, scenarios, exceptions and decisions.
 
@@ -74,7 +74,7 @@ PALMA Finance is initially a finance domain within the ERP, not a second ledger.
 - **Foundation exists:** Some reusable infrastructure or domain capability exists, but the division is incomplete or not independently production-proven.
 - **Planned:** No complete implementation is available. Draft pull requests and design documents do not change this status.
 
-The module registry's evidence statement must be updated when status changes. A UI route alone is not sufficient evidence.
+The module registry's evidence statement must be updated when status changes. A UI route alone is not sufficient evidence. Feature-level progress is tracked separately as planned, foundation, implemented, verified or production-ready; a draft, mockup or passing unit test alone cannot establish production readiness.
 
 ## 6. Delivery sequence
 
