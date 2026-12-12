@@ -1,9 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseActiveMemberships, findCompanyMembership, getAuthorizedCompanyIds } from "../src/lib/platform/server/membership-policy.mjs";
+import { parseActiveMemberships, findCompanyMembership, getAuthorizedCompanyIds, PALMA_COMPANY_ROLES } from "../src/lib/platform/server/membership-policy.mjs";
+const schemaConstraints = JSON.parse(readFileSync(new URL("../docs/production-schema-snapshot/constraints.json", import.meta.url), "utf8"));
+const membershipRoleConstraint = schemaConstraints.find((entry) => entry.table_name === "public.company_memberships" && entry.conname === "company_memberships_role_check");
 
 const companyA = "00000000-0000-4000-8000-000000000001";
 const companyB = "00000000-0000-4000-8000-000000000002";
+
+test("PALMA Core role vocabulary matches the captured production membership constraint", () => {
+  assert.ok(membershipRoleConstraint);
+  const databaseRoles = [...membershipRoleConstraint.definition.matchAll(/'([a-z_]+)'::text/g)].map((match) => match[1]).sort();
+  assert.deepEqual([...PALMA_COMPANY_ROLES].sort(), databaseRoles);
+});
 
 test("membership resolver accepts only known roles and active membership records", () => {
   assert.deepEqual(parseActiveMemberships([
