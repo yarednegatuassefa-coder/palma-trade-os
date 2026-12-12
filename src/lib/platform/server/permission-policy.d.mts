@@ -29,7 +29,7 @@ export interface PalmaPermissionDecision {
 export function evaluatePalmaPermission(input: {
   principal: PalmaPermissionPrincipal;
   companyId: string;
-  resourceCompanyId?: string;
+  resourceCompanyId: string;
   permissionId: string;
   grants: PalmaPermissionGrant[];
   approval?: PalmaApprovalEvidence | null;
