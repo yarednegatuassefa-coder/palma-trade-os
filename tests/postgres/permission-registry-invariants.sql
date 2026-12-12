@@ -49,6 +49,9 @@ BEGIN
     v_proposal, '20000000-0000-4000-8000-000000000002'
   );
   IF v_version <> 2 THEN RAISE EXCEPTION 'Expected policy version 2, got %', v_version; END IF;
+  IF public.palma_apply_permission_change(v_proposal, '20000000-0000-4000-8000-000000000002') <> 2 THEN
+    RAISE EXCEPTION 'Applying the same proposal twice must be idempotent';
+  END IF;
 
   v_snapshot := public.palma_get_permission_snapshot('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
   IF (v_snapshot->>'policyVersion')::integer <> 2 OR jsonb_array_length(v_snapshot->'grants') <> 1 THEN
@@ -96,6 +99,26 @@ BEGIN
   END IF;
   IF (SELECT count(*) FROM public.palma_permission_revocations WHERE grant_id = v_grant_id) <> 1 THEN
     RAISE EXCEPTION 'Immutable revocation event was not recorded';
+  END IF;
+
+  PERFORM public.palma_record_permission_approval(
+    v_self_proposal, '20000000-0000-4000-8000-000000000002', 'approved', 'Approval after another policy change'
+  );
+  BEGIN
+    PERFORM public.palma_apply_permission_change(
+      v_self_proposal, '20000000-0000-4000-8000-000000000002'
+    );
+    RAISE EXCEPTION 'STALE_POLICY_DID_NOT_FAIL';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'STALE_POLICY_DID_NOT_FAIL' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'Permission proposal is stale; current policy version is 3%' THEN RAISE; END IF;
+  END;
+  IF EXISTS (
+    SELECT 1 FROM public.palma_permission_grants
+    WHERE company_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+      AND permission_id = 'finance.journal.approve'
+  ) THEN
+    RAISE EXCEPTION 'Stale proposal created a permission grant';
   END IF;
 
   v_regrant_proposal := public.palma_submit_permission_change(
