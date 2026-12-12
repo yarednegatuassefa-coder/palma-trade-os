@@ -2,6 +2,7 @@ import catalog from "./permission-catalog.json" with { type: "json" };
 import { createPalmaGrantSnapshot } from "./grant-snapshot.mjs";
 
 export const PALMA_POLICY_VERSION = 1;
+export const PALMA_GRANT_SNAPSHOT_MAX_AGE_MS = 30_000;
 
 const CATALOG = new Map(catalog.map((permission) => [permission.id, permission]));
 
@@ -42,7 +43,10 @@ export function evaluatePalmaPermission({ principal, companyId, resourceCompanyI
   const grants = validated.snapshot.grants;
 
   const now = Date.parse(evaluatedAt);
+  const snapshotLoadedAt = Date.parse(validated.snapshot.loadedAt);
   if (!Number.isFinite(now)) return deny("INVALID_POLICY_EVALUATION_TIME", permissionId);
+  if (snapshotLoadedAt > now) return deny("POLICY_SNAPSHOT_FROM_FUTURE", permissionId);
+  if (now - snapshotLoadedAt > PALMA_GRANT_SNAPSHOT_MAX_AGE_MS) return deny("POLICY_SNAPSHOT_STALE", permissionId);
 
   const applicable = grants.filter((grant) => {
     if (!grant || grant.companyId !== companyId || grant.permissionId !== permissionId || grant.active !== true) return false;
