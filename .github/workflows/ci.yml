@@ -98,6 +98,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_permission_registry_v2_actor_binding.sql
       - name: Verify registry actor identity cannot be spoofed
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/permission-registry-actor-binding.sql
+      - name: Exercise concurrent permission application in two PostgreSQL sessions
+        run: bash scripts/test-permission-registry-concurrency.sh
       - name: Export disposable registry snapshot for contract validation
         run: psql -At -c "SELECT public.palma_get_permission_snapshot('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')" > /tmp/palma-permission-snapshot.json
       - name: Validate database snapshot with PALMA Core TypeScript contract
