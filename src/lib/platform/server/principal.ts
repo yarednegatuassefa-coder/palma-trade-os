@@ -22,8 +22,11 @@ export type PalmaPrincipalResolution =
 export async function resolvePalmaPrincipal(): Promise<PalmaPrincipalResolution> {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (!user) {
+    if (authError && authError.name !== "AuthSessionMissingError") return { status: "authentication-unavailable" };
+    return { status: "unauthenticated" };
+  }
   if (authError) return { status: "authentication-unavailable" };
-  if (!user) return { status: "unauthenticated" };
 
   const { data, error } = await supabase
     .from("company_memberships")
