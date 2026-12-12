@@ -8,7 +8,7 @@ const companyB = "company-b";
 const principal = { userId, memberships: [{ company_id: companyA, role: "finance", active: true }] };
 const now = "2026-12-13T12:00:00.000Z";
 const grant = (overrides = {}) => ({ companyId: companyA, subjectType: "role", subjectId: "finance", permissionId: "finance.journal.draft", effect: "allow", active: true, ...overrides });
-const evaluate = (overrides = {}) => evaluatePalmaPermission({ principal, companyId: companyA, permissionId: "finance.journal.draft", grants: [grant()], evaluatedAt: now, ...overrides });
+const evaluate = (overrides = {}) => evaluatePalmaPermission({ principal, companyId: companyA, resourceCompanyId: companyA, permissionId: "finance.journal.draft", grants: [grant()], evaluatedAt: now, ...overrides });
 
 test("permission catalogue has unique, namespaced identifiers and makes no role grants", () => {
   const permissions = listPalmaPermissions();
