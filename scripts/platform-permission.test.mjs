@@ -33,6 +33,14 @@ test("permission engine gives explicit deny precedence over allow", () => {
   assert.equal(evaluate({ grants: [grant(), grant({ effect: "deny" })] }).code, "EXPLICIT_DENY");
 });
 
+test("permission engine rejects ambiguous duplicate company memberships", () => {
+  const ambiguous = { userId, memberships: [
+    { company_id: companyA, role: "finance", active: true },
+    { company_id: companyA, role: "founder_a", active: true },
+  ] };
+  assert.equal(evaluate({ principal: ambiguous }).code, "AMBIGUOUS_MEMBERSHIP_CONTEXT");
+});
+
 test("permission engine denies cross-company resources and unassigned companies", () => {
   assert.equal(evaluate({ resourceCompanyId: companyB }).code, "CROSS_COMPANY_RESOURCE");
   assert.equal(evaluate({ resourceCompanyId: undefined }).code, "INVALID_RESOURCE_COMPANY");
