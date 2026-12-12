@@ -2,7 +2,7 @@ import catalog from "./permission-catalog.json" with { type: "json" };
 
 const PERMISSIONS = new Set(catalog.map((permission) => permission.id));
 const ROLES = new Set(["founder_a", "founder_b", "finance", "operations", "sales", "read_only"]);
-const ISO_INSTANT = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/;
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const REQUIRED_GRANT_KEYS = ["grantId", "companyId", "subjectType", "subjectId", "permissionId", "effect", "active", "grantVersion", "createdBy", "createdAt"];
 const OPTIONAL_GRANT_KEYS = ["validFrom", "validUntil", "revokedAt"];
 const GRANT_KEYS = new Set([...REQUIRED_GRANT_KEYS, ...OPTIONAL_GRANT_KEYS]);
@@ -61,7 +61,7 @@ export function createPalmaGrantSnapshot({ companyId, policyVersion, loadedAt, g
     if (grantIds.has(grant.grantId)) return failure("DUPLICATE_GRANT_ID", index);
     grantIds.add(grant.grantId);
 
-    const naturalKey = [grant.companyId, grant.subjectType, grant.subjectId, grant.permissionId].join("\\u0000");
+    const naturalKey = [grant.companyId, grant.subjectType, grant.subjectId, grant.permissionId].join("\u0000");
     if (naturalKeys.has(naturalKey)) return failure("DUPLICATE_GRANT_SUBJECT_PERMISSION", index);
     naturalKeys.add(naturalKey);
 
