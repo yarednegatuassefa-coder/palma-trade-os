@@ -1,0 +1,852 @@
+[
+  {
+    "schemaname": "public",
+    "tablename": "accounting_periods",
+    "policyname": "finance roles manage accounting periods",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = accounting_periods.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "accounting_periods",
+    "policyname": "finance roles update accounting periods",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = accounting_periods.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = accounting_periods.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "accounting_periods",
+    "policyname": "members read accounting periods",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = accounting_periods.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "approval_requests",
+    "policyname": "authorized roles insert approval_requests",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = approval_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "approval_requests",
+    "policyname": "founder_a delete approval_requests",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = approval_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "approval_requests",
+    "policyname": "member select approval_requests",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = approval_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "approval_requests",
+    "policyname": "requesters and founder_a update approval requests",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(((status = 'pending'::text) AND (requested_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = approval_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))) OR (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = approval_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text)))))",
+    "with_check": "(((status = 'pending'::text) AND (requested_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = approval_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))) OR (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = approval_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_events",
+    "policyname": "member select audit_events",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = audit_events.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "policyname": "authorized roles insert cash_transactions",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = cash_transactions.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "policyname": "authorized roles update cash_transactions",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = cash_transactions.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = cash_transactions.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "policyname": "founder_a delete cash_transactions",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = cash_transactions.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "policyname": "member select cash_transactions",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = cash_transactions.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "chart_of_accounts",
+    "policyname": "finance roles insert chart of accounts",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = chart_of_accounts.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "chart_of_accounts",
+    "policyname": "finance roles update chart of accounts",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = chart_of_accounts.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = chart_of_accounts.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "chart_of_accounts",
+    "policyname": "members read chart of accounts",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = chart_of_accounts.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "policyname": "commercial_evidence_founder_delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = commercial_evidence_records.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "policyname": "commercial_evidence_member_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = commercial_evidence_records.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "policyname": "commercial_evidence_staff_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = commercial_evidence_records.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'operations'::text, 'sales'::text]))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "policyname": "commercial_evidence_staff_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = commercial_evidence_records.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = commercial_evidence_records.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_zones",
+    "policyname": "commercial_zones_founder_manage",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = commercial_zones.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = commercial_zones.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_zones",
+    "policyname": "commercial_zones_member_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = commercial_zones.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "companies",
+    "policyname": "companies visible to members",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = companies.id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "company_memberships",
+    "policyname": "membership own row read",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "counterparties",
+    "policyname": "authorized roles insert counterparties",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = counterparties.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "counterparties",
+    "policyname": "authorized roles update counterparties",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = counterparties.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = counterparties.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "counterparties",
+    "policyname": "founder_a delete counterparties",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = counterparties.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "counterparties",
+    "policyname": "member select counterparties",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = counterparties.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "distribution_zone_reviews",
+    "policyname": "zone_reviews_founder_a_write",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "((reviewed_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = distribution_zone_reviews.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text)))))",
+    "with_check": "((reviewed_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = distribution_zone_reviews.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "distribution_zone_reviews",
+    "policyname": "zone_reviews_member_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = distribution_zone_reviews.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "policyname": "authorized roles insert documents",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = documents.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "policyname": "authorized roles update documents",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = documents.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = documents.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "policyname": "founder_a delete documents",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = documents.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "policyname": "member select documents",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = documents.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "expenses",
+    "policyname": "authorized roles insert expenses",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = expenses.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "expenses",
+    "policyname": "authorized roles update expenses",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = expenses.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = expenses.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "expenses",
+    "policyname": "founder_a delete expenses",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = expenses.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "expenses",
+    "policyname": "member select expenses",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = expenses.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "policyname": "authorized roles insert inventory_movements",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = inventory_movements.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "policyname": "authorized roles update inventory_movements",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = inventory_movements.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = inventory_movements.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "policyname": "founder_a delete inventory_movements",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = inventory_movements.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "policyname": "member select inventory_movements",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = inventory_movements.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "policyname": "authorized roles insert invoices",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = invoices.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "policyname": "authorized roles update invoices",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = invoices.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = invoices.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "policyname": "founder_a delete invoices",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = invoices.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "policyname": "member select invoices",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = invoices.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "policyname": "finance roles insert journal entries",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = journal_entries.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "policyname": "finance roles update journal entries",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = journal_entries.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = journal_entries.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "policyname": "founder_a delete draft journal entries",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "((status = 'draft'::text) AND (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = journal_entries.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "policyname": "members read journal entries",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = journal_entries.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_lines",
+    "policyname": "finance roles delete draft journal lines",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM (journal_entries e\n     JOIN company_memberships m ON ((m.company_id = e.company_id)))\n  WHERE ((e.company_id = journal_lines.company_id) AND (e.id = journal_lines.journal_entry_id) AND (e.status = 'draft'::text) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_lines",
+    "policyname": "finance roles insert journal lines",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = journal_lines.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_lines",
+    "policyname": "finance roles update journal lines",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = journal_lines.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = journal_lines.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'finance'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_lines",
+    "policyname": "members read journal lines",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = journal_lines.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "locations",
+    "policyname": "authorized roles insert locations",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = locations.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "locations",
+    "policyname": "authorized roles update locations",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = locations.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = locations.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "locations",
+    "policyname": "founder_a delete locations",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = locations.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "locations",
+    "policyname": "member select locations",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = locations.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "products",
+    "policyname": "authorized roles insert products",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = products.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "products",
+    "policyname": "authorized roles update products",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = products.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = products.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "products",
+    "policyname": "founder_a delete products",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = products.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "products",
+    "policyname": "member select products",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = products.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "policyname": "founder_a delete purchase_orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "policyname": "member select purchase_orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "policyname": "procurement roles insert purchase orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "policyname": "procurement roles update purchase orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requests",
+    "policyname": "authorized roles insert purchase_requests",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requests",
+    "policyname": "founder_a delete purchase_requests",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requests",
+    "policyname": "member select purchase_requests",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requests",
+    "policyname": "requesters and founder_a update purchase requests",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(((status = ANY (ARRAY['draft'::text, 'submitted'::text])) AND (requested_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))) OR (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text)))))",
+    "with_check": "(((status = ANY (ARRAY['draft'::text, 'submitted'::text])) AND (requested_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))) OR (EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = purchase_requests.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "research_signals",
+    "policyname": "authorized roles insert research_signals",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = research_signals.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "research_signals",
+    "policyname": "authorized roles update research_signals",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = research_signals.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = research_signals.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "research_signals",
+    "policyname": "founder_a delete research_signals",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = research_signals.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "research_signals",
+    "policyname": "member select research_signals",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = research_signals.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "retailer_interviews",
+    "policyname": "authorized roles insert retailer_interviews",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = retailer_interviews.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "retailer_interviews",
+    "policyname": "authorized roles update retailer_interviews",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = retailer_interviews.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = retailer_interviews.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "retailer_interviews",
+    "policyname": "founder_a delete retailer_interviews",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = retailer_interviews.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "retailer_interviews",
+    "policyname": "member select retailer_interviews",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = retailer_interviews.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sales_orders",
+    "policyname": "authorized roles insert sales_orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = sales_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sales_orders",
+    "policyname": "authorized roles update sales_orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = sales_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = sales_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sales_orders",
+    "policyname": "founder_a delete sales_orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = sales_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sales_orders",
+    "policyname": "member select sales_orders",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = sales_orders.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "supplier_quotes",
+    "policyname": "authorized roles insert supplier_quotes",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = supplier_quotes.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "supplier_quotes",
+    "policyname": "authorized roles update supplier_quotes",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = supplier_quotes.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))",
+    "with_check": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = supplier_quotes.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text])))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "supplier_quotes",
+    "policyname": "founder_a delete supplier_quotes",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = supplier_quotes.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active AND (m.role = 'founder_a'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "supplier_quotes",
+    "policyname": "member select supplier_quotes",
+    "permissive": "PERMISSIVE",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM company_memberships m\n  WHERE ((m.company_id = supplier_quotes.company_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND m.active)))",
+    "with_check": null
+  }
+]

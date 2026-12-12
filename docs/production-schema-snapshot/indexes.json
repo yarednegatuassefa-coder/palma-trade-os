@@ -1,0 +1,614 @@
+[
+  {
+    "schemaname": "public",
+    "tablename": "accounting_periods",
+    "indexname": "accounting_periods_closed_by_idx",
+    "indexdef": "CREATE INDEX accounting_periods_closed_by_idx ON public.accounting_periods USING btree (closed_by) WHERE (closed_by IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "accounting_periods",
+    "indexname": "accounting_periods_company_id_id_key",
+    "indexdef": "CREATE UNIQUE INDEX accounting_periods_company_id_id_key ON public.accounting_periods USING btree (company_id, id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "accounting_periods",
+    "indexname": "accounting_periods_company_id_starts_on_ends_on_key",
+    "indexdef": "CREATE UNIQUE INDEX accounting_periods_company_id_starts_on_ends_on_key ON public.accounting_periods USING btree (company_id, starts_on, ends_on)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "accounting_periods",
+    "indexname": "accounting_periods_company_status_idx",
+    "indexdef": "CREATE INDEX accounting_periods_company_status_idx ON public.accounting_periods USING btree (company_id, status)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "accounting_periods",
+    "indexname": "accounting_periods_pkey",
+    "indexdef": "CREATE UNIQUE INDEX accounting_periods_pkey ON public.accounting_periods USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "approval_requests",
+    "indexname": "approval_requests_pkey",
+    "indexdef": "CREATE UNIQUE INDEX approval_requests_pkey ON public.approval_requests USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "approval_requests",
+    "indexname": "approvals_company_idx",
+    "indexdef": "CREATE INDEX approvals_company_idx ON public.approval_requests USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "approval_requests",
+    "indexname": "approvals_decider_idx",
+    "indexdef": "CREATE INDEX approvals_decider_idx ON public.approval_requests USING btree (decided_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "approval_requests",
+    "indexname": "approvals_requester_idx",
+    "indexdef": "CREATE INDEX approvals_requester_idx ON public.approval_requests USING btree (requested_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_events",
+    "indexname": "audit_actor_idx",
+    "indexdef": "CREATE INDEX audit_actor_idx ON public.audit_events USING btree (actor_user_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_events",
+    "indexname": "audit_company_idx",
+    "indexdef": "CREATE INDEX audit_company_idx ON public.audit_events USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_events",
+    "indexname": "audit_company_time_idx",
+    "indexdef": "CREATE INDEX audit_company_time_idx ON public.audit_events USING btree (company_id, created_at DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_events",
+    "indexname": "audit_events_pkey",
+    "indexdef": "CREATE UNIQUE INDEX audit_events_pkey ON public.audit_events USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "indexname": "cash_company_date_idx",
+    "indexdef": "CREATE INDEX cash_company_date_idx ON public.cash_transactions USING btree (company_id, transaction_date DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "indexname": "cash_company_idx",
+    "indexdef": "CREATE INDEX cash_company_idx ON public.cash_transactions USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "indexname": "cash_counterparty_idx",
+    "indexdef": "CREATE INDEX cash_counterparty_idx ON public.cash_transactions USING btree (counterparty_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "indexname": "cash_invoice_idx",
+    "indexdef": "CREATE INDEX cash_invoice_idx ON public.cash_transactions USING btree (invoice_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "indexname": "cash_recorder_idx",
+    "indexdef": "CREATE INDEX cash_recorder_idx ON public.cash_transactions USING btree (recorded_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cash_transactions",
+    "indexname": "cash_transactions_pkey",
+    "indexdef": "CREATE UNIQUE INDEX cash_transactions_pkey ON public.cash_transactions USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "chart_of_accounts",
+    "indexname": "chart_of_accounts_company_id_code_key",
+    "indexdef": "CREATE UNIQUE INDEX chart_of_accounts_company_id_code_key ON public.chart_of_accounts USING btree (company_id, code)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "chart_of_accounts",
+    "indexname": "chart_of_accounts_company_id_id_key",
+    "indexdef": "CREATE UNIQUE INDEX chart_of_accounts_company_id_id_key ON public.chart_of_accounts USING btree (company_id, id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "chart_of_accounts",
+    "indexname": "chart_of_accounts_pkey",
+    "indexdef": "CREATE UNIQUE INDEX chart_of_accounts_pkey ON public.chart_of_accounts USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "indexname": "commercial_evidence_company_fieldwork_row_uidx",
+    "indexdef": "CREATE UNIQUE INDEX commercial_evidence_company_fieldwork_row_uidx ON public.commercial_evidence_records USING btree (company_id, fieldwork_row_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "indexname": "commercial_evidence_company_id_id_key",
+    "indexdef": "CREATE UNIQUE INDEX commercial_evidence_company_id_id_key ON public.commercial_evidence_records USING btree (company_id, id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "indexname": "commercial_evidence_company_type_date_idx",
+    "indexdef": "CREATE INDEX commercial_evidence_company_type_date_idx ON public.commercial_evidence_records USING btree (company_id, record_type, occurred_on DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "indexname": "commercial_evidence_product_idx",
+    "indexdef": "CREATE INDEX commercial_evidence_product_idx ON public.commercial_evidence_records USING btree (company_id, product_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "indexname": "commercial_evidence_records_pkey",
+    "indexdef": "CREATE UNIQUE INDEX commercial_evidence_records_pkey ON public.commercial_evidence_records USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_evidence_records",
+    "indexname": "commercial_evidence_zone_type_idx",
+    "indexdef": "CREATE INDEX commercial_evidence_zone_type_idx ON public.commercial_evidence_records USING btree (company_id, zone_id, record_type)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_zones",
+    "indexname": "commercial_zones_company_id_code_key",
+    "indexdef": "CREATE UNIQUE INDEX commercial_zones_company_id_code_key ON public.commercial_zones USING btree (company_id, code)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "commercial_zones",
+    "indexname": "commercial_zones_pkey",
+    "indexdef": "CREATE UNIQUE INDEX commercial_zones_pkey ON public.commercial_zones USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "companies",
+    "indexname": "companies_pkey",
+    "indexdef": "CREATE UNIQUE INDEX companies_pkey ON public.companies USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "company_memberships",
+    "indexname": "company_memberships_company_id_user_id_key",
+    "indexdef": "CREATE UNIQUE INDEX company_memberships_company_id_user_id_key ON public.company_memberships USING btree (company_id, user_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "company_memberships",
+    "indexname": "company_memberships_pkey",
+    "indexdef": "CREATE UNIQUE INDEX company_memberships_pkey ON public.company_memberships USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "company_memberships",
+    "indexname": "memberships_user_idx",
+    "indexdef": "CREATE INDEX memberships_user_idx ON public.company_memberships USING btree (user_id, company_id) WHERE active"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "counterparties",
+    "indexname": "counterparties_pkey",
+    "indexdef": "CREATE UNIQUE INDEX counterparties_pkey ON public.counterparties USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "counterparties",
+    "indexname": "counterparties_retailer_code_unique_idx",
+    "indexdef": "CREATE UNIQUE INDEX counterparties_retailer_code_unique_idx ON public.counterparties USING btree (company_id, legal_name) WHERE ((kind = 'retailer'::text) AND (legal_name ~ '^RET-[0-9]{3,6}$'::text))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "counterparties",
+    "indexname": "cp_company_idx",
+    "indexdef": "CREATE INDEX cp_company_idx ON public.counterparties USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "distribution_zone_reviews",
+    "indexname": "distribution_zone_review_company_zone_period",
+    "indexdef": "CREATE UNIQUE INDEX distribution_zone_review_company_zone_period ON public.distribution_zone_reviews USING btree (company_id, zone_id, review_period)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "distribution_zone_reviews",
+    "indexname": "distribution_zone_reviews_company_zone_idx",
+    "indexdef": "CREATE INDEX distribution_zone_reviews_company_zone_idx ON public.distribution_zone_reviews USING btree (company_id, zone_id, reviewed_at DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "distribution_zone_reviews",
+    "indexname": "distribution_zone_reviews_pkey",
+    "indexdef": "CREATE UNIQUE INDEX distribution_zone_reviews_pkey ON public.distribution_zone_reviews USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "indexname": "documents_company_idx",
+    "indexdef": "CREATE INDEX documents_company_idx ON public.documents USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "indexname": "documents_pkey",
+    "indexdef": "CREATE UNIQUE INDEX documents_pkey ON public.documents USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "indexname": "documents_uploader_idx",
+    "indexdef": "CREATE INDEX documents_uploader_idx ON public.documents USING btree (uploaded_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "expenses",
+    "indexname": "expenses_company_idx",
+    "indexdef": "CREATE INDEX expenses_company_idx ON public.expenses USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "expenses",
+    "indexname": "expenses_pkey",
+    "indexdef": "CREATE UNIQUE INDEX expenses_pkey ON public.expenses USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "expenses",
+    "indexname": "expenses_recorder_idx",
+    "indexdef": "CREATE INDEX expenses_recorder_idx ON public.expenses USING btree (recorded_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "expenses",
+    "indexname": "expenses_supplier_idx",
+    "indexdef": "CREATE INDEX expenses_supplier_idx ON public.expenses USING btree (supplier_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "indexname": "inventory_company_product_idx",
+    "indexdef": "CREATE INDEX inventory_company_product_idx ON public.inventory_movements USING btree (company_id, product_id, created_at DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "indexname": "inventory_movements_pkey",
+    "indexdef": "CREATE UNIQUE INDEX inventory_movements_pkey ON public.inventory_movements USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "indexname": "movements_company_idx",
+    "indexdef": "CREATE INDEX movements_company_idx ON public.inventory_movements USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "indexname": "movements_location_idx",
+    "indexdef": "CREATE INDEX movements_location_idx ON public.inventory_movements USING btree (location_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "indexname": "movements_product_idx",
+    "indexdef": "CREATE INDEX movements_product_idx ON public.inventory_movements USING btree (product_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_movements",
+    "indexname": "movements_recorder_idx",
+    "indexdef": "CREATE INDEX movements_recorder_idx ON public.inventory_movements USING btree (recorded_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "indexname": "invoices_company_id_invoice_number_key",
+    "indexdef": "CREATE UNIQUE INDEX invoices_company_id_invoice_number_key ON public.invoices USING btree (company_id, invoice_number)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "indexname": "invoices_company_idx",
+    "indexdef": "CREATE INDEX invoices_company_idx ON public.invoices USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "indexname": "invoices_counterparty_idx",
+    "indexdef": "CREATE INDEX invoices_counterparty_idx ON public.invoices USING btree (counterparty_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "indexname": "invoices_pkey",
+    "indexdef": "CREATE UNIQUE INDEX invoices_pkey ON public.invoices USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "indexname": "invoices_sales_idx",
+    "indexdef": "CREATE INDEX invoices_sales_idx ON public.invoices USING btree (sales_order_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "indexname": "journal_entries_company_date_idx",
+    "indexdef": "CREATE INDEX journal_entries_company_date_idx ON public.journal_entries USING btree (company_id, entry_date DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "indexname": "journal_entries_company_id_entry_number_key",
+    "indexdef": "CREATE UNIQUE INDEX journal_entries_company_id_entry_number_key ON public.journal_entries USING btree (company_id, entry_number)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "indexname": "journal_entries_company_id_id_key",
+    "indexdef": "CREATE UNIQUE INDEX journal_entries_company_id_id_key ON public.journal_entries USING btree (company_id, id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "indexname": "journal_entries_created_by_idx",
+    "indexdef": "CREATE INDEX journal_entries_created_by_idx ON public.journal_entries USING btree (created_by) WHERE (created_by IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "indexname": "journal_entries_pkey",
+    "indexdef": "CREATE UNIQUE INDEX journal_entries_pkey ON public.journal_entries USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_entries",
+    "indexname": "journal_entries_posted_by_idx",
+    "indexdef": "CREATE INDEX journal_entries_posted_by_idx ON public.journal_entries USING btree (posted_by) WHERE (posted_by IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_lines",
+    "indexname": "journal_lines_company_account_idx",
+    "indexdef": "CREATE INDEX journal_lines_company_account_idx ON public.journal_lines USING btree (company_id, account_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_lines",
+    "indexname": "journal_lines_company_id_journal_entry_id_line_number_key",
+    "indexdef": "CREATE UNIQUE INDEX journal_lines_company_id_journal_entry_id_line_number_key ON public.journal_lines USING btree (company_id, journal_entry_id, line_number)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "journal_lines",
+    "indexname": "journal_lines_pkey",
+    "indexdef": "CREATE UNIQUE INDEX journal_lines_pkey ON public.journal_lines USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "locations",
+    "indexname": "locations_company_id_name_key",
+    "indexdef": "CREATE UNIQUE INDEX locations_company_id_name_key ON public.locations USING btree (company_id, name)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "locations",
+    "indexname": "locations_company_idx",
+    "indexdef": "CREATE INDEX locations_company_idx ON public.locations USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "locations",
+    "indexname": "locations_pkey",
+    "indexdef": "CREATE UNIQUE INDEX locations_pkey ON public.locations USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "products",
+    "indexname": "products_company_id_sku_key",
+    "indexdef": "CREATE UNIQUE INDEX products_company_id_sku_key ON public.products USING btree (company_id, sku)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "products",
+    "indexname": "products_company_idx",
+    "indexdef": "CREATE INDEX products_company_idx ON public.products USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "products",
+    "indexname": "products_pkey",
+    "indexdef": "CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "indexname": "porders_approver_idx",
+    "indexdef": "CREATE INDEX porders_approver_idx ON public.purchase_orders USING btree (approved_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "indexname": "porders_company_idx",
+    "indexdef": "CREATE INDEX porders_company_idx ON public.purchase_orders USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "indexname": "porders_request_idx",
+    "indexdef": "CREATE INDEX porders_request_idx ON public.purchase_orders USING btree (request_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "indexname": "porders_supplier_idx",
+    "indexdef": "CREATE INDEX porders_supplier_idx ON public.purchase_orders USING btree (supplier_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "indexname": "purchase_orders_authority_month_idx",
+    "indexdef": "CREATE INDEX purchase_orders_authority_month_idx ON public.purchase_orders USING btree (company_id, approved_by, approved_at) INCLUDE (total, supplier_id) WHERE (approved_by IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "indexname": "purchase_orders_company_id_order_number_key",
+    "indexdef": "CREATE UNIQUE INDEX purchase_orders_company_id_order_number_key ON public.purchase_orders USING btree (company_id, order_number)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "indexname": "purchase_orders_one_po_per_request_idx",
+    "indexdef": "CREATE UNIQUE INDEX purchase_orders_one_po_per_request_idx ON public.purchase_orders USING btree (company_id, request_id) WHERE (request_id IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "indexname": "purchase_orders_pkey",
+    "indexdef": "CREATE UNIQUE INDEX purchase_orders_pkey ON public.purchase_orders USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "indexname": "purchase_orders_supplier_month_idx",
+    "indexdef": "CREATE INDEX purchase_orders_supplier_month_idx ON public.purchase_orders USING btree (company_id, supplier_id, approved_by, approved_at) INCLUDE (total) WHERE (approved_by IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requests",
+    "indexname": "prequests_approver_idx",
+    "indexdef": "CREATE INDEX prequests_approver_idx ON public.purchase_requests USING btree (approved_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requests",
+    "indexname": "prequests_company_idx",
+    "indexdef": "CREATE INDEX prequests_company_idx ON public.purchase_requests USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requests",
+    "indexname": "prequests_requester_idx",
+    "indexdef": "CREATE INDEX prequests_requester_idx ON public.purchase_requests USING btree (requested_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requests",
+    "indexname": "purchase_requests_pkey",
+    "indexdef": "CREATE UNIQUE INDEX purchase_requests_pkey ON public.purchase_requests USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "research_signals",
+    "indexname": "research_company_time_idx",
+    "indexdef": "CREATE INDEX research_company_time_idx ON public.research_signals USING btree (company_id, created_at DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "research_signals",
+    "indexname": "research_signals_pkey",
+    "indexdef": "CREATE UNIQUE INDEX research_signals_pkey ON public.research_signals USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "research_signals",
+    "indexname": "signals_company_idx",
+    "indexdef": "CREATE INDEX signals_company_idx ON public.research_signals USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "research_signals",
+    "indexname": "signals_reviewer_idx",
+    "indexdef": "CREATE INDEX signals_reviewer_idx ON public.research_signals USING btree (reviewed_by)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "retailer_interviews",
+    "indexname": "interviews_company_idx",
+    "indexdef": "CREATE INDEX interviews_company_idx ON public.retailer_interviews USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "retailer_interviews",
+    "indexname": "interviews_interviewer_idx",
+    "indexdef": "CREATE INDEX interviews_interviewer_idx ON public.retailer_interviews USING btree (interviewer)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "retailer_interviews",
+    "indexname": "interviews_retailer_idx",
+    "indexdef": "CREATE INDEX interviews_retailer_idx ON public.retailer_interviews USING btree (retailer_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "retailer_interviews",
+    "indexname": "retailer_interviews_pkey",
+    "indexdef": "CREATE UNIQUE INDEX retailer_interviews_pkey ON public.retailer_interviews USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sales_orders",
+    "indexname": "sales_company_idx",
+    "indexdef": "CREATE INDEX sales_company_idx ON public.sales_orders USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sales_orders",
+    "indexname": "sales_customer_idx",
+    "indexdef": "CREATE INDEX sales_customer_idx ON public.sales_orders USING btree (customer_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sales_orders",
+    "indexname": "sales_orders_company_id_order_number_key",
+    "indexdef": "CREATE UNIQUE INDEX sales_orders_company_id_order_number_key ON public.sales_orders USING btree (company_id, order_number)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sales_orders",
+    "indexname": "sales_orders_pkey",
+    "indexdef": "CREATE UNIQUE INDEX sales_orders_pkey ON public.sales_orders USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "supplier_quotes",
+    "indexname": "quotes_company_idx",
+    "indexdef": "CREATE INDEX quotes_company_idx ON public.supplier_quotes USING btree (company_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "supplier_quotes",
+    "indexname": "quotes_product_idx",
+    "indexdef": "CREATE INDEX quotes_product_idx ON public.supplier_quotes USING btree (product_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "supplier_quotes",
+    "indexname": "quotes_supplier_idx",
+    "indexdef": "CREATE INDEX quotes_supplier_idx ON public.supplier_quotes USING btree (supplier_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "supplier_quotes",
+    "indexname": "supplier_quotes_pkey",
+    "indexdef": "CREATE UNIQUE INDEX supplier_quotes_pkey ON public.supplier_quotes USING btree (id)"
+  }
+]

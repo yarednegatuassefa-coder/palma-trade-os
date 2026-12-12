@@ -1,0 +1,962 @@
+[
+  {
+    "table_name": "public.accounting_periods",
+    "conname": "accounting_periods_check",
+    "contype": "c",
+    "definition": "CHECK (ends_on >= starts_on)"
+  },
+  {
+    "table_name": "public.accounting_periods",
+    "conname": "accounting_periods_check1",
+    "contype": "c",
+    "definition": "CHECK (status = 'open'::text AND closed_at IS NULL AND closed_by IS NULL OR status = 'closed'::text AND closed_at IS NOT NULL AND closed_by IS NOT NULL)"
+  },
+  {
+    "table_name": "public.accounting_periods",
+    "conname": "accounting_periods_closed_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (closed_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.accounting_periods",
+    "conname": "accounting_periods_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.accounting_periods",
+    "conname": "accounting_periods_company_id_id_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, id)"
+  },
+  {
+    "table_name": "public.accounting_periods",
+    "conname": "accounting_periods_company_id_starts_on_ends_on_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, starts_on, ends_on)"
+  },
+  {
+    "table_name": "public.accounting_periods",
+    "conname": "accounting_periods_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.accounting_periods",
+    "conname": "accounting_periods_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['open'::text, 'closed'::text]))"
+  },
+  {
+    "table_name": "public.approval_requests",
+    "conname": "approval_requests_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.approval_requests",
+    "conname": "approval_requests_decided_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (decided_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.approval_requests",
+    "conname": "approval_requests_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.approval_requests",
+    "conname": "approval_requests_requested_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (requested_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.approval_requests",
+    "conname": "approval_requests_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'withdrawn'::text]))"
+  },
+  {
+    "table_name": "public.audit_events",
+    "conname": "audit_events_actor_user_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.audit_events",
+    "conname": "audit_events_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.audit_events",
+    "conname": "audit_events_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.cash_transactions",
+    "conname": "cash_transactions_amount_check",
+    "contype": "c",
+    "definition": "CHECK (amount > 0::numeric)"
+  },
+  {
+    "table_name": "public.cash_transactions",
+    "conname": "cash_transactions_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.cash_transactions",
+    "conname": "cash_transactions_counterparty_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (counterparty_id) REFERENCES counterparties(id)"
+  },
+  {
+    "table_name": "public.cash_transactions",
+    "conname": "cash_transactions_direction_check",
+    "contype": "c",
+    "definition": "CHECK (direction = ANY (ARRAY['inflow'::text, 'outflow'::text]))"
+  },
+  {
+    "table_name": "public.cash_transactions",
+    "conname": "cash_transactions_invoice_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (invoice_id) REFERENCES invoices(id)"
+  },
+  {
+    "table_name": "public.cash_transactions",
+    "conname": "cash_transactions_payment_method_check",
+    "contype": "c",
+    "definition": "CHECK (payment_method = ANY (ARRAY['bank_transfer'::text, 'mobile_money'::text, 'card'::text, 'cash'::text, 'other'::text]))"
+  },
+  {
+    "table_name": "public.cash_transactions",
+    "conname": "cash_transactions_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.cash_transactions",
+    "conname": "cash_transactions_recorded_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (recorded_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.chart_of_accounts",
+    "conname": "chart_of_accounts_account_type_check",
+    "contype": "c",
+    "definition": "CHECK (account_type = ANY (ARRAY['asset'::text, 'liability'::text, 'equity'::text, 'revenue'::text, 'contra_revenue'::text, 'cost_of_sales'::text, 'expense'::text]))"
+  },
+  {
+    "table_name": "public.chart_of_accounts",
+    "conname": "chart_of_accounts_company_id_code_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, code)"
+  },
+  {
+    "table_name": "public.chart_of_accounts",
+    "conname": "chart_of_accounts_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.chart_of_accounts",
+    "conname": "chart_of_accounts_company_id_id_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, id)"
+  },
+  {
+    "table_name": "public.chart_of_accounts",
+    "conname": "chart_of_accounts_normal_balance_check",
+    "contype": "c",
+    "definition": "CHECK (normal_balance = ANY (ARRAY['debit'::text, 'credit'::text]))"
+  },
+  {
+    "table_name": "public.chart_of_accounts",
+    "conname": "chart_of_accounts_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_company_id_id_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, id)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_coordinates_pair",
+    "contype": "c",
+    "definition": "CHECK (latitude IS NULL AND longitude IS NULL OR latitude IS NOT NULL AND longitude IS NOT NULL)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_delivery_zones_required",
+    "contype": "c",
+    "definition": "CHECK (record_type <> 'delivery_quote'::text OR origin_zone_id IS NOT NULL AND destination_zone_id IS NOT NULL)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_latitude_range",
+    "contype": "c",
+    "definition": "CHECK (latitude IS NULL OR latitude >= '-90'::integer::numeric AND latitude <= 90::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_longitude_range",
+    "contype": "c",
+    "definition": "CHECK (longitude IS NULL OR longitude >= '-180'::integer::numeric AND longitude <= 180::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_created_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_destination_zone_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (destination_zone_id) REFERENCES commercial_zones(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_evidence_grade_check",
+    "contype": "c",
+    "definition": "CHECK (evidence_grade = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'D'::text]))"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_expected_loss_etb_check",
+    "contype": "c",
+    "definition": "CHECK (expected_loss_etb >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_freight_etb_check",
+    "contype": "c",
+    "definition": "CHECK (freight_etb >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_handling_etb_check",
+    "contype": "c",
+    "definition": "CHECK (handling_etb >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_load_weight_kg_check",
+    "contype": "c",
+    "definition": "CHECK (load_weight_kg >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_origin_zone_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (origin_zone_id) REFERENCES commercial_zones(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_payment_cost_etb_check",
+    "contype": "c",
+    "definition": "CHECK (payment_cost_etb >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_product_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_quantity_check",
+    "contype": "c",
+    "definition": "CHECK (quantity >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_record_type_check",
+    "contype": "c",
+    "definition": "CHECK (record_type = ANY (ARRAY['retailer_demand'::text, 'supplier_verification'::text, 'delivery_quote'::text, 'geospatial_observation'::text, 'sku_cost_model'::text]))"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_supplier_cost_etb_check",
+    "contype": "c",
+    "definition": "CHECK (supplier_cost_etb >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_tax_duty_etb_check",
+    "contype": "c",
+    "definition": "CHECK (tax_duty_etb >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_unit_price_etb_check",
+    "contype": "c",
+    "definition": "CHECK (unit_price_etb >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_variable_delivery_etb_check",
+    "contype": "c",
+    "definition": "CHECK (variable_delivery_etb >= 0::numeric)"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_records_zone_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (zone_id) REFERENCES commercial_zones(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.commercial_evidence_records",
+    "conname": "commercial_evidence_zone_required",
+    "contype": "c",
+    "definition": "CHECK ((record_type <> ALL (ARRAY['retailer_demand'::text, 'supplier_verification'::text, 'geospatial_observation'::text, 'sku_cost_model'::text])) OR zone_id IS NOT NULL)"
+  },
+  {
+    "table_name": "public.commercial_zones",
+    "conname": "commercial_zones_company_id_code_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, code)"
+  },
+  {
+    "table_name": "public.commercial_zones",
+    "conname": "commercial_zones_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.commercial_zones",
+    "conname": "commercial_zones_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.commercial_zones",
+    "conname": "commercial_zones_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['discovery'::text, 'fieldwork'::text, 'validated'::text, 'inactive'::text]))"
+  },
+  {
+    "table_name": "public.companies",
+    "conname": "companies_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.companies",
+    "conname": "companies_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['pre_operational'::text, 'active'::text, 'suspended'::text, 'closed'::text]))"
+  },
+  {
+    "table_name": "public.company_memberships",
+    "conname": "company_memberships_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE"
+  },
+  {
+    "table_name": "public.company_memberships",
+    "conname": "company_memberships_company_id_user_id_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, user_id)"
+  },
+  {
+    "table_name": "public.company_memberships",
+    "conname": "company_memberships_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.company_memberships",
+    "conname": "company_memberships_role_check",
+    "contype": "c",
+    "definition": "CHECK (role = ANY (ARRAY['founder_a'::text, 'founder_b'::text, 'finance'::text, 'operations'::text, 'sales'::text, 'read_only'::text]))"
+  },
+  {
+    "table_name": "public.company_memberships",
+    "conname": "company_memberships_user_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+    "table_name": "public.counterparties",
+    "conname": "counterparties_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.counterparties",
+    "conname": "counterparties_kind_check",
+    "contype": "c",
+    "definition": "CHECK (kind = ANY (ARRAY['supplier'::text, 'retailer'::text, 'customer'::text, 'service_provider'::text, 'other'::text]))"
+  },
+  {
+    "table_name": "public.counterparties",
+    "conname": "counterparties_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.counterparties",
+    "conname": "counterparties_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['prospect'::text, 'active'::text, 'blocked'::text, 'inactive'::text]))"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_review_company_zone_period",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, zone_id, review_period)"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_contribution_score_check",
+    "contype": "c",
+    "definition": "CHECK (contribution_score >= 0::numeric AND contribution_score <= 100::numeric)"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_decision_check",
+    "contype": "c",
+    "definition": "CHECK (decision = ANY (ARRAY['INSUFFICIENT EVIDENCE'::text, 'GO TO NEXT VALIDATION'::text, 'REVISE'::text, 'STOP'::text]))"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_demand_score_check",
+    "contype": "c",
+    "definition": "CHECK (demand_score >= 0::numeric AND demand_score <= 100::numeric)"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_reviewed_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_supplier_resilience_score_check",
+    "contype": "c",
+    "definition": "CHECK (supplier_resilience_score >= 0::numeric AND supplier_resilience_score <= 100::numeric)"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_transport_score_check",
+    "contype": "c",
+    "definition": "CHECK (transport_score >= 0::numeric AND transport_score <= 100::numeric)"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_working_capital_score_check",
+    "contype": "c",
+    "definition": "CHECK (working_capital_score >= 0::numeric AND working_capital_score <= 100::numeric)"
+  },
+  {
+    "table_name": "public.distribution_zone_reviews",
+    "conname": "distribution_zone_reviews_zone_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (zone_id) REFERENCES commercial_zones(id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.documents",
+    "conname": "documents_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.documents",
+    "conname": "documents_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.documents",
+    "conname": "documents_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'active'::text, 'expired'::text, 'superseded'::text]))"
+  },
+  {
+    "table_name": "public.documents",
+    "conname": "documents_uploaded_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (uploaded_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.expenses",
+    "conname": "expenses_amount_check",
+    "contype": "c",
+    "definition": "CHECK (amount > 0::numeric)"
+  },
+  {
+    "table_name": "public.expenses",
+    "conname": "expenses_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.expenses",
+    "conname": "expenses_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.expenses",
+    "conname": "expenses_recorded_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (recorded_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.expenses",
+    "conname": "expenses_supplier_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (supplier_id) REFERENCES counterparties(id)"
+  },
+  {
+    "table_name": "public.inventory_movements",
+    "conname": "inventory_movements_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.inventory_movements",
+    "conname": "inventory_movements_location_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (location_id) REFERENCES locations(id)"
+  },
+  {
+    "table_name": "public.inventory_movements",
+    "conname": "inventory_movements_movement_type_check",
+    "contype": "c",
+    "definition": "CHECK (movement_type = ANY (ARRAY['opening'::text, 'purchase_receipt'::text, 'sale'::text, 'customer_return'::text, 'supplier_return'::text, 'adjustment_in'::text, 'adjustment_out'::text, 'transfer_in'::text, 'transfer_out'::text, 'damage'::text, 'expiry'::text]))"
+  },
+  {
+    "table_name": "public.inventory_movements",
+    "conname": "inventory_movements_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.inventory_movements",
+    "conname": "inventory_movements_product_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (product_id) REFERENCES products(id)"
+  },
+  {
+    "table_name": "public.inventory_movements",
+    "conname": "inventory_movements_quantity_delta_check",
+    "contype": "c",
+    "definition": "CHECK (quantity_delta <> 0::numeric)"
+  },
+  {
+    "table_name": "public.inventory_movements",
+    "conname": "inventory_movements_recorded_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (recorded_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.invoices",
+    "conname": "invoices_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.invoices",
+    "conname": "invoices_company_id_invoice_number_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, invoice_number)"
+  },
+  {
+    "table_name": "public.invoices",
+    "conname": "invoices_counterparty_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (counterparty_id) REFERENCES counterparties(id)"
+  },
+  {
+    "table_name": "public.invoices",
+    "conname": "invoices_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.invoices",
+    "conname": "invoices_sales_order_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (sales_order_id) REFERENCES sales_orders(id)"
+  },
+  {
+    "table_name": "public.invoices",
+    "conname": "invoices_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'issued'::text, 'part_paid'::text, 'paid'::text, 'overdue'::text, 'void'::text]))"
+  },
+  {
+    "table_name": "public.journal_entries",
+    "conname": "journal_entries_check",
+    "contype": "c",
+    "definition": "CHECK (status = 'draft'::text AND posted_at IS NULL AND posted_by IS NULL OR status = 'posted'::text AND posted_at IS NOT NULL AND posted_by IS NOT NULL)"
+  },
+  {
+    "table_name": "public.journal_entries",
+    "conname": "journal_entries_company_id_entry_number_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, entry_number)"
+  },
+  {
+    "table_name": "public.journal_entries",
+    "conname": "journal_entries_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.journal_entries",
+    "conname": "journal_entries_company_id_id_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, id)"
+  },
+  {
+    "table_name": "public.journal_entries",
+    "conname": "journal_entries_created_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.journal_entries",
+    "conname": "journal_entries_currency_check",
+    "contype": "c",
+    "definition": "CHECK (currency = 'ETB'::bpchar)"
+  },
+  {
+    "table_name": "public.journal_entries",
+    "conname": "journal_entries_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.journal_entries",
+    "conname": "journal_entries_posted_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (posted_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.journal_entries",
+    "conname": "journal_entries_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'posted'::text]))"
+  },
+  {
+    "table_name": "public.journal_lines",
+    "conname": "journal_lines_check",
+    "contype": "c",
+    "definition": "CHECK (debit > 0::numeric AND credit = 0::numeric OR credit > 0::numeric AND debit = 0::numeric)"
+  },
+  {
+    "table_name": "public.journal_lines",
+    "conname": "journal_lines_company_id_account_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id, account_id) REFERENCES chart_of_accounts(company_id, id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.journal_lines",
+    "conname": "journal_lines_company_id_journal_entry_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id, journal_entry_id) REFERENCES journal_entries(company_id, id) ON DELETE RESTRICT"
+  },
+  {
+    "table_name": "public.journal_lines",
+    "conname": "journal_lines_company_id_journal_entry_id_line_number_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, journal_entry_id, line_number)"
+  },
+  {
+    "table_name": "public.journal_lines",
+    "conname": "journal_lines_credit_check",
+    "contype": "c",
+    "definition": "CHECK (credit >= 0::numeric)"
+  },
+  {
+    "table_name": "public.journal_lines",
+    "conname": "journal_lines_debit_check",
+    "contype": "c",
+    "definition": "CHECK (debit >= 0::numeric)"
+  },
+  {
+    "table_name": "public.journal_lines",
+    "conname": "journal_lines_line_number_check",
+    "contype": "c",
+    "definition": "CHECK (line_number > 0)"
+  },
+  {
+    "table_name": "public.journal_lines",
+    "conname": "journal_lines_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.locations",
+    "conname": "locations_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.locations",
+    "conname": "locations_company_id_name_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, name)"
+  },
+  {
+    "table_name": "public.locations",
+    "conname": "locations_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.products",
+    "conname": "products_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.products",
+    "conname": "products_company_id_sku_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, sku)"
+  },
+  {
+    "table_name": "public.products",
+    "conname": "products_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.products",
+    "conname": "products_reorder_level_check",
+    "contype": "c",
+    "definition": "CHECK (reorder_level >= 0::numeric)"
+  },
+  {
+    "table_name": "public.purchase_orders",
+    "conname": "purchase_orders_approved_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (approved_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.purchase_orders",
+    "conname": "purchase_orders_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.purchase_orders",
+    "conname": "purchase_orders_company_id_order_number_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, order_number)"
+  },
+  {
+    "table_name": "public.purchase_orders",
+    "conname": "purchase_orders_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.purchase_orders",
+    "conname": "purchase_orders_request_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (request_id) REFERENCES purchase_requests(id)"
+  },
+  {
+    "table_name": "public.purchase_orders",
+    "conname": "purchase_orders_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'pending_approval'::text, 'approved'::text, 'sent'::text, 'part_received'::text, 'received'::text, 'cancelled'::text]))"
+  },
+  {
+    "table_name": "public.purchase_orders",
+    "conname": "purchase_orders_supplier_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (supplier_id) REFERENCES counterparties(id)"
+  },
+  {
+    "table_name": "public.purchase_requests",
+    "conname": "purchase_requests_approved_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (approved_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.purchase_requests",
+    "conname": "purchase_requests_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.purchase_requests",
+    "conname": "purchase_requests_estimated_total_check",
+    "contype": "c",
+    "definition": "CHECK (estimated_total >= 0::numeric)"
+  },
+  {
+    "table_name": "public.purchase_requests",
+    "conname": "purchase_requests_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.purchase_requests",
+    "conname": "purchase_requests_requested_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (requested_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.purchase_requests",
+    "conname": "purchase_requests_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'submitted'::text, 'approved'::text, 'rejected'::text, 'converted'::text, 'cancelled'::text]))"
+  },
+  {
+    "table_name": "public.research_signals",
+    "conname": "research_signals_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.research_signals",
+    "conname": "research_signals_evidence_tier_check",
+    "contype": "c",
+    "definition": "CHECK (evidence_tier = ANY (ARRAY['unverified'::text, 'corroborated'::text, 'field_verified'::text, 'commercially_verified'::text]))"
+  },
+  {
+    "table_name": "public.research_signals",
+    "conname": "research_signals_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.research_signals",
+    "conname": "research_signals_reviewed_by_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (reviewed_by) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.retailer_interviews",
+    "conname": "retailer_interviews_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.retailer_interviews",
+    "conname": "retailer_interviews_evidence_grade_check",
+    "contype": "c",
+    "definition": "CHECK (evidence_grade = ANY (ARRAY['A'::text, 'B'::text, 'C'::text]))"
+  },
+  {
+    "table_name": "public.retailer_interviews",
+    "conname": "retailer_interviews_grade_a_requires_document",
+    "contype": "c",
+    "definition": "CHECK (evidence_grade <> 'A'::text OR document_seen = true)"
+  },
+  {
+    "table_name": "public.retailer_interviews",
+    "conname": "retailer_interviews_interviewer_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (interviewer) REFERENCES auth.users(id)"
+  },
+  {
+    "table_name": "public.retailer_interviews",
+    "conname": "retailer_interviews_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.retailer_interviews",
+    "conname": "retailer_interviews_retailer_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (retailer_id) REFERENCES counterparties(id)"
+  },
+  {
+    "table_name": "public.sales_orders",
+    "conname": "sales_orders_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.sales_orders",
+    "conname": "sales_orders_company_id_order_number_key",
+    "contype": "u",
+    "definition": "UNIQUE (company_id, order_number)"
+  },
+  {
+    "table_name": "public.sales_orders",
+    "conname": "sales_orders_customer_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (customer_id) REFERENCES counterparties(id)"
+  },
+  {
+    "table_name": "public.sales_orders",
+    "conname": "sales_orders_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.sales_orders",
+    "conname": "sales_orders_status_check",
+    "contype": "c",
+    "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'confirmed'::text, 'fulfilled'::text, 'invoiced'::text, 'part_paid'::text, 'paid'::text, 'cancelled'::text, 'returned'::text]))"
+  },
+  {
+    "table_name": "public.supplier_quotes",
+    "conname": "supplier_quotes_company_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (company_id) REFERENCES companies(id)"
+  },
+  {
+    "table_name": "public.supplier_quotes",
+    "conname": "supplier_quotes_pkey",
+    "contype": "p",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "table_name": "public.supplier_quotes",
+    "conname": "supplier_quotes_product_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (product_id) REFERENCES products(id)"
+  },
+  {
+    "table_name": "public.supplier_quotes",
+    "conname": "supplier_quotes_quoted_unit_cost_check",
+    "contype": "c",
+    "definition": "CHECK (quoted_unit_cost >= 0::numeric)"
+  },
+  {
+    "table_name": "public.supplier_quotes",
+    "conname": "supplier_quotes_supplier_id_fkey",
+    "contype": "f",
+    "definition": "FOREIGN KEY (supplier_id) REFERENCES counterparties(id)"
+  }
+]
