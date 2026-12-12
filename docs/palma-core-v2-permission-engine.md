@@ -57,7 +57,7 @@ This evaluator checks identity separation only. It does not replace the existing
 
 ## 5. Current production evidence versus future grants
 
-The production metadata snapshot records 85 RLS policies over 25 tables. These policies are table/operation-specific and sometimes include requester, creator, reviewer, state or company predicates. The current policy SQL is retained in `docs/production-schema-snapshot/policies.json`.
+The production metadata snapshot records 85 RLS policies over 25 tables. These policies are table/operation-specific and sometimes include requester, creator, reviewer, state or company predicates. The current policy SQL is retained in `docs/production-schema-snapshot/policies.json`; `docs/palma-core-rls-permission-crosswalk.json` links catalogue actions to the matching policy evidence without converting those policies into application grants.
 
 The permission catalogue maps proposed business actions to relevant database operations where known. It does not automatically translate SQL role lists into application grants. Before grants are provisioned, each permission needs an approved role/individual mapping, negative tests and a documented relationship to its RLS policy and domain invariants.
 
