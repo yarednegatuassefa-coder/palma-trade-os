@@ -90,4 +90,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f /tmp/palma-production-baseline.sql
       - name: Verify object counts, constraints and two-tenant RLS
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/production-baseline-smoke.sql
+      - name: Apply permission registry proposal to disposable baseline
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_permission_registry_v1.sql
+      - name: Verify registry approval, revocation and privilege invariants
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/permission-registry-invariants.sql
 
