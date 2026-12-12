@@ -15,7 +15,6 @@ const policies = load("policies.json");
 const routines = load("routines-triggers.json");
 const privileges = load("privileges.json");
 const defaults = load("default-privileges.json");
-const environment = load("environment-dependencies.json");
 
 const q = (value) => '"' + String(value).replaceAll('"', '""') + '"';
 const qualified = (value) => value.split(".").map(q).join(".");
@@ -28,6 +27,8 @@ const lines = [
   "  SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid",
   "$$;",
   "CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY);",
+  "GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;",
+  "GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;",
   "CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;",
   "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\" WITH SCHEMA extensions;",
 ];
@@ -44,6 +45,24 @@ for (const [role, attributes] of Object.entries(roleSql)) {
 }
 lines.push("GRANT anon, authenticated, service_role TO authenticator;");
 
+const tablePrivilegeMap = { a: "INSERT", r: "SELECT", w: "UPDATE", d: "DELETE", D: "TRUNCATE", x: "REFERENCES", t: "TRIGGER", m: "MAINTAIN" };
+const sequencePrivilegeMap = { r: "SELECT", w: "UPDATE", U: "USAGE" };
+const functionPrivilegeMap = { X: "EXECUTE" };
+const defaultMap = { r: ["TABLES", tablePrivilegeMap], S: ["SEQUENCES", sequencePrivilegeMap], f: ["FUNCTIONS", functionPrivilegeMap] };
+for (const item of defaults) {
+  const mapping = defaultMap[item.defaclobjtype];
+  if (!mapping) throw new Error(`Unknown default privilege type: ${item.defaclobjtype}`);
+  for (const entry of item.acl) {
+    const match = entry.match(/^([^=]+)=([^/]*)(?:\/(.+))?$/);
+    if (!match) throw new Error(`Unparseable default ACL entry: ${entry}`);
+    const [, grantee, codes] = match;
+    if (grantee === item.grantor) continue;
+    const grants = [...codes].map((code) => mapping[1][code]).filter(Boolean);
+    if (grants.length) {
+      lines.push(`ALTER DEFAULT PRIVILEGES FOR ROLE ${q(item.grantor)} IN SCHEMA public GRANT ${[...new Set(grants)].join(", ")} ON ${mapping[0]} TO ${q(grantee)};`);
+    }
+  }
+}
 for (const table of tables) {
   const columns = table.columns.map((column) => {
     let definition = `  ${q(column.name)} ${column.type}`;
@@ -63,7 +82,6 @@ for (const table of tables) {
   lines.push(`CREATE TABLE ${qualified(table.name)} (\n${columns.join(",\n")}\n);`);
 }
 for (const item of constraints) {
-  const [schema, table] = item.table_name.split(".");
   lines.push(`ALTER TABLE ${qualified(item.table_name)} ADD CONSTRAINT ${q(item.conname)} ${item.definition};`);
 }
 for (const item of indexes) {
@@ -108,20 +126,6 @@ for (const item of privileges) {
     }
   }
 }
-const defaultMap = { r: ["TABLES", tablePrivilegeMap], S: ["SEQUENCES", sequencePrivilegeMap], f: ["FUNCTIONS", functionPrivilegeMap] };
-for (const item of defaults) {
-  const mapping = defaultMap[item.defaclobjtype];
-  if (!mapping) throw new Error(`Unknown default privilege type: ${item.defaclobjtype}`);
-  for (const entry of item.acl) {
-    const match = entry.match(/^([^=]+)=([^/]*)(?:\/(.+))?$/);
-    if (!match) throw new Error(`Unparseable default ACL entry: ${entry}`);
-    const [, grantee, codes] = match;
-    if (grantee === item.grantor) continue;
-    const grants = [...codes].map((code) => mapping[1][code]).filter(Boolean);
-    if (grants.length) {
-      lines.push(`ALTER DEFAULT PRIVILEGES FOR ROLE ${q(item.grantor)} IN SCHEMA public GRANT ${[...new Set(grants)].join(", ")} ON ${mapping[0]} TO ${q(grantee)};`);
-    }
-  }
-}
+
 lines.push("GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;");
 process.stdout.write(lines.join("\n\n") + "\n");
