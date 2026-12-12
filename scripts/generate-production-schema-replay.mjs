@@ -81,7 +81,11 @@ for (const table of tables) {
   });
   lines.push(`CREATE TABLE ${qualified(table.name)} (\n${columns.join(",\n")}\n);`);
 }
-for (const item of constraints) {
+// Establish every referenced primary/unique key before adding foreign keys.
+for (const item of constraints.filter((entry) => entry.contype !== "f")) {
+  lines.push(`ALTER TABLE ${qualified(item.table_name)} ADD CONSTRAINT ${q(item.conname)} ${item.definition};`);
+}
+for (const item of constraints.filter((entry) => entry.contype === "f")) {
   lines.push(`ALTER TABLE ${qualified(item.table_name)} ADD CONSTRAINT ${q(item.conname)} ${item.definition};`);
 }
 for (const item of indexes) {
