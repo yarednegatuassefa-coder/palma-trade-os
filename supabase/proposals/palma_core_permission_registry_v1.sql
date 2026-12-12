@@ -52,6 +52,7 @@ CREATE TABLE public.palma_registry_admin_grants (
   created_by uuid NOT NULL REFERENCES auth.users(id),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (company_id, user_id, grant_version),
+  UNIQUE (grant_id, company_id),
   CHECK (can_propose OR can_approve)
 );
 
@@ -61,7 +62,8 @@ CREATE TABLE public.palma_registry_admin_revocations (
   company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
   revoked_by uuid NOT NULL REFERENCES auth.users(id),
   revoked_at timestamptz NOT NULL DEFAULT now(),
-  reason text NOT NULL CHECK (length(trim(reason)) > 0)
+  reason text NOT NULL CHECK (length(trim(reason)) > 0),
+  FOREIGN KEY (grant_id, company_id) REFERENCES public.palma_registry_admin_grants(grant_id, company_id)
 );
 
 CREATE TABLE public.palma_permission_change_proposals (
@@ -81,8 +83,6 @@ CREATE TABLE public.palma_permission_change_proposals (
   proposed_at timestamptz NOT NULL DEFAULT now(),
   expected_policy_version integer NOT NULL CHECK (expected_policy_version > 0),
   UNIQUE (proposal_id, company_id),
-  FOREIGN KEY (target_grant_id, company_id)
-    REFERENCES public.palma_permission_grants(grant_id, company_id),
   CHECK (
     (action = 'grant'
       AND subject_type IS NOT NULL
@@ -310,7 +310,7 @@ BEGIN
     SELECT 1 FROM public.palma_registry_admin_grants a
     WHERE a.company_id = v_proposal.company_id AND a.user_id = p_actor_id AND a.can_approve
       AND NOT EXISTS (SELECT 1 FROM public.palma_registry_admin_revocations r WHERE r.grant_id = a.grant_id)
-  ) THEN RAISE EXCEPTION 'Actor is not an active permission-registry approver for this company'; END IF;
+  ) OR NOT EXISTS (SELECT 1 FROM public.company_memberships m WHERE m.company_id = v_proposal.company_id AND m.user_id = p_actor_id AND m.active) THEN RAISE EXCEPTION 'Actor is not an active permission-registry approver for this company'; END IF;
   INSERT INTO public.palma_permission_change_approvals (proposal_id, company_id, approver_id, decision, reason)
   VALUES (p_proposal_id, v_proposal.company_id, p_actor_id, p_decision, p_reason);
 END;
@@ -340,8 +340,22 @@ BEGIN
   END IF;
   SELECT * INTO v_approval FROM public.palma_permission_change_approvals
   WHERE proposal_id = p_proposal_id FOR UPDATE;
-  IF NOT FOUND OR v_approval.decision <> 'approved' OR v_approval.approver_id <> p_actor_id THEN
-    RAISE EXCEPTION 'An approval by the executing approver is required';
+  IF NOT FOUND OR v_approval.decision <> 'approved' OR v_approval.approver_id <> p_actor_id
+     OR v_approval.approver_id = v_proposal.proposed_by THEN
+    RAISE EXCEPTION 'An independent approval by the executing approver is required';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.palma_registry_admin_grants a
+    WHERE a.company_id = v_proposal.company_id AND a.user_id = p_actor_id AND a.can_approve
+      AND NOT EXISTS (SELECT 1 FROM public.palma_registry_admin_revocations r WHERE r.grant_id = a.grant_id)
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.palma_registry_admin_grants a
+    WHERE a.company_id = v_proposal.company_id AND a.user_id = v_proposal.proposed_by AND a.can_propose
+      AND NOT EXISTS (SELECT 1 FROM public.palma_registry_admin_revocations r WHERE r.grant_id = a.grant_id)
+  ) THEN RAISE EXCEPTION 'Registry administrator authority has been revoked'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.company_memberships m WHERE m.company_id = v_proposal.company_id AND m.user_id = p_actor_id AND m.active)
+     OR NOT EXISTS (SELECT 1 FROM public.company_memberships m WHERE m.company_id = v_proposal.company_id AND m.user_id = v_proposal.proposed_by AND m.active) THEN
+    RAISE EXCEPTION 'Proposal participants must remain active company members';
   END IF;
   SELECT policy_version INTO v_version FROM public.palma_company_policy_versions
   WHERE company_id = v_proposal.company_id FOR UPDATE;
@@ -381,7 +395,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.palma_get_permission_snapshot(p_company_id uuid)
 RETURNS jsonb
 LANGUAGE sql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public'
 AS $$
@@ -423,12 +437,11 @@ BEGIN
     'palma_permission_change_approvals','palma_permission_change_applications'
   ] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
-    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', t);
+    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated, service_role', t);
     EXECUTE format('GRANT SELECT ON TABLE public.%I TO service_role', t);
   END LOOP;
 END $$;
 GRANT INSERT ON public.palma_registry_admin_grants, public.palma_registry_admin_revocations TO service_role;
-GRANT UPDATE, INSERT ON public.palma_company_policy_versions TO service_role;
 
 REVOKE ALL ON FUNCTION public.palma_reject_registry_mutation() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.palma_submit_permission_change(uuid,uuid,text,text,uuid,text,text,text,timestamptz,timestamptz,uuid,text,integer) FROM PUBLIC, anon, authenticated;
