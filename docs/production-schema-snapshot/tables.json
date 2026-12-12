@@ -1,0 +1,2739 @@
+[
+  {
+    "name": "public.accounting_periods",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "period_name",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "starts_on",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "ends_on",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'open'::text"
+      },
+      {
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "closed_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.approval_requests",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "requested_by",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "request_type",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "entity_type",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "entity_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "amount",
+        "type": "numeric(18,2)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "currency",
+        "type": "character(3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'ETB'::bpchar"
+      },
+      {
+        "name": "justification",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'pending'::text"
+      },
+      {
+        "name": "decided_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "decision_note",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "decided_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.audit_events",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "actor_user_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "action",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "entity_type",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "entity_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "before_data",
+        "type": "jsonb",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "after_data",
+        "type": "jsonb",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.cash_transactions",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "transaction_date",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "CURRENT_DATE"
+      },
+      {
+        "name": "direction",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "amount",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "currency",
+        "type": "character(3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'ETB'::bpchar"
+      },
+      {
+        "name": "counterparty_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "invoice_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "payment_method",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reference_number",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "receipt_document",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "recorded_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reconciled",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.chart_of_accounts",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "code",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "account_name",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "account_type",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "normal_balance",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "is_control_account",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "is_system_account",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "active",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "true"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.commercial_evidence_records",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "record_type",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "zone_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "origin_zone_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "destination_zone_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "subject_code",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'recorded'::text"
+      },
+      {
+        "name": "occurred_on",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "CURRENT_DATE"
+      },
+      {
+        "name": "evidence_grade",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'D'::text"
+      },
+      {
+        "name": "evidence_reference",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "quantity",
+        "type": "numeric(16,3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "unit",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "unit_price_etb",
+        "type": "numeric(16,4)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "supplier_cost_etb",
+        "type": "numeric(16,4)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "freight_etb",
+        "type": "numeric(16,4)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "handling_etb",
+        "type": "numeric(16,4)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "tax_duty_etb",
+        "type": "numeric(16,4)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "expected_loss_etb",
+        "type": "numeric(16,4)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "payment_cost_etb",
+        "type": "numeric(16,4)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "variable_delivery_etb",
+        "type": "numeric(16,4)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "load_weight_kg",
+        "type": "numeric(16,3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "quote_valid_until",
+        "type": "date",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "latitude",
+        "type": "numeric(10,7)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "longitude",
+        "type": "numeric(10,7)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "metadata",
+        "type": "jsonb",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'{}'::jsonb"
+      },
+      {
+        "name": "notes",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_by",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "auth.uid()"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      },
+      {
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      },
+      {
+        "name": "fieldwork_row_id",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "s",
+        "default": "(metadata ->> 'fieldwork_row_id'::text)"
+      }
+    ]
+  },
+  {
+    "name": "public.commercial_zones",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "code",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "city",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'Addis Ababa'::text"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'discovery'::text"
+      },
+      {
+        "name": "notes",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.companies",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "legal_name",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "trading_name",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'Palma'::text"
+      },
+      {
+        "name": "country_code",
+        "type": "character(2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'ET'::bpchar"
+      },
+      {
+        "name": "base_currency",
+        "type": "character(3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'ETB'::bpchar"
+      },
+      {
+        "name": "timezone",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'Africa/Addis_Ababa'::text"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'pre_operational'::text"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.company_memberships",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "user_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "role",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "active",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "true"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.counterparties",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "legal_name",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "trading_name",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "tin",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "phone",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "email",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "address",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "contact_name",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'prospect'::text"
+      },
+      {
+        "name": "notes",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.distribution_zone_reviews",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "zone_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "review_period",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "decision",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "demand_gate_passed",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "supplier_gate_passed",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "route_gate_passed",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "contribution_gate_passed",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "compliance_gate_passed",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "funding_gate_passed",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "demand_score",
+        "type": "numeric(5,2)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "contribution_score",
+        "type": "numeric(5,2)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "supplier_resilience_score",
+        "type": "numeric(5,2)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "transport_score",
+        "type": "numeric(5,2)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "working_capital_score",
+        "type": "numeric(5,2)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "rationale",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reviewed_by",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reviewed_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      },
+      {
+        "name": "weighted_score",
+        "type": "numeric(5,2)",
+        "not_null": false,
+        "identity": "",
+        "generated": "s",
+        "default": "\nCASE\n    WHEN (demand_gate_passed AND supplier_gate_passed AND route_gate_passed AND contribution_gate_passed AND compliance_gate_passed AND funding_gate_passed AND (demand_score IS NOT NULL) AND (contribution_score IS NOT NULL) AND (supplier_resilience_score IS NOT NULL) AND (transport_score IS NOT NULL) AND (working_capital_score IS NOT NULL)) THEN round((((((demand_score * 0.30) + (contribution_score * 0.30)) + (supplier_resilience_score * 0.15)) + (transport_score * 0.15)) + (working_capital_score * 0.10)), 2)\n    ELSE NULL::numeric\nEND"
+      }
+    ]
+  },
+  {
+    "name": "public.documents",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "document_type",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "title",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "storage_path",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "issue_date",
+        "type": "date",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "expiry_date",
+        "type": "date",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'active'::text"
+      },
+      {
+        "name": "notes",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "uploaded_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.expenses",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "expense_date",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "CURRENT_DATE"
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "amount",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "currency",
+        "type": "character(3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'ETB'::bpchar"
+      },
+      {
+        "name": "supplier_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "payment_method",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "receipt_document",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "tax_document_reference",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "recorded_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.inventory_movements",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "location_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "movement_type",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "quantity_delta",
+        "type": "numeric(18,3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "unit_cost",
+        "type": "numeric(18,4)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "batch_code",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reference_type",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reference_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "recorded_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.invoices",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "invoice_number",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "counterparty_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "sales_order_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "invoice_date",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "CURRENT_DATE"
+      },
+      {
+        "name": "due_date",
+        "type": "date",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "subtotal",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "tax_amount",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "total",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'draft'::text"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.journal_entries",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "entry_number",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "entry_date",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "source_module",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'manual'::text"
+      },
+      {
+        "name": "source_reference",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "currency",
+        "type": "character(3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'ETB'::bpchar"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'draft'::text"
+      },
+      {
+        "name": "created_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "posted_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "posted_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.journal_lines",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "journal_entry_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "line_number",
+        "type": "integer",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "account_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "debit",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "credit",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "memo",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.locations",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "address",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "active",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "true"
+      }
+    ]
+  },
+  {
+    "name": "public.products",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "sku",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "name",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "unit",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "barcode",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reorder_level",
+        "type": "numeric(18,3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "active",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "true"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.purchase_orders",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "supplier_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "request_id",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "order_number",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "order_date",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "CURRENT_DATE"
+      },
+      {
+        "name": "expected_date",
+        "type": "date",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "currency",
+        "type": "character(3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'ETB'::bpchar"
+      },
+      {
+        "name": "subtotal",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "delivery_cost",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "tax_amount",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "total",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'draft'::text"
+      },
+      {
+        "name": "approved_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "approved_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.purchase_requests",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "requested_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "purpose",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "estimated_total",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "currency",
+        "type": "character(3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'ETB'::bpchar"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'draft'::text"
+      },
+      {
+        "name": "approved_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "approved_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "approval_notes",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.research_signals",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "source",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "source_url",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "signal_type",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "subject",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "summary",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "raw_payload",
+        "type": "jsonb",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "evidence_tier",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'unverified'::text"
+      },
+      {
+        "name": "commercial_demand_verified",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "reviewed_by",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "reviewed_at",
+        "type": "timestamp with time zone",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.retailer_interviews",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "retailer_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "interview_date",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "CURRENT_DATE"
+      },
+      {
+        "name": "interviewer",
+        "type": "uuid",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "products_bought",
+        "type": "jsonb",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'[]'::jsonb"
+      },
+      {
+        "name": "quantities",
+        "type": "jsonb",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'{}'::jsonb"
+      },
+      {
+        "name": "price_points",
+        "type": "jsonb",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'{}'::jsonb"
+      },
+      {
+        "name": "buying_frequency",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "current_supplier",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "pain_points",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "willingness_to_trial",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "evidence_notes",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      },
+      {
+        "name": "evidence_grade",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'C'::text"
+      },
+      {
+        "name": "document_seen",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "follow_up_permission",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      }
+    ]
+  },
+  {
+    "name": "public.sales_orders",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "customer_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "order_number",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "order_date",
+        "type": "date",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "CURRENT_DATE"
+      },
+      {
+        "name": "subtotal",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "discount",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "tax_amount",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "total",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'draft'::text"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  },
+  {
+    "name": "public.supplier_quotes",
+    "relkind": "r",
+    "owner": "postgres",
+    "rls_enabled": true,
+    "rls_forced": false,
+    "columns": [
+      {
+        "name": "id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "name": "company_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "supplier_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "product_id",
+        "type": "uuid",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "quoted_unit_cost",
+        "type": "numeric(18,4)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "currency",
+        "type": "character(3)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "'ETB'::bpchar"
+      },
+      {
+        "name": "minimum_order_qty",
+        "type": "numeric(18,3)",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "lead_time_days",
+        "type": "integer",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "quote_valid_until",
+        "type": "date",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "delivery_cost",
+        "type": "numeric(18,2)",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "0"
+      },
+      {
+        "name": "payment_terms",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "source_document",
+        "type": "text",
+        "not_null": false,
+        "identity": "",
+        "generated": "",
+        "default": null
+      },
+      {
+        "name": "verified",
+        "type": "boolean",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "false"
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "identity": "",
+        "generated": "",
+        "default": "now()"
+      }
+    ]
+  }
+]
