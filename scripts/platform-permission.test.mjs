@@ -56,7 +56,7 @@ test("permission catalogue has unique, namespaced identifiers and makes no role 
   const permissions = listPalmaPermissions();
   const ids = permissions.map((item) => item.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(ids.every((id) => /^[a-z]+(?:\\.[a-z_]+)+$/.test(id)));
+  assert.ok(ids.every((id) => /^[a-z]+(?:\.[a-z_]+)+$/.test(id)));
   assert.ok(permissions.every((item) => item.implementationStatus === "catalog_only_no_role_grants"));
 });
 
