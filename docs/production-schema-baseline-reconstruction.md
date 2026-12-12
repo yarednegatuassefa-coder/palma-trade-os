@@ -13,6 +13,8 @@ This workstream is deliberately read-only against production. It does not create
 - 25 public tables; all 25 have row-level security enabled.
 - 85 public RLS policies, 160 constraints, 102 indexes, six non-internal triggers and six public functions.
 - The Supabase warning-level checks identify two duplicate permissive SELECT policy pairs and leaked-password protection disabled.
+- The `main` branch currently has no `supabase/config.toml`, `supabase/config.jsonc` or `supabase/config.json`; do not assume the Supabase CLI can run a local reset until its project configuration and pinned CLI version are deliberately established.
+- No isolated development database is currently available. The production project is not a test environment.
 
 ## Capture procedure
 
