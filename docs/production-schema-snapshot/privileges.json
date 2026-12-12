@@ -1,0 +1,219 @@
+[
+  {
+    "kind": "function",
+    "name": "public.guard_accounting_period_close()",
+    "owner": "postgres",
+    "acl": "postgres=X/postgres\nservice_role=X/postgres",
+    "comment": null
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_approval_request_decision()",
+    "owner": "postgres",
+    "acl": "postgres=X/postgres\nservice_role=X/postgres",
+    "comment": null
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_journal_entry()",
+    "owner": "postgres",
+    "acl": "postgres=X/postgres\nservice_role=X/postgres",
+    "comment": null
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_journal_line_mutation()",
+    "owner": "postgres",
+    "acl": "postgres=X/postgres\nservice_role=X/postgres",
+    "comment": null
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_purchase_order_authority()",
+    "owner": "postgres",
+    "acl": "postgres=X/postgres\nservice_role=X/postgres",
+    "comment": null
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_purchase_request_decision()",
+    "owner": "postgres",
+    "acl": "postgres=X/postgres\nservice_role=X/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.accounting_periods",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.approval_requests",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.audit_events",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.cash_transactions",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.chart_of_accounts",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.commercial_evidence_records",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.commercial_zones",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.companies",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.company_memberships",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.counterparties",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.distribution_zone_reviews",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.documents",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.expenses",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.inventory_movements",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.invoices",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.journal_entries",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.journal_lines",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.locations",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.products",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.purchase_orders",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.purchase_requests",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.research_signals",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.retailer_interviews",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.sales_orders",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  },
+  {
+    "kind": "table",
+    "name": "public.supplier_quotes",
+    "owner": "postgres",
+    "acl": "postgres=arwdDxtm/postgres\nservice_role=arwdDxtm/postgres\nauthenticated=arwd/postgres",
+    "comment": null
+  }
+]
