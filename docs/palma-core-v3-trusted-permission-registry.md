@@ -1,6 +1,6 @@
 # PALMA Core v3 — Trusted Permission Registry Design
 
-**Status:** Contract and snapshot validation implemented. Persistence, administration and production authorization integration are intentionally not implemented until the production schema can be faithfully reconstructed and replayed.
+**Status:** Snapshot contract implemented; candidate registry schema, controlled proposal/approval/apply functions and snapshot RPC are implemented as a proposal-only SQL artifact and have passed disposable PostgreSQL 17 tests against the reconstructed PALMA application schema. No production migration, trusted application repository or business-command integration is enabled.
 
 ## 1. Objective
 
@@ -22,7 +22,9 @@ It must not infer permissions from job titles, membership roles, UI visibility o
 
 The snapshot validator checks structure and consistency. It does **not** authenticate the database or caller. Only trusted server-side repository code may supply snapshot data. Never accept a browser-provided snapshot, grant array or approval object.
 
-## 3. Proposed persistence model — design only
+## 3. Candidate persistence model — disposable proposal
+
+The executable candidate is `supabase/proposals/palma_core_permission_registry_v1.sql`. It is deliberately outside `supabase/migrations`, so it is not picked up by normal migration deployment. CI applies it only to the disposable PostgreSQL 17 baseline. It has not been applied to production.
 
 The production schema is not a reliable bootstrap yet. The following is a logical target, not a migration and not permission to alter production.
 
@@ -77,6 +79,10 @@ Grant creation, deny creation and revocation are consequential access-control ch
 
 No founder, finance or operations role is automatically granted registry-administration authority. Those grants require a separate, explicit governance decision.
 
+The candidate contains a canonical permission catalogue, company policy versions, explicit registry-administrator grants and revocations, permission grants and revocations, immutable change proposals, independent approvals and one-time application records. No Founder, Finance or Operations role is automatically a registry administrator. Initial registry administrators are not seeded; they require a separately controlled bootstrap decision. The SQL exposes a service-role-only snapshot function that returns active grants in the shape consumed by the TypeScript snapshot validator. The snapshot intentionally omits revoked historical grant rows; the append-only revocation table preserves that history, while grant versions allow a later regrant.
+
+The proposal also applies append-only mutation guards, enables RLS on all registry tables, removes direct table privileges from `anon` and `authenticated`, restricts writes to controlled functions or the explicit trusted bootstrap path, and limits RPC execution to `service_role`. CI tests prove proposal, independent approval, application, policy-version increment, snapshot generation, revocation, self-approval rejection and direct privilege boundaries. This is disposable-environment evidence, not production security certification.
+
 ## 4. Transactional read contract
 
 A trusted repository must load, in one consistent database transaction:
@@ -100,8 +106,8 @@ The evaluator currently rejects snapshots older than 30 seconds. This is a tempo
 
 ## 6. Database security requirements
 
-Before any migration:
-- Reconstruct the full current schema in disposable PostgreSQL 17 and compare definitions.
+Before any production migration:
+- Reconstruct the application schema in disposable PostgreSQL 17. The current CI replay now reproduces the captured 25 tables, 160 constraints, 102 indexes, 85 policies, six functions, six triggers and six default-privilege records, and passes a two-tenant RLS smoke test. This is structural replay evidence, not yet a byte-for-byte schema diff against a live production dump.
 - Decide whether registry tables belong in a non-exposed schema or a carefully restricted exposed schema.
 - Revoke default PUBLIC/anon access; grant only required privileges.
 - Enable RLS and test every command path.
@@ -111,6 +117,12 @@ Before any migration:
 
 The Supabase Data API exposure setting and database grants must be checked separately from RLS.
 
-## 7. Release gates
+## 7. Remaining release gates
 
-No production registry table or policy is created in this increment. The next implementation gate is a faithful disposable baseline and schema replay. Only after that should the grant tables, RLS and transactional repository be implemented and tested. Production deployment requires a separate explicit approval.
+- Complete a definition-level schema comparison against a fresh read-only production catalog export; the current replay proves structural counts and selected RLS behaviour, not exact live-schema equivalence.
+- Review the candidate SQL, SECURITY DEFINER ownership, Supabase Data API exposure, grants and bootstrap administrator procedure.
+- Implement a server-only trusted repository that obtains the authenticated principal from the cookie-bound session, scopes every call to verified company membership and never accepts browser-supplied snapshots or approval records.
+- Integrate the evaluator with transactional domain commands. High-risk authorization and mutation must share a transaction or recheck the policy version at commit.
+- Add concurrency, stale proposal, revocation race, restore and failure-rollback tests.
+
+No production registry table or policy has been created. The candidate remains outside the migration stream and production deployment requires a separate explicit approval.
