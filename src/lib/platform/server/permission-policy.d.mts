@@ -1,3 +1,4 @@
+import type { PalmaGrantSnapshot } from "./grant-snapshot.mjs";
 export type PalmaPermissionRisk = "low" | "medium" | "high" | "critical";
 export interface PalmaPermissionGrant {
   companyId: string;
@@ -29,13 +30,15 @@ export interface PalmaPermissionDecision {
   companyId?: string;
   role?: string;
 }
+export const PALMA_POLICY_VERSION: number;
+export const PALMA_GRANT_SNAPSHOT_MAX_AGE_MS: number;
 export function evaluatePalmaPermission(input: {
   principal: PalmaPermissionPrincipal;
   companyId: string;
   resourceCompanyId: string;
   resourceId?: string;
   permissionId: string;
-  grants: PalmaPermissionGrant[];
+  grantSnapshot: PalmaGrantSnapshot;
   approval?: PalmaApprovalEvidence | null;
   evaluatedAt: string;
 }): PalmaPermissionDecision;
