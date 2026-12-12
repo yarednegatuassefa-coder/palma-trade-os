@@ -1,4 +1,7 @@
 import catalog from "./permission-catalog.json" with { type: "json" };
+import { createPalmaGrantSnapshot } from "./grant-snapshot.mjs";
+
+export const PALMA_POLICY_VERSION = 1;
 
 const CATALOG = new Map(catalog.map((permission) => [permission.id, permission]));
 
@@ -11,7 +14,7 @@ const deny = (code, permissionId = null) => Object.freeze({ allowed: false, code
  *
  * Never accept grants or approval evidence directly from an untrusted client.
  */
-export function evaluatePalmaPermission({ principal, companyId, resourceCompanyId, resourceId, permissionId, grants, approval = null, evaluatedAt }) {
+export function evaluatePalmaPermission({ principal, companyId, resourceCompanyId, resourceId, permissionId, grantSnapshot, approval = null, evaluatedAt }) {
   if (!principal || typeof principal.userId !== "string" || !principal.userId) return deny("INVALID_PRINCIPAL", permissionId ?? null);
   if (typeof companyId !== "string" || !companyId) return deny("INVALID_COMPANY", permissionId ?? null);
   if (typeof resourceCompanyId !== "string" || !resourceCompanyId) return deny("INVALID_RESOURCE_COMPANY", permissionId ?? null);
@@ -26,7 +29,17 @@ export function evaluatePalmaPermission({ principal, companyId, resourceCompanyI
 
   const permission = CATALOG.get(permissionId);
   if (!permission) return deny("UNKNOWN_PERMISSION", permissionId ?? null);
-  if (!Array.isArray(grants)) return deny("POLICY_UNAVAILABLE", permissionId);
+  if (!grantSnapshot || typeof grantSnapshot !== "object") return deny("POLICY_UNAVAILABLE", permissionId);
+  if (grantSnapshot.companyId !== companyId) return deny("POLICY_SCOPE_MISMATCH", permissionId);
+  if (grantSnapshot.policyVersion !== PALMA_POLICY_VERSION) return deny("POLICY_VERSION_MISMATCH", permissionId);
+  const validated = createPalmaGrantSnapshot({
+    companyId: grantSnapshot.companyId,
+    policyVersion: grantSnapshot.policyVersion,
+    loadedAt: grantSnapshot.loadedAt,
+    grants: grantSnapshot.grants,
+  });
+  if (!validated.ok || grantSnapshot.grantCount !== validated.snapshot.grantCount) return deny("POLICY_MALFORMED", permissionId);
+  const grants = validated.snapshot.grants;
 
   const now = Date.parse(evaluatedAt);
   if (!Number.isFinite(now)) return deny("INVALID_POLICY_EVALUATION_TIME", permissionId);
