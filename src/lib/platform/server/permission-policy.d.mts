@@ -15,6 +15,9 @@ export interface PalmaPermissionPrincipal {
 }
 export interface PalmaApprovalEvidence {
   status: string;
+  companyId: string;
+  permissionId: string;
+  resourceId: string;
   requestedBy: string;
   approvedBy: string;
   executorId?: string;
@@ -30,6 +33,7 @@ export function evaluatePalmaPermission(input: {
   principal: PalmaPermissionPrincipal;
   companyId: string;
   resourceCompanyId: string;
+  resourceId?: string;
   permissionId: string;
   grants: PalmaPermissionGrant[];
   approval?: PalmaApprovalEvidence | null;
@@ -42,5 +46,6 @@ export function listPalmaPermissions(): Array<{
   databaseOperations: string[];
   risk: PalmaPermissionRisk;
   approval: "none" | "maker_checker" | "maker_checker_independent_executor";
+  approvalActor: "approver" | "executor" | null;
   implementationStatus: "catalog_only_no_role_grants";
 }>;
