@@ -1,6 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "../../supabase/server";
-import { parseActiveMemberships, type PalmaCompanyMembership } from "./membership-policy.mjs";
+import { findCompanyMembership, parseActiveMemberships, type PalmaCompanyMembership } from "./membership-policy.mjs";
 
 export interface PalmaPrincipal {
   user: User;
@@ -41,4 +41,21 @@ export async function resolvePalmaPrincipal(): Promise<PalmaPrincipalResolution>
   if (memberships.length === 0) return { status: "no-active-membership", user };
 
   return { status: "authorized", principal: { user, memberships } };
+}
+
+export type PalmaCompanyContextResolution =
+  | Exclude<PalmaPrincipalResolution, { status: "authorized" }>
+  | { status: "company-not-authorized" }
+  | { status: "authorized"; principal: PalmaPrincipal; membership: PalmaCompanyMembership };
+
+/**
+ * Resolve a requested company only by matching it against memberships already
+ * verified for the authenticated principal. A client-supplied ID never grants access.
+ */
+export async function resolvePalmaCompanyContext(companyId: string): Promise<PalmaCompanyContextResolution> {
+  const resolution = await resolvePalmaPrincipal();
+  if (resolution.status !== "authorized") return resolution;
+  const membership = findCompanyMembership(resolution.principal.memberships, companyId);
+  if (!membership) return { status: "company-not-authorized" };
+  return { status: "authorized", principal: resolution.principal, membership };
 }
