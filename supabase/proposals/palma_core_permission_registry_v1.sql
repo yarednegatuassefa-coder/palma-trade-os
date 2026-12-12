@@ -410,7 +410,7 @@ AS $$
     'policyVersion', coalesce((SELECT v.policy_version FROM public.palma_company_policy_versions v WHERE v.company_id = p_company_id), 1),
     'loadedAt', to_char(timezone('UTC', clock_timestamp()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
     'grants', coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
+      SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
         'grantId', g.grant_id::text,
         'companyId', g.company_id::text,
         'subjectType', g.subject_type,
@@ -423,7 +423,7 @@ AS $$
         'createdAt', to_char(timezone('UTC', g.created_at), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
         'validFrom', CASE WHEN g.valid_from IS NULL THEN NULL ELSE to_char(timezone('UTC', g.valid_from), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END,
         'validUntil', CASE WHEN g.valid_until IS NULL THEN NULL ELSE to_char(timezone('UTC', g.valid_until), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END
-      ) ORDER BY g.grant_id)
+      )) ORDER BY g.grant_id)
       FROM public.palma_permission_grants g
       WHERE g.company_id = p_company_id
         AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id = g.grant_id)
