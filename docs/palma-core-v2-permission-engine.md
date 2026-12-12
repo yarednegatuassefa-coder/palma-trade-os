@@ -1,6 +1,6 @@
 # PALMA Core v2 — Permission and Policy Engine
 
-**Status:** Permission catalogue and deterministic evaluator implemented as a foundation. No permission grants are provisioned and no application write path has been migrated to this evaluator yet.
+**Status:** Permission catalogue, deterministic evaluator and strict Core v3 grant-snapshot validation are implemented as foundations. No permission grants are provisioned and no application write path has been migrated to this evaluator yet.
 
 ## 1. Security model
 
@@ -42,7 +42,7 @@ Explicit deny takes precedence over allow. Missing, inactive, expired, malformed
 
 The evaluator requires both the authorised company context and the resource's company ID. They must match exactly. The resource company ID must come from a server/database-derived record or a validated command payload, not from a client assertion.
 
-No grant storage table, policy administration UI, or grant-management API is implemented in this increment. Do not pass grants supplied by a browser/client to the evaluator. Until a trusted grant provider exists, the evaluator is a tested policy primitive, not a production authorization gate.
+Core v3 now validates immutable, versioned, company-scoped snapshots and rejects malformed records, duplicate subjects, mismatched policy versions and snapshots older than 30 seconds. No grant storage table, trusted repository, policy administration UI or grant-management API is implemented. Do not pass snapshots supplied by a browser/client to the evaluator. The evaluator remains a tested policy primitive, not a production authorization gate.
 
 ## 4. Approval and separation of duties
 
@@ -77,7 +77,7 @@ The suite is included in `npm test`.
 
 ## 7. Not implemented / release gates
 
-- Trusted grant retrieval and policy versioning.
+- Persistent trusted grant retrieval and atomic policy versioning.
 - Grant administration and approval workflow.
 - Full action-by-action role mapping from current RLS and business duties.
 - Resource-specific authorization adapters for every server action.
