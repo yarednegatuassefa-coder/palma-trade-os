@@ -1,4 +1,5 @@
-const ALLOWED_ROLES = new Set(["founder_a", "founder_b", "finance", "operations", "sales", "read_only"]);
+export const PALMA_COMPANY_ROLES = Object.freeze(["founder_a", "founder_b", "finance", "operations", "sales", "read_only"]);
+const ALLOWED_ROLES = new Set(PALMA_COMPANY_ROLES);
 
 /**
  * Validate the exact membership projection returned by Supabase.
