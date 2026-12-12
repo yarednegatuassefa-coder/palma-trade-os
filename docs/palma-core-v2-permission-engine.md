@@ -51,7 +51,7 @@ Permissions can require:
 - Maker-checker approval, with distinct requester and approver.
 - Maker-checker plus independent executor, with requester, approver and executor all distinct.
 
-Journal posting is catalogued with the strongest three-person separation. The approval evidence must be loaded and verified by trusted server-side code; caller-supplied approval JSON is not proof of approval.
+Journal posting is catalogued with the strongest three-person separation. Approval evidence is bound to the exact company, permission and resource ID; the acting approver must match the authenticated principal for checker actions, and the executing principal must match the independent executor for posting. The evidence must be loaded and verified by trusted server-side code; caller-supplied approval JSON is not proof of approval.
 
 This evaluator checks identity separation only. It does not replace the existing procurement authority, budget, transaction-state, accounting-period, ledger-balance or database trigger checks.
 
