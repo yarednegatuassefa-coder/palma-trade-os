@@ -1,0 +1,269 @@
+[
+  {
+    "id": "company.profile.read",
+    "description": "Read the legal-entity company profile.",
+    "resource": "companies",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.request.create",
+    "description": "Create a purchase request.",
+    "resource": "purchase_requests",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.request.update",
+    "description": "Update an eligible purchase request subject to requester/state rules.",
+    "resource": "purchase_requests",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.request.delete",
+    "description": "Delete a purchase request where database policy permits.",
+    "resource": "purchase_requests",
+    "databaseOperations": [
+      "DELETE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.purchase_order.create",
+    "description": "Create a purchase order.",
+    "resource": "purchase_orders",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.purchase_order.update",
+    "description": "Update a purchase order.",
+    "resource": "purchase_orders",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.purchase_order.delete",
+    "description": "Delete a purchase order where database policy permits.",
+    "resource": "purchase_orders",
+    "databaseOperations": [
+      "DELETE"
+    ],
+    "risk": "critical",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.invoice.record",
+    "description": "Record supplier invoice evidence.",
+    "resource": "invoices",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.invoice.update",
+    "description": "Update supplier invoice evidence subject to domain invariants.",
+    "resource": "invoices",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "finance.accounting_period.manage",
+    "description": "Create or update accounting periods.",
+    "resource": "accounting_periods",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "finance.chart_of_accounts.manage",
+    "description": "Create or update chart-of-accounts records.",
+    "resource": "chart_of_accounts",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "finance.journal.draft",
+    "description": "Create or update a draft journal entry.",
+    "resource": "journal_entries",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "finance.journal.delete_draft",
+    "description": "Delete a draft journal entry where database policy permits.",
+    "resource": "journal_entries",
+    "databaseOperations": [
+      "DELETE"
+    ],
+    "risk": "critical",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "finance.journal.approve",
+    "description": "Independently approve a journal proposal.",
+    "resource": "journal_entries",
+    "databaseOperations": [],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "finance.journal.post",
+    "description": "Post an approved journal through an authorised posting command.",
+    "resource": "journal_entries",
+    "databaseOperations": [],
+    "risk": "critical",
+    "approval": "maker_checker_independent_executor",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "executor"
+  },
+  {
+    "id": "finance.cash_transaction.record",
+    "description": "Record or update a cash transaction.",
+    "resource": "cash_transactions",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "inventory.movement.record",
+    "description": "Record or update an inventory movement.",
+    "resource": "inventory_movements",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "documents.record",
+    "description": "Create or update a company document record.",
+    "resource": "documents",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "documents.delete",
+    "description": "Delete a company document record where database policy permits.",
+    "resource": "documents",
+    "databaseOperations": [
+      "DELETE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "commercial.evidence.record",
+    "description": "Create or update commercial evidence.",
+    "resource": "commercial_evidence_records",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "commercial.evidence.delete",
+    "description": "Delete commercial evidence where database policy permits.",
+    "resource": "commercial_evidence_records",
+    "databaseOperations": [
+      "DELETE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "audit.events.read",
+    "description": "Read company audit events.",
+    "resource": "audit_events",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  }
+]

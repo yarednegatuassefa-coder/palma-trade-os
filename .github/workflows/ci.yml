@@ -57,3 +57,45 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/finance-invariants.sql
       - name: Verify immutable audit and inventory controls
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/governance-invariants.sql
+  postgres-production-baseline-reconstruction:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: palma_baseline_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d palma_baseline_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: palma_baseline_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate disposable application-schema replay
+        run: node scripts/generate-production-schema-replay.mjs > /tmp/palma-production-baseline.sql
+      - name: Replay captured schema into empty PostgreSQL 17
+        run: psql -v ON_ERROR_STOP=1 -f /tmp/palma-production-baseline.sql
+      - name: Verify object counts, constraints and two-tenant RLS
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/production-baseline-smoke.sql
+      - name: Apply permission registry proposal to disposable baseline
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_permission_registry_v1.sql
+      - name: Verify registry approval, revocation and privilege invariants
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/permission-registry-invariants.sql
+      - name: Export disposable registry snapshot for contract validation
+        run: psql -At -c "SELECT public.palma_get_permission_snapshot('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')" > /tmp/palma-permission-snapshot.json
+      - name: Validate database snapshot with PALMA Core TypeScript contract
+        run: node scripts/validate-permission-snapshot.mjs /tmp/palma-permission-snapshot.json
+

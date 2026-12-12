@@ -1,0 +1,603 @@
+{
+  "version": 1,
+  "principles": [
+    "Every capability has one accountable owning division.",
+    "Shared services are reused through contracts; they are not copied into every application.",
+    "A capability's presence in this catalogue is not a claim that it is implemented.",
+    "Industry packs compose existing capabilities and do not create duplicate systems of record."
+  ],
+  "sharedServices": [
+    {
+      "id": "identity-access",
+      "name": "Identity and access management",
+      "owner": "core",
+      "features": [
+        "Human and service identities",
+        "Authentication and session management",
+        "MFA and SSO integration",
+        "Role-based and attribute-based permissions",
+        "Least-privilege access reviews",
+        "Time-bounded and delegated access"
+      ]
+    },
+    {
+      "id": "organisation-registry",
+      "name": "Organisation and tenancy registry",
+      "owner": "core",
+      "features": [
+        "Multi-company tenant registry",
+        "Legal entities and subsidiaries",
+        "Divisions, departments and branches",
+        "Sites, warehouses and operating locations",
+        "Projects and cost centres",
+        "Company context resolution and membership lifecycle"
+      ]
+    },
+    {
+      "id": "security-centre",
+      "name": "Security centre",
+      "owner": "governance",
+      "features": [
+        "Security policy administration",
+        "Secrets and key lifecycle integration",
+        "Privileged access controls",
+        "Threat and anomalous-access signals",
+        "Security incident records",
+        "Security configuration baselines"
+      ]
+    },
+    {
+      "id": "policy-config",
+      "name": "Policy and configuration service",
+      "owner": "core",
+      "features": [
+        "Company-level settings",
+        "Localisation and language preferences",
+        "Currencies and exchange-rate policy",
+        "Tax and statutory configuration by jurisdiction",
+        "Approval policy configuration",
+        "Feature flags and controlled rollout"
+      ]
+    },
+    {
+      "id": "notification-service",
+      "name": "Notification and communications service",
+      "owner": "connect",
+      "features": [
+        "In-app notifications",
+        "Email and SMS adapters",
+        "Templates and localisation",
+        "Delivery status and retry handling",
+        "Escalations and reminders",
+        "User notification preferences"
+      ]
+    },
+    {
+      "id": "workflow-engine",
+      "name": "Workflow and automation engine",
+      "owner": "workflow",
+      "features": [
+        "Configurable state machines",
+        "Approval graphs and maker-checker",
+        "Delegated authority and budget evaluation",
+        "Tasks, queues and assignments",
+        "Timers, escalations and scheduled actions",
+        "Idempotency, retries and concurrency controls"
+      ]
+    },
+    {
+      "id": "audit-records",
+      "name": "Audit, records and evidence",
+      "owner": "governance",
+      "features": [
+        "Append-only audit events",
+        "Actor, timestamp, reason and policy version",
+        "Evidence linking and provenance",
+        "Retention and legal-hold policies",
+        "Access and control attestations",
+        "Exception and remediation registers"
+      ]
+    },
+    {
+      "id": "document-service",
+      "name": "Document and records service",
+      "owner": "documents",
+      "features": [
+        "Private object storage lifecycle",
+        "Versioning and document metadata",
+        "Hashes, provenance and integrity checks",
+        "Classification, retention and legal hold",
+        "OCR and document extraction interface",
+        "Secure sharing and short-lived authorised access"
+      ]
+    },
+    {
+      "id": "integration-hub",
+      "name": "API and integration hub",
+      "owner": "connect",
+      "features": [
+        "Versioned API contracts",
+        "API credentials and scoped access",
+        "Signed webhooks and replay protection",
+        "Connector and adapter framework",
+        "Import/export validation and reconciliation",
+        "Integration health, retries and dead-letter handling"
+      ]
+    },
+    {
+      "id": "ai-governance",
+      "name": "Governed AI runtime",
+      "owner": "ai",
+      "features": [
+        "Tenant- and role-scoped tools",
+        "Risk-tiered action permissions",
+        "Human approval for consequential actions",
+        "Prompt, model and tool version records",
+        "Evaluation, quality and drift monitoring",
+        "AI action logs and rollback-safe execution"
+      ]
+    },
+    {
+      "id": "operations",
+      "name": "Platform operations and observability",
+      "owner": "governance",
+      "features": [
+        "Structured logs, metrics and traces",
+        "Health checks and service-level indicators",
+        "Alerting and incident response",
+        "Backup, restore and recovery evidence",
+        "Environment and release management",
+        "Change records and deployment verification"
+      ]
+    },
+    {
+      "id": "extension-ecosystem",
+      "name": "Extensions and developer ecosystem",
+      "owner": "connect",
+      "features": [
+        "Developer documentation and sandbox",
+        "Extension manifests and permission scopes",
+        "Integration and connector catalogue",
+        "Compatibility and version policy",
+        "Extension review and signing",
+        "Marketplace lifecycle and billing hooks when commercially justified"
+      ]
+    }
+  ],
+  "businessCapabilities": [
+    {
+      "id": "procurement",
+      "name": "Procurement and supplier management",
+      "owner": "erp",
+      "features": [
+        "Supplier onboarding and qualification",
+        "Purchase requisitions and sourcing",
+        "RFQ and quotation comparison",
+        "Purchase orders and amendments",
+        "Receiving and goods inspection",
+        "Supplier performance and procurement analytics"
+      ]
+    },
+    {
+      "id": "inventory",
+      "name": "Inventory and warehouse management",
+      "owner": "erp",
+      "features": [
+        "Item and SKU master",
+        "Units of measure and barcode support",
+        "Multi-warehouse and bin locations",
+        "Stock movements and transfers",
+        "Lot, batch and serial traceability",
+        "Inventory costing, valuation and counts"
+      ]
+    },
+    {
+      "id": "sales-crm",
+      "name": "Sales and customer relationship management",
+      "owner": "commerce",
+      "features": [
+        "Lead and opportunity pipeline",
+        "Customer and account master",
+        "Quotations and pricing rules",
+        "Sales orders and order fulfilment",
+        "Returns, refunds and credit notes",
+        "Customer activity and retention"
+      ]
+    },
+    {
+      "id": "accounts-payable",
+      "name": "Accounts payable",
+      "owner": "finance",
+      "features": [
+        "Supplier invoice capture",
+        "Purchase order and receipt matching",
+        "Invoice validation and duplicate detection",
+        "Approval and payment proposal",
+        "Supplier statements and reconciliation",
+        "Payment status and ageing"
+      ]
+    },
+    {
+      "id": "accounts-receivable",
+      "name": "Accounts receivable",
+      "owner": "finance",
+      "features": [
+        "Customer invoicing",
+        "Credit limits and terms",
+        "Receipts and allocation",
+        "Collections and reminders",
+        "Customer statements and ageing",
+        "Disputes, write-offs and credit notes"
+      ]
+    },
+    {
+      "id": "accounting-ledger",
+      "name": "Accounting and financial control",
+      "owner": "finance",
+      "features": [
+        "Chart of accounts and dimensions",
+        "General ledger and subledger controls",
+        "Journal preparation, review and posting",
+        "Period close and adjustments",
+        "Bank and settlement reconciliation",
+        "Statutory and management reporting"
+      ]
+    },
+    {
+      "id": "treasury",
+      "name": "Treasury and financial planning",
+      "owner": "finance",
+      "features": [
+        "Cash position and cash forecasting",
+        "Bank account and facility register",
+        "Liquidity and working-capital monitoring",
+        "Budgeting and rolling forecasts",
+        "Capital expenditure controls",
+        "Foreign exchange exposure and scenario analysis"
+      ]
+    },
+    {
+      "id": "people-hr",
+      "name": "Human capital management",
+      "owner": "people",
+      "features": [
+        "Employee and contractor records",
+        "Organisation chart and position management",
+        "Recruitment and onboarding",
+        "Leave, attendance and time tracking",
+        "Performance and learning records",
+        "Payroll interfaces with jurisdictional controls"
+      ]
+    },
+    {
+      "id": "assets",
+      "name": "Enterprise asset management",
+      "owner": "erp",
+      "features": [
+        "Fixed asset register",
+        "Capitalisation and depreciation",
+        "Asset assignment and custody",
+        "Maintenance schedules and work orders",
+        "Asset transfers and impairment",
+        "Disposal and audit history"
+      ]
+    },
+    {
+      "id": "manufacturing",
+      "name": "Manufacturing and quality",
+      "owner": "erp",
+      "features": [
+        "Bills of materials and routings",
+        "Production planning and work orders",
+        "Material requirements planning",
+        "Work-in-progress tracking",
+        "Quality inspection and nonconformance",
+        "Yield, scrap and production costing"
+      ]
+    },
+    {
+      "id": "logistics",
+      "name": "Logistics, fleet and distribution",
+      "owner": "erp",
+      "features": [
+        "Fleet and vehicle records",
+        "Route and delivery planning",
+        "Dispatch and proof of delivery",
+        "Fuel, maintenance and operating costs",
+        "Carrier and freight management",
+        "Shipment and order tracking"
+      ]
+    },
+    {
+      "id": "projects",
+      "name": "Project and service delivery management",
+      "owner": "erp",
+      "features": [
+        "Project portfolio and milestones",
+        "Resource and capacity planning",
+        "Project budgets and commitments",
+        "Time, expense and cost capture",
+        "Progress, risk and issue tracking",
+        "Project margin and profitability"
+      ]
+    },
+    {
+      "id": "contracts",
+      "name": "Contract and obligation management",
+      "owner": "governance",
+      "features": [
+        "Contract repository and metadata",
+        "Approval and signature workflow",
+        "Obligation and renewal tracking",
+        "Counterparty and risk review",
+        "Version and amendment history",
+        "Expiry alerts and compliance evidence"
+      ]
+    },
+    {
+      "id": "commerce-channels",
+      "name": "Commerce channels and fulfilment",
+      "owner": "commerce",
+      "features": [
+        "B2B customer ordering",
+        "Online storefront and catalogue",
+        "Pricing, promotions and discount policy",
+        "Order routing and fulfilment",
+        "Returns and after-sales service",
+        "Channel performance and reconciliation"
+      ]
+    },
+    {
+      "id": "portfolio-intelligence",
+      "name": "Portfolio and investment intelligence",
+      "owner": "analytics",
+      "features": [
+        "Portfolio valuation and performance",
+        "Investment return and exposure analysis",
+        "Consolidated holdings and concentration reporting",
+        "Scenario and sensitivity analysis"
+      ]
+    },
+    {
+      "id": "investment-governance",
+      "name": "Investment governance and controls",
+      "owner": "governance",
+      "features": [
+        "Investment approval records",
+        "Related-party and conflict-of-interest declarations",
+        "Investment mandate and restriction tracking",
+        "Periodic investment review and evidence"
+      ]
+    }
+  ],
+  "experiences": [
+    {
+      "id": "customer-portal",
+      "name": "Customer portal",
+      "owner": "commerce",
+      "audience": "Customers",
+      "features": [
+        "Account and organisation profile",
+        "Quotes, orders and invoices",
+        "Order status and delivery tracking",
+        "Support requests and document exchange"
+      ]
+    },
+    {
+      "id": "supplier-portal",
+      "name": "Supplier portal",
+      "owner": "erp",
+      "audience": "Suppliers",
+      "features": [
+        "Supplier onboarding and compliance",
+        "RFQ responses and quotations",
+        "Purchase orders and delivery schedules",
+        "Invoice submission and payment status"
+      ]
+    },
+    {
+      "id": "employee-self-service",
+      "name": "Employee self-service",
+      "owner": "people",
+      "audience": "Employees",
+      "features": [
+        "Personal profile and documents",
+        "Leave and attendance requests",
+        "Payslip access through approved payroll integration",
+        "Tasks, approvals and internal announcements"
+      ]
+    },
+    {
+      "id": "partner-portal",
+      "name": "Partner portal",
+      "owner": "connect",
+      "audience": "Business partners",
+      "features": [
+        "Scoped partner identity",
+        "Integration onboarding",
+        "Shared operational workflows",
+        "Partner performance and compliance evidence"
+      ]
+    },
+    {
+      "id": "executive-workspace",
+      "name": "Management and board workspace",
+      "owner": "analytics",
+      "audience": "Executives and board members",
+      "features": [
+        "Consolidated performance dashboards",
+        "Board packs and decision briefs",
+        "Risk and exception oversight",
+        "Approval and delegation visibility"
+      ]
+    },
+    {
+      "id": "developer-portal",
+      "name": "Developer portal",
+      "owner": "connect",
+      "audience": "Developers and integrators",
+      "features": [
+        "API reference and changelog",
+        "Sandbox credentials and test data",
+        "Webhook testing and delivery history",
+        "Integration health and support"
+      ]
+    }
+  ],
+  "industryPacks": [
+    {
+      "id": "trading-distribution",
+      "name": "Trading and distribution",
+      "composes": [
+        "procurement",
+        "inventory",
+        "sales-crm",
+        "accounts-payable",
+        "accounts-receivable",
+        "accounting-ledger",
+        "logistics",
+        "commerce-channels"
+      ],
+      "features": [
+        "Import and export documentation",
+        "Landed-cost allocation",
+        "Customs and freight cost capture",
+        "Distributor and reseller pricing",
+        "Multi-location replenishment"
+      ]
+    },
+    {
+      "id": "agriculture",
+      "name": "Agriculture and agribusiness",
+      "composes": [
+        "procurement",
+        "inventory",
+        "projects",
+        "logistics",
+        "accounting-ledger"
+      ],
+      "features": [
+        "Farm and plot operations",
+        "Crop-cycle planning",
+        "Agricultural inputs and application records",
+        "Harvest and yield records",
+        "Produce grading and traceability",
+        "Seasonal cost and margin analysis"
+      ]
+    },
+    {
+      "id": "hospitality",
+      "name": "Hospitality and food service",
+      "composes": [
+        "sales-crm",
+        "inventory",
+        "procurement",
+        "people-hr",
+        "accounting-ledger",
+        "assets"
+      ],
+      "features": [
+        "Property and room operations",
+        "Reservations and guest profiles",
+        "Restaurant and point-of-sale operations",
+        "Menu and recipe costing",
+        "Housekeeping and maintenance",
+        "Occupancy and service performance"
+      ]
+    },
+    {
+      "id": "construction-real-estate",
+      "name": "Construction and real estate",
+      "composes": [
+        "projects",
+        "procurement",
+        "inventory",
+        "assets",
+        "contracts",
+        "accounting-ledger"
+      ],
+      "features": [
+        "Project and site cost control",
+        "Contractor and subcontractor management",
+        "Bills of quantities and variations",
+        "Property and lease register",
+        "Progress claims and retention",
+        "Project cash flow and profitability"
+      ]
+    },
+    {
+      "id": "professional-services",
+      "name": "Professional and technology services",
+      "composes": [
+        "sales-crm",
+        "projects",
+        "people-hr",
+        "contracts",
+        "accounts-receivable",
+        "accounting-ledger"
+      ],
+      "features": [
+        "Client engagement management",
+        "Service delivery and resource utilisation",
+        "Time-based and recurring billing",
+        "Service-level agreements",
+        "Subscription and renewal management"
+      ]
+    },
+    {
+      "id": "investment-holdings",
+      "name": "Investment and holding operations",
+      "composes": [
+        "accounting-ledger",
+        "treasury",
+        "contracts",
+        "portfolio-intelligence",
+        "investment-governance"
+      ],
+      "features": [
+        "Investment proposal and approval",
+        "Portfolio and holding register",
+        "Capital calls and distributions",
+        "Investment performance measurement",
+        "Related-party and conflict controls"
+      ]
+    }
+  ],
+  "futureCrossCutting": [
+    {
+      "id": "multi-language",
+      "name": "Multilingual and localisation framework",
+      "owner": "core"
+    },
+    {
+      "id": "multi-currency",
+      "name": "Multi-currency and FX framework",
+      "owner": "finance"
+    },
+    {
+      "id": "tax-localisation",
+      "name": "Jurisdiction-specific tax and statutory packs",
+      "owner": "finance"
+    },
+    {
+      "id": "data-governance",
+      "name": "Data lineage, quality and stewardship",
+      "owner": "governance"
+    },
+    {
+      "id": "search-discovery",
+      "name": "Cross-module enterprise search",
+      "owner": "documents"
+    },
+    {
+      "id": "mobile-offline",
+      "name": "Mobile and offline-capable workflows",
+      "owner": "workflow"
+    },
+    {
+      "id": "accessibility",
+      "name": "Accessibility and inclusive experience standards",
+      "owner": "core"
+    }
+  ]
+}

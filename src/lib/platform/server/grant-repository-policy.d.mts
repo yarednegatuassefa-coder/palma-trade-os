@@ -1,0 +1,6 @@
+import type { PalmaGrantSnapshotResult } from "./grant-snapshot.mjs";
+
+export function validatePalmaGrantSnapshotPayload(
+  companyId: string,
+  payload: unknown
+): PalmaGrantSnapshotResult;
