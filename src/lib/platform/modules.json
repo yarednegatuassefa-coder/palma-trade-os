@@ -11,7 +11,7 @@
       "Policy and configuration registry",
       "Shared tenancy context"
     ],
-    "currentEvidence": "Shared server-side principal and exact company-context resolution are used by the ERP workspace and PALMA OS routes. PALMA Core v2 now has a namespaced permission catalogue, deny-by-default evaluator, tenant-scope checks, explicit-deny precedence and maker-checker/independent-executor rules. No grants are provisioned; trusted grant storage and production route integration remain outstanding.",
+    "currentEvidence": "Shared server-side principal and exact company-context resolution are used by the ERP workspace and PALMA OS routes. PALMA Core has a namespaced permission catalogue, deny-by-default evaluator, explicit company/resource scope, deny precedence, maker-checker and independent-executor rules, plus strict versioned grant-snapshot validation with stale-snapshot rejection. No persistent grant provider, administration workflow or production command integration exists yet.",
     "route": "/os"
   },
   {
