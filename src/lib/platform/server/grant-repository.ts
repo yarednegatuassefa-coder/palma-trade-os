@@ -36,7 +36,7 @@ export async function loadPalmaGrantSnapshot(companyId: string): Promise<PalmaGr
   if (!supabaseUrl || !serviceRoleKey) return { status: "registry-unavailable" };
 
   try {
-    const client = createSupabaseClient<any>(supabaseUrl, serviceRoleKey, {
+    const client = createSupabaseClient(supabaseUrl, serviceRoleKey, {
       auth: {
         persistSession: false,
         autoRefreshToken: false,
