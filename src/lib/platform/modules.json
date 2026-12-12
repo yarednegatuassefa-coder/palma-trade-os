@@ -11,7 +11,7 @@
       "Policy and configuration registry",
       "Shared tenancy context"
     ],
-    "currentEvidence": "Supabase Auth and company_memberships with own-row RLS are reused through a shared server-side principal and exact company-context resolver adopted by the home workspace and PALMA OS routes. Fine-grained permission policy, delegated access and service identities remain outstanding.",
+    "currentEvidence": "Shared server-side principal and exact company-context resolution are used by the ERP workspace and PALMA OS routes. PALMA Core v2 now has a namespaced permission catalogue, deny-by-default evaluator, tenant-scope checks, explicit-deny precedence and maker-checker/independent-executor rules. No grants are provisioned; trusted grant storage and production route integration remain outstanding.",
     "route": "/os"
   },
   {
