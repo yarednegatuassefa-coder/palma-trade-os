@@ -1,5 +1,8 @@
 -- Disposable PALMA Core permission registry tests. Never run against production.
 -- Assumes production-baseline-smoke.sql has created two companies, two users and memberships.
+-- Add the independent approver as a member of tenant A for maker-checker tests.
+INSERT INTO public.company_memberships (company_id, user_id, role, active)
+VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '20000000-0000-4000-8000-000000000002', 'founder_b', true);
 INSERT INTO public.palma_registry_admin_grants
   (company_id, user_id, can_propose, can_approve, grant_version, created_by)
 VALUES
