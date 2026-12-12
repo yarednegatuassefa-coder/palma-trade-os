@@ -1,0 +1,120 @@
+{
+  "capturedAt": "2026-12-13",
+  "projectId": "qodqyexodksalsvfcxey",
+  "postgresVersion": "17.12",
+  "roles": [
+    {
+      "name": "anon",
+      "superuser": false,
+      "inherit": true,
+      "createRole": false,
+      "createDb": false,
+      "login": false,
+      "replication": false,
+      "bypassRls": false
+    },
+    {
+      "name": "authenticated",
+      "superuser": false,
+      "inherit": true,
+      "createRole": false,
+      "createDb": false,
+      "login": false,
+      "replication": false,
+      "bypassRls": false
+    },
+    {
+      "name": "authenticator",
+      "superuser": false,
+      "inherit": false,
+      "createRole": false,
+      "createDb": false,
+      "login": true,
+      "replication": false,
+      "bypassRls": false
+    },
+    {
+      "name": "postgres",
+      "superuser": false,
+      "inherit": true,
+      "createRole": true,
+      "createDb": true,
+      "login": true,
+      "replication": true,
+      "bypassRls": true
+    },
+    {
+      "name": "service_role",
+      "superuser": false,
+      "inherit": true,
+      "createRole": false,
+      "createDb": false,
+      "login": false,
+      "replication": false,
+      "bypassRls": true
+    },
+    {
+      "name": "supabase_admin",
+      "superuser": true,
+      "inherit": true,
+      "createRole": true,
+      "createDb": true,
+      "login": true,
+      "replication": true,
+      "bypassRls": true
+    }
+  ],
+  "extensions": [
+    {
+      "name": "pg_stat_statements",
+      "version": "1.11",
+      "schema": "extensions"
+    },
+    {
+      "name": "pgcrypto",
+      "version": "1.3",
+      "schema": "extensions"
+    },
+    {
+      "name": "plpgsql",
+      "version": "1.0",
+      "schema": "pg_catalog"
+    },
+    {
+      "name": "supabase_vault",
+      "version": "0.3.2",
+      "schema": "vault"
+    },
+    {
+      "name": "uuid-ossp",
+      "version": "1.1",
+      "schema": "extensions"
+    }
+  ],
+  "managedSchemas": {
+    "auth": {
+      "owner": "supabase_admin",
+      "catalogObjectCount": 140,
+      "reconstruction": "stub_only"
+    },
+    "extensions": {
+      "owner": "postgres",
+      "catalogObjectCount": 2,
+      "reconstruction": "install_supported_extensions_in_disposable_environment"
+    },
+    "storage": {
+      "catalogObjectCount": 37,
+      "reconstruction": "excluded_supabase_managed"
+    },
+    "vault": {
+      "owner": "supabase_admin",
+      "catalogObjectCount": 4,
+      "reconstruction": "excluded_supabase_managed"
+    }
+  },
+  "notes": [
+    "These are environment dependencies and role attributes, not a complete Supabase platform bootstrap.",
+    "Do not create production Supabase roles or recreate managed schemas by copying this file into production.",
+    "Disposable PostgreSQL tests may stub auth.users and auth.uid() for application-schema replay; that does not validate Supabase Auth or Storage."
+  ]
+}
