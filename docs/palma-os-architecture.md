@@ -8,7 +8,7 @@
 
 PALMA OS is the parent enterprise operating platform. PALMA ERP is the first major business application running on it. The platform is not a collection of twelve independent products by default: each capability is a bounded module, and it becomes a separately deployable application only when its lifecycle, security boundary, user journey or commercial model justifies that separation.
 
-The canonical product register is `src/lib/platform/modules.json`. The detailed scope catalogue is `src/lib/platform/capabilities.json`, documented in `docs/palma-os-master-capability-map.md`. The authenticated `/os` control centre reads the product register and displays division-level delivery status and evidence. The capability catalogue defines intended scope; it does not imply implementation.
+PALMA's governing AI strategy is defined in `docs/palma-agent-native-architecture.md`: model-independent, agent-native and transaction-authoritative. This is an architectural contract, not a claim that agent infrastructure is already implemented. The canonical product register is `src/lib/platform/modules.json`. The detailed scope catalogue is `src/lib/platform/capabilities.json`, documented in `docs/palma-os-master-capability-map.md`. The authenticated `/os` control centre reads the product register and displays division-level delivery status and evidence. The capability catalogue defines intended scope; it does not imply implementation.
 
 ## 2. Product boundaries
 
@@ -95,11 +95,13 @@ The module registry's evidence statement must be updated when status changes. A 
 
 ### Stage C — Extract and complete shared services
 1. Core organisation, membership and permission service.
-2. Workflow engine and policy evaluation.
-3. Audit/event ledger and governance workbench.
-4. Private document and evidence service.
-5. Connect API, webhook and adapter framework.
-6. Observability, backup/restore and operational controls.
+2. Connect agent/tool gateway with versioned contracts, scoped credentials, idempotency and structured results.
+3. Governance policy engine with risk tiers, approval binding, segregation of duties and immutable action evidence.
+4. Workflow execution for approvals, asynchronous jobs, retries, timeouts and compensation.
+5. Audit/event ledger and governance workbench.
+6. Private document and evidence service.
+7. Connect API, webhook and adapter framework.
+8. Observability, backup/restore and operational controls.
 
 ### Stage D — Expand applications
 1. Commerce: CRM, order-to-cash, fulfilment and portals.
