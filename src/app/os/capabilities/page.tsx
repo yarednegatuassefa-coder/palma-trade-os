@@ -76,7 +76,7 @@ export default async function PalmaCapabilitiesPage() {
     <CapabilityGroup title="Cross-cutting requirements" description="Requirements that span divisions and must be implemented through shared contracts." entries={catalogue.futureCrossCutting.map((entry) => ({ ...entry, features: [] }))} />
     <section className="module-section"><div className="os-principles">
       <p><b>Scope is not delivery.</b> Every card is labelled scope-defined until implementation evidence is recorded.</p>
-      <p><b>One accountable owner.</b> Cross-module consumers integrate through contracts; they do not take ownership of another module's data.</p>
+      <p><b>One accountable owner.</b> Cross-module consumers integrate through contracts; they do not take ownership of another module&apos;s data.</p>
       <p><b>Industry packs compose.</b> Industry-specific experiences are assembled from common services and business capabilities.</p>
       <p><b>Legal and tenant boundaries remain explicit.</b> A portal or integration never grants access across unrelated companies or legal entities.</p>
     </div></section>
