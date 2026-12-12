@@ -1,0 +1,134 @@
+[
+  {
+    "kind": "function",
+    "name": "public.guard_accounting_period_close",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.guard_accounting_period_close()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nBEGIN\n  IF OLD.status = 'closed' AND NEW.status <> 'closed' THEN\n    RAISE EXCEPTION 'Closed accounting periods cannot be reopened through the application';\n  END IF;\n\n  IF NEW.status = 'closed' AND OLD.status = 'open' THEN\n    IF EXISTS (\n      SELECT 1 FROM public.journal_entries e\n      WHERE e.company_id = NEW.company_id\n        AND e.entry_date BETWEEN NEW.starts_on AND NEW.ends_on\n        AND e.status = 'draft'\n    ) THEN\n      RAISE EXCEPTION 'Cannot close a period while draft journal entries remain';\n    END IF;\n    NEW.closed_at := coalesce(NEW.closed_at, now());\n    NEW.closed_by := coalesce(NEW.closed_by, auth.uid());\n    IF NEW.closed_by IS NULL THEN\n      RAISE EXCEPTION 'An authenticated closer is required';\n    END IF;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "volatility": "v",
+    "configuration": [
+      "search_path=pg_catalog, public"
+    ]
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_approval_request_decision",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.guard_approval_request_decision()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nBEGIN\n  IF TG_OP = 'INSERT' THEN\n    IF NEW.status <> 'pending' OR NEW.decided_by IS NOT NULL OR NEW.decided_at IS NOT NULL THEN\n      RAISE EXCEPTION 'Approval requests must be submitted as pending and undecided';\n    END IF;\n    IF auth.uid() IS NOT NULL AND NEW.requested_by <> auth.uid() THEN\n      RAISE EXCEPTION 'A user may only submit an approval request as themselves';\n    END IF;\n    RETURN NEW;\n  END IF;\n\n  IF OLD.status <> 'pending' THEN\n    RAISE EXCEPTION 'A decided approval request is immutable';\n  END IF;\n\n  IF NEW.status IN ('approved','rejected') THEN\n    IF NOT EXISTS (\n      SELECT 1 FROM public.company_memberships m\n      WHERE m.company_id = NEW.company_id\n        AND m.user_id = (SELECT auth.uid())\n        AND m.active AND m.role = 'founder_a'\n    ) THEN\n      RAISE EXCEPTION 'Only Founder A may decide an approval request';\n    END IF;\n    NEW.decided_by := auth.uid();\n    NEW.decided_at := now();\n  ELSIF NEW.status <> 'pending' THEN\n    RAISE EXCEPTION 'Invalid approval request status transition';\n  END IF;\n\n  RETURN NEW;\nEND;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "volatility": "v",
+    "configuration": [
+      "search_path=pg_catalog, public"
+    ]
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_journal_entry",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.guard_journal_entry()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nDECLARE\n  line_count integer;\n  debit_total numeric(18,2);\n  credit_total numeric(18,2);\nBEGIN\n  IF TG_OP = 'INSERT' THEN\n    IF NEW.status <> 'draft' THEN\n      RAISE EXCEPTION 'Journal entries must be created as drafts before posting';\n    END IF;\n    IF NEW.created_by IS NULL THEN\n      NEW.created_by := auth.uid();\n    END IF;\n    RETURN NEW;\n  END IF;\n\n  IF OLD.status = 'posted' THEN\n    RAISE EXCEPTION 'Posted journal entries are immutable; create a reversing entry instead';\n  END IF;\n\n  IF NEW.status = 'posted' AND OLD.status <> 'posted' THEN\n    IF NEW.posted_by IS NOT NULL AND NEW.posted_by <> auth.uid() THEN\n      RAISE EXCEPTION 'posted_by must match the authenticated user';\n    END IF;\n\n    IF NOT EXISTS (\n      SELECT 1 FROM public.accounting_periods p\n      WHERE p.company_id = NEW.company_id\n        AND NEW.entry_date BETWEEN p.starts_on AND p.ends_on\n        AND p.status = 'open'\n    ) THEN\n      RAISE EXCEPTION 'No open accounting period covers this journal date';\n    END IF;\n\n    SELECT count(*), coalesce(sum(debit),0), coalesce(sum(credit),0)\n      INTO line_count, debit_total, credit_total\n    FROM public.journal_lines\n    WHERE company_id = NEW.company_id\n      AND journal_entry_id = NEW.id;\n\n    IF line_count < 2 OR debit_total <= 0 OR debit_total <> credit_total THEN\n      RAISE EXCEPTION 'Journal must contain at least two lines and balance exactly; debits %, credits %',\n        debit_total, credit_total;\n    END IF;\n\n    NEW.posted_by := coalesce(NEW.posted_by, auth.uid());\n    NEW.posted_at := coalesce(NEW.posted_at, now());\n    IF NEW.posted_by IS NULL THEN\n      RAISE EXCEPTION 'An authenticated poster is required';\n    END IF;\n  ELSIF NEW.status <> 'draft' THEN\n    RAISE EXCEPTION 'Invalid journal entry status transition';\n  END IF;\n\n  RETURN NEW;\nEND;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "volatility": "v",
+    "configuration": [
+      "search_path=pg_catalog, public"
+    ]
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_journal_line_mutation",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.guard_journal_line_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nDECLARE\n  parent_status text;\n  parent_company uuid;\n  parent_entry uuid;\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    parent_company := OLD.company_id;\n    parent_entry := OLD.journal_entry_id;\n  ELSE\n    parent_company := NEW.company_id;\n    parent_entry := NEW.journal_entry_id;\n  END IF;\n\n  SELECT status INTO parent_status\n  FROM public.journal_entries\n  WHERE company_id = parent_company AND id = parent_entry\n  FOR UPDATE;\n\n  IF parent_status IS DISTINCT FROM 'draft' THEN\n    RAISE EXCEPTION 'Journal lines can only be changed while the parent entry is a draft';\n  END IF;\n\n  IF TG_OP = 'DELETE' THEN\n    RETURN OLD;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "volatility": "v",
+    "configuration": [
+      "search_path=pg_catalog, public"
+    ]
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_purchase_order_authority",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.guard_purchase_order_authority()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nDECLARE\n  actor_role text;\n  request_status text;\n  request_company uuid;\n  request_currency char(3);\n  request_estimate numeric;\n  local_month timestamp;\n  month_start timestamptz;\n  month_end timestamptz;\n  month_total numeric(18,2);\n  supplier_month_total numeric(18,2);\nBEGIN\n  IF auth.uid() IS NULL THEN\n    RAISE EXCEPTION 'Purchase orders must be created or changed by an authenticated company member';\n  END IF;\n\n  SELECT m.role INTO actor_role\n  FROM public.company_memberships m\n  WHERE m.company_id = NEW.company_id\n    AND m.user_id = auth.uid()\n    AND m.active\n  LIMIT 1;\n\n  IF actor_role IS NULL OR actor_role NOT IN ('founder_a','founder_b','finance','operations') THEN\n    RAISE EXCEPTION 'User is not authorised to manage purchase orders';\n  END IF;\n\n  IF TG_OP = 'INSERT' THEN\n    IF NEW.status NOT IN ('draft','pending_approval')\n       OR NEW.approved_by IS NOT NULL OR NEW.approved_at IS NOT NULL THEN\n      RAISE EXCEPTION 'Purchase orders must be created as draft or pending approval';\n    END IF;\n  ELSE\n    IF OLD.status IN ('received','cancelled') THEN\n      RAISE EXCEPTION 'Received or cancelled purchase orders are immutable';\n    END IF;\n\n    IF OLD.status IN ('approved','sent','part_received')\n       AND (NEW.supplier_id, NEW.request_id, NEW.order_date, NEW.currency,\n            NEW.subtotal, NEW.delivery_cost, NEW.tax_amount, NEW.total)\n           IS DISTINCT FROM\n           (OLD.supplier_id, OLD.request_id, OLD.order_date, OLD.currency,\n            OLD.subtotal, OLD.delivery_cost, OLD.tax_amount, OLD.total) THEN\n      RAISE EXCEPTION 'Commercial terms cannot be changed after purchase-order approval; create a new request';\n    END IF;\n\n    IF NEW.status = 'approved' AND OLD.status IN ('draft','pending_approval') THEN\n      IF NEW.approved_by IS NOT NULL AND NEW.approved_by <> auth.uid() THEN\n        RAISE EXCEPTION 'approved_by must match the authenticated approver';\n      END IF;\n      NEW.approved_by := auth.uid();\n      NEW.approved_at := now();\n    ELSIF NEW.status IN ('sent','part_received','received','cancelled') THEN\n      IF OLD.status NOT IN ('approved','sent','part_received') THEN\n        RAISE EXCEPTION 'Purchase order must be approved before dispatch, receipt or cancellation';\n      END IF;\n      IF NEW.approved_by IS DISTINCT FROM OLD.approved_by\n         OR NEW.approved_at IS DISTINCT FROM OLD.approved_at THEN\n        RAISE EXCEPTION 'Approval identity and timestamp are immutable';\n      END IF;\n    ELSIF NEW.status NOT IN ('draft','pending_approval','approved') THEN\n      RAISE EXCEPTION 'Invalid purchase-order status transition';\n    END IF;\n  END IF;\n\n  IF NEW.total <= 0 OR NEW.subtotal < 0 OR NEW.delivery_cost < 0 OR NEW.tax_amount < 0 THEN\n    RAISE EXCEPTION 'Purchase-order amounts must be valid and total must be positive';\n  END IF;\n\n  IF NEW.request_id IS NULL THEN\n    RAISE EXCEPTION 'A purchase order requires an approved purchase request';\n  END IF;\n\n  SELECT pr.status, pr.company_id, pr.currency, pr.estimated_total\n    INTO request_status, request_company, request_currency, request_estimate\n  FROM public.purchase_requests pr\n  WHERE pr.id = NEW.request_id;\n\n  IF request_status IS DISTINCT FROM 'approved'\n     OR request_company IS DISTINCT FROM NEW.company_id\n     OR request_currency IS DISTINCT FROM NEW.currency\n     OR request_estimate IS NULL OR NEW.total > request_estimate THEN\n    RAISE EXCEPTION 'Purchase order must match an approved same-company request and remain within its approved estimate';\n  END IF;\n\n  IF NEW.status = 'approved' AND (TG_OP = 'INSERT' OR OLD.status <> 'approved') THEN\n    IF actor_role = 'founder_b' THEN\n      IF NEW.currency <> 'ETB' OR NEW.total > 2000 THEN\n        RAISE EXCEPTION 'Founder B delegated authority is limited to ETB 2,000 per transaction; Founder A approval is required';\n      END IF;\n\n      local_month := date_trunc('month', now() AT TIME ZONE 'Africa/Addis_Ababa');\n      month_start := local_month AT TIME ZONE 'Africa/Addis_Ababa';\n      month_end := (local_month + interval '1 month') AT TIME ZONE 'Africa/Addis_Ababa';\n\n      PERFORM pg_advisory_xact_lock(hashtextextended(\n        NEW.company_id::text || ':' || auth.uid()::text || ':' || local_month::date::text, 0\n      ));\n\n      SELECT coalesce(sum(po.total),0) INTO month_total\n      FROM public.purchase_orders po\n      WHERE po.company_id = NEW.company_id\n        AND po.approved_by = auth.uid()\n        AND po.approved_at >= month_start\n        AND po.approved_at < month_end\n        AND (TG_OP = 'INSERT' OR po.id <> NEW.id);\n\n      IF month_total + NEW.total > 10000 THEN\n        RAISE EXCEPTION 'Founder B monthly delegated purchasing cap of ETB 10,000 would be exceeded';\n      END IF;\n\n      SELECT coalesce(sum(po.total),0) INTO supplier_month_total\n      FROM public.purchase_orders po\n      WHERE po.company_id = NEW.company_id\n        AND po.supplier_id = NEW.supplier_id\n        AND po.approved_by = auth.uid()\n        AND po.approved_at >= month_start\n        AND po.approved_at < month_end\n        AND (TG_OP = 'INSERT' OR po.id <> NEW.id);\n\n      IF supplier_month_total + NEW.total > 2000 THEN\n        RAISE EXCEPTION 'Conservative anti-splitting control: Founder B supplier-month aggregate exceeds ETB 2,000; Founder A approval is required';\n      END IF;\n    ELSIF actor_role <> 'founder_a' THEN\n      RAISE EXCEPTION 'Only Founder A or Founder B may approve a purchase order';\n    END IF;\n  END IF;\n\n  RETURN NEW;\nEND;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "volatility": "v",
+    "configuration": [
+      "search_path=pg_catalog, public"
+    ]
+  },
+  {
+    "kind": "function",
+    "name": "public.guard_purchase_request_decision",
+    "arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.guard_purchase_request_decision()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nBEGIN\n  IF TG_OP = 'INSERT' THEN\n    IF NEW.status NOT IN ('draft','submitted') OR NEW.approved_by IS NOT NULL OR NEW.approved_at IS NOT NULL THEN\n      RAISE EXCEPTION 'Purchase requests must be created as draft or submitted and unapproved';\n    END IF;\n    IF auth.uid() IS NOT NULL AND NEW.requested_by IS DISTINCT FROM auth.uid() THEN\n      RAISE EXCEPTION 'A user may only create a purchase request as themselves';\n    END IF;\n    RETURN NEW;\n  END IF;\n\n  IF OLD.status IN ('approved','rejected','converted','cancelled') THEN\n    RAISE EXCEPTION 'A finalised purchase request is immutable';\n  END IF;\n\n  IF NEW.status IN ('approved','rejected') THEN\n    IF NOT EXISTS (\n      SELECT 1 FROM public.company_memberships m\n      WHERE m.company_id = NEW.company_id\n        AND m.user_id = (SELECT auth.uid())\n        AND m.active AND m.role = 'founder_a'\n    ) THEN\n      RAISE EXCEPTION 'Only Founder A may approve or reject a purchase request';\n    END IF;\n    NEW.approved_by := auth.uid();\n    NEW.approved_at := now();\n  ELSIF NEW.status NOT IN ('draft','submitted','cancelled') THEN\n    RAISE EXCEPTION 'Invalid purchase request status transition';\n  END IF;\n\n  RETURN NEW;\nEND;\n$function$\n",
+    "owner": "postgres",
+    "security_definer": false,
+    "volatility": "v",
+    "configuration": [
+      "search_path=pg_catalog, public"
+    ]
+  },
+  {
+    "kind": "trigger",
+    "name": "public.accounting_periods.accounting_period_close_guard",
+    "arguments": "",
+    "definition": "CREATE TRIGGER accounting_period_close_guard BEFORE UPDATE ON accounting_periods FOR EACH ROW EXECUTE FUNCTION guard_accounting_period_close()",
+    "owner": "",
+    "security_definer": false,
+    "volatility": "",
+    "configuration": null
+  },
+  {
+    "kind": "trigger",
+    "name": "public.approval_requests.approval_request_decision_guard",
+    "arguments": "",
+    "definition": "CREATE TRIGGER approval_request_decision_guard BEFORE INSERT OR UPDATE ON approval_requests FOR EACH ROW EXECUTE FUNCTION guard_approval_request_decision()",
+    "owner": "",
+    "security_definer": false,
+    "volatility": "",
+    "configuration": null
+  },
+  {
+    "kind": "trigger",
+    "name": "public.journal_entries.journal_entry_guard",
+    "arguments": "",
+    "definition": "CREATE TRIGGER journal_entry_guard BEFORE INSERT OR UPDATE ON journal_entries FOR EACH ROW EXECUTE FUNCTION guard_journal_entry()",
+    "owner": "",
+    "security_definer": false,
+    "volatility": "",
+    "configuration": null
+  },
+  {
+    "kind": "trigger",
+    "name": "public.journal_lines.journal_line_guard",
+    "arguments": "",
+    "definition": "CREATE TRIGGER journal_line_guard BEFORE INSERT OR DELETE OR UPDATE ON journal_lines FOR EACH ROW EXECUTE FUNCTION guard_journal_line_mutation()",
+    "owner": "",
+    "security_definer": false,
+    "volatility": "",
+    "configuration": null
+  },
+  {
+    "kind": "trigger",
+    "name": "public.purchase_orders.purchase_order_authority_guard",
+    "arguments": "",
+    "definition": "CREATE TRIGGER purchase_order_authority_guard BEFORE INSERT OR UPDATE ON purchase_orders FOR EACH ROW EXECUTE FUNCTION guard_purchase_order_authority()",
+    "owner": "",
+    "security_definer": false,
+    "volatility": "",
+    "configuration": null
+  },
+  {
+    "kind": "trigger",
+    "name": "public.purchase_requests.purchase_request_decision_guard",
+    "arguments": "",
+    "definition": "CREATE TRIGGER purchase_request_decision_guard BEFORE INSERT OR UPDATE ON purchase_requests FOR EACH ROW EXECUTE FUNCTION guard_purchase_request_decision()",
+    "owner": "",
+    "security_definer": false,
+    "volatility": "",
+    "configuration": null
+  }
+]
