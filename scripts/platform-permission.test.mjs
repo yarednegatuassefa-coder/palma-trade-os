@@ -156,3 +156,15 @@ test("grant snapshot is immutable and deterministically ordered", () => {
   assert.equal(Object.isFrozen(result.snapshot.grants), true);
   assert.equal(Object.isFrozen(result.snapshot.grants[0]), true);
 });
+
+test("grant snapshot rejects records whose creation or revocation occurs after snapshot load", () => {
+  const base = { companyId: companyA, policyVersion: 1, loadedAt: now };
+  assert.equal(createPalmaGrantSnapshot({
+    ...base,
+    grants: [grant({ createdAt: "2026-12-13T12:00:01.000Z" })],
+  }).code, "GRANT_CREATED_AFTER_SNAPSHOT");
+  assert.equal(createPalmaGrantSnapshot({
+    ...base,
+    grants: [grant({ active: false, revokedAt: "2026-12-13T12:00:01.000Z" })],
+  }).code, "REVOCATION_AFTER_SNAPSHOT");
+});
