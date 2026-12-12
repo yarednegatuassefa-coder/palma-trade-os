@@ -28,6 +28,13 @@ CREATE TABLE public.inventory_movements (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE public.inventory_movements ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "authorized roles read inventory_movements"
+ON public.inventory_movements FOR SELECT TO authenticated
+USING (EXISTS (
+  SELECT 1 FROM public.company_memberships m
+  WHERE m.company_id=inventory_movements.company_id
+    AND m.user_id=auth.uid() AND m.active
+));
 CREATE POLICY "authorized roles insert inventory_movements"
 ON public.inventory_movements FOR INSERT TO authenticated
 WITH CHECK (EXISTS (
@@ -36,6 +43,29 @@ WITH CHECK (EXISTS (
     AND m.user_id=auth.uid() AND m.active
 ));
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.inventory_movements TO authenticated;
+
+INSERT INTO auth.users(id) VALUES ('33333333-3333-4333-8333-333333333333');
+INSERT INTO public.company_memberships(company_id,user_id,active,role) VALUES ('22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333',true,'founder_b');
+
+CREATE TABLE public.products (
+  id uuid PRIMARY KEY,
+  company_id uuid NOT NULL,
+  sku text NOT NULL,
+  name text NOT NULL,
+  unit text NOT NULL,
+  active boolean NOT NULL DEFAULT true
+);
+CREATE TABLE public.locations (
+  id uuid PRIMARY KEY,
+  company_id uuid NOT NULL,
+  name text NOT NULL,
+  active boolean NOT NULL DEFAULT true
+);
+INSERT INTO public.products(id,company_id,sku,name,unit,active)
+VALUES ('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222','CI-SKU-1','CI Product','piece',true);
+INSERT INTO public.locations(id,company_id,name,active)
+VALUES ('55555555-5555-4555-8555-555555555555','22222222-2222-4222-8222-222222222222','CI Warehouse',true);
+GRANT SELECT ON public.products,public.locations TO authenticated;
 
 CREATE TABLE public.purchase_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -53,7 +83,19 @@ CREATE TABLE public.purchase_requests (
 CREATE TABLE public.purchase_orders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL,
+  supplier_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  request_id uuid,
   order_number text NOT NULL DEFAULT 'CI-PO-1',
+  order_date date NOT NULL DEFAULT current_date,
+  expected_date date,
+  currency char(3) NOT NULL DEFAULT 'ETB',
+  subtotal numeric NOT NULL DEFAULT 0,
+  delivery_cost numeric NOT NULL DEFAULT 0,
+  tax_amount numeric NOT NULL DEFAULT 0,
+  total numeric NOT NULL DEFAULT 1,
+  status text NOT NULL DEFAULT 'draft',
+  approved_by uuid,
+  approved_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE public.approval_requests (

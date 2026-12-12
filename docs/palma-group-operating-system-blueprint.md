@@ -219,14 +219,15 @@ This register separates code in the repository from live operational capability.
 - Legacy localStorage/exported-JSON validation, preview, mapping and idempotent import path; actual source-device migration still requires the user's export and reconciliation.
 - Procurement and accounting read workspaces.
 - Draft purchase-request, supplier-prospect and quotation capture within the current supported workflow.
+- On open PR #54 (not merged or production-applied): operational supplier master, Founder A-defined related-transaction groups, atomic multi-line purchase orders, server-enforced Founder B ETB 2,000 per-related-group and ETB 10,000 monthly controls, atomic goods-receipt drafts, over-receipt protection, accepted-stock ledger posting, atomic multi-line supplier invoices, three-way matching, AP proposals and freight-allocation proposals. Disposable PostgreSQL tests cover two-company isolation, transaction grouping, concurrent approval caps, receiving, invoice matching and rollback.
 - Finance/procurement deterministic calculation libraries and synthetic tests, including balanced-journal validation, ETB money arithmetic, inventory costing, three-way-match calculations, freight allocation, AP ageing and reconciliation candidates.
 - Finance/access-control and commercial-evidence migration files reconciled into source control; the production migration inventory is documented, but is not a complete fresh-database bootstrap.
 - Enterprise product blueprint, procurement persistence design and production migration inventory documents.
 
 ### Partially built / not yet production-proven
 - Persistent end-to-end fieldwork import and real evidence reconciliation.
-- Complete procurement chain: purchase request → approval → PO lines → goods receipt → supplier bill → three-way match → inventory valuation → AP → proposed journal → independently authorized posting.
-- Founder B anti-splitting authority control across distinct related requests; the open PR must remain blocked until the durable grouping model and database-level concurrency tests exist.
+- Procurement chain is implemented through AP and landed-cost proposals on open PR #54; source-document storage, supplier returns/credit notes, AP approval, proposed journal generation and independently authorized posting remain unfinished. It is not merged or production-proven.
+- Founder B anti-splitting controls use Founder A-defined related-transaction groups and database-level concurrency tests on open PR #54; verify the final CI result and staging migration before release.
 - Accounting posting, bank/payment reconciliation and period-close controls.
 - Regulatory monitoring and accounting-service workflow branches; these require consolidation/rebase into the current authenticated application and review before merge.
 - Deployment and live production verification: GitHub CI passing is not proof that the latest code is deployed or that the live application works.
