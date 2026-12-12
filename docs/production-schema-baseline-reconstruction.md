@@ -34,7 +34,7 @@ Do not place a current-state snapshot into the ordinary production migration str
 
 ## Acceptance criteria
 
-- A complete, versioned schema snapshot with no business-row data.
+- A complete, versioned application-schema metadata snapshot with no business-row data, including default privileges and explicit Supabase-managed dependency boundaries.
 - Every table, constraint, index, function, trigger, view, policy, grant and default privilege accounted for.
 - A disposable PostgreSQL 17 replay that succeeds from an empty database.
 - Schema-diff evidence showing the replay matches the intended baseline.
