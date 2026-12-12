@@ -72,7 +72,7 @@ test("permission engine denies missing, inactive and expired grants", () => {
 });
 
 test("permission engine gives explicit deny precedence over allow", () => {
-  const deny = grant({ grantId: "grant-2", effect: "deny" });
+  const deny = grant({ grantId: "grant-2", subjectType: "user", subjectId: userId, effect: "deny" });
   assert.equal(evaluate({ grantSnapshot: snapshot([grant(), deny]) }).code, "EXPLICIT_DENY");
 });
 
