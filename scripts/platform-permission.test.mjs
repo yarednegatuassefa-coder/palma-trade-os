@@ -34,6 +34,7 @@ test("permission engine gives explicit deny precedence over allow", () => {
 
 test("permission engine denies cross-company resources and unassigned companies", () => {
   assert.equal(evaluate({ resourceCompanyId: companyB }).code, "CROSS_COMPANY_RESOURCE");
+  assert.equal(evaluate({ resourceCompanyId: undefined }).code, "INVALID_RESOURCE_COMPANY");
   assert.equal(evaluate({ companyId: companyB }).code, "NO_ACTIVE_COMPANY_MEMBERSHIP");
 });
 
