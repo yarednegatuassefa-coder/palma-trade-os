@@ -79,9 +79,9 @@ The module registry's evidence statement must be updated when status changes. A 
 ## 6. Delivery sequence
 
 ### Stage A — Establish the platform contract
-1. Maintain the central module registry and authenticated OS control centre. **Foundation implemented in PR #63; CI verification pending.**
-2. Extract authenticated principal and active membership resolution from existing ERP behaviour. **Core v1 foundation implemented in PR #63; full permission contracts remain outstanding.**
-3. Reconstruct and validate the production database baseline in disposable PostgreSQL 17 before further finance migrations.
+1. Maintain the central module registry and authenticated OS control centre. **Implemented in draft PR #63; full CI and disposable PostgreSQL 17 replay are passing. Not merged or deployed.**
+2. Extract authenticated principal and active membership resolution from existing ERP behaviour. **Principal resolution and the deny-by-default permission evaluator are implemented in draft PR #63. The candidate grant registry and approval/revocation workflow pass disposable PostgreSQL tests; trusted server repository and command integration remain outstanding.**
+3. Reconstruct the captured application schema in disposable PostgreSQL 17. **A structural replay and two-tenant RLS smoke test now pass in CI; definition-level live-schema diff and restore verification remain outstanding.**
 4. Establish domain ownership, service boundaries and migration conventions.
 5. Add security, principal-resolution and module-registry tests to CI.
 
