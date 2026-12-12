@@ -14,11 +14,12 @@ const deny = (code, permissionId = null) => Object.freeze({ allowed: false, code
 export function evaluatePalmaPermission({ principal, companyId, resourceCompanyId, permissionId, grants, approval = null, evaluatedAt }) {
   if (!principal || typeof principal.userId !== "string" || !principal.userId) return deny("INVALID_PRINCIPAL", permissionId ?? null);
   if (typeof companyId !== "string" || !companyId) return deny("INVALID_COMPANY", permissionId ?? null);
-  if (resourceCompanyId !== undefined && resourceCompanyId !== companyId) return deny("CROSS_COMPANY_RESOURCE", permissionId ?? null);
+  if (typeof resourceCompanyId !== "string" || !resourceCompanyId) return deny("INVALID_RESOURCE_COMPANY", permissionId ?? null);
+  if (resourceCompanyId !== companyId) return deny("CROSS_COMPANY_RESOURCE", permissionId ?? null);
   if (!Array.isArray(principal.memberships)) return deny("INVALID_MEMBERSHIP_CONTEXT", permissionId ?? null);
 
   const membership = principal.memberships.find((item) => item && item.active === true && item.company_id === companyId);
-  if (!membership) return deny("NO_ACTIVE_COMPANY_MEMBERSHIP", permissionId ?? null);
+  if (!membership || typeof membership.role !== "string" || !["founder_a", "founder_b", "finance", "operations", "sales", "read_only"].includes(membership.role)) return deny("NO_ACTIVE_COMPANY_MEMBERSHIP", permissionId ?? null);
 
   const permission = CATALOG.get(permissionId);
   if (!permission) return deny("UNKNOWN_PERMISSION", permissionId ?? null);
