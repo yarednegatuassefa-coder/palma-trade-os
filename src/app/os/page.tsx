@@ -19,7 +19,7 @@ export default async function PalmaOSPage() {
     </section></main>;
   }
 
-  const { user, memberships } = resolution.principal;
+  const { user } = resolution.principal;
   const activeCount = palmaModules.filter((module) => module.status === "active").length;
   const foundationCount = palmaModules.filter((module) => module.status === "foundation").length;
   const plannedCount = palmaModules.filter((module) => module.status === "planned").length;
