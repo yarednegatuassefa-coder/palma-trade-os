@@ -1,4 +1,4 @@
-import type { PalmaGrantSnapshot, PalmaGrantSnapshotResult } from "./grant-snapshot.mjs";
+import type { PalmaGrantSnapshotResult } from "./grant-snapshot.mjs";
 
 export function validatePalmaGrantSnapshotPayload(
   companyId: string,
