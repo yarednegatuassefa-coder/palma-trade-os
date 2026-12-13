@@ -173,7 +173,7 @@ DECLARE
   v_existing public.crm_command_receipts%ROWTYPE;
 BEGIN
   v_actor := public.palma_crm_assert_permission(p_company_id, 'crm.account.create');
-  v_hash := encode(digest(jsonb_build_object('account_type',p_account_type,'display_name',trim(p_display_name),'legal_name',nullif(trim(p_legal_name),''),'owner_user_id',p_owner_user_id,'source',p_source)::text,'sha256'),'hex');
+  v_hash := encode(extensions.digest(jsonb_build_object('account_type',p_account_type,'display_name',trim(p_display_name),'legal_name',nullif(trim(p_legal_name),''),'owner_user_id',p_owner_user_id,'source',p_source)::text,'sha256'),'hex');
   INSERT INTO public.crm_command_receipts(company_id,actor_id,command_name,idempotency_key,payload_sha256)
   VALUES(p_company_id,v_actor,'crm.account.create',p_idempotency_key,v_hash)
   ON CONFLICT DO NOTHING;
@@ -220,7 +220,7 @@ DECLARE
   v_existing public.crm_command_receipts%ROWTYPE;
 BEGIN
   v_actor := public.palma_crm_assert_permission(p_company_id, 'crm.contact.create');
-  v_hash := encode(digest(jsonb_build_object('full_name',trim(p_full_name),'email',nullif(trim(p_email),''),'phone',nullif(trim(p_phone),''),'job_title',nullif(trim(p_job_title),''),'preferred_channel',p_preferred_channel)::text,'sha256'),'hex');
+  v_hash := encode(extensions.digest(jsonb_build_object('full_name',trim(p_full_name),'email',nullif(trim(p_email),''),'phone',nullif(trim(p_phone),''),'job_title',nullif(trim(p_job_title),''),'preferred_channel',p_preferred_channel)::text,'sha256'),'hex');
   INSERT INTO public.crm_command_receipts(company_id,actor_id,command_name,idempotency_key,payload_sha256)
   VALUES(p_company_id,v_actor,'crm.contact.create',p_idempotency_key,v_hash)
   ON CONFLICT DO NOTHING;
@@ -261,7 +261,7 @@ DECLARE
   v_hash text;
 BEGIN
   v_actor := public.palma_crm_assert_permission(p_company_id, 'crm.relationship.manage');
-  v_hash := encode(digest(jsonb_build_object('account_id',p_account_id,'contact_id',p_contact_id,'relationship_role',p_relationship_role,'is_primary',p_is_primary)::text,'sha256'),'hex');
+  v_hash := encode(extensions.digest(jsonb_build_object('account_id',p_account_id,'contact_id',p_contact_id,'relationship_role',p_relationship_role,'is_primary',p_is_primary)::text,'sha256'),'hex');
   INSERT INTO public.crm_command_receipts(company_id,actor_id,command_name,idempotency_key,payload_sha256)
   VALUES(p_company_id,v_actor,'crm.relationship.manage',p_idempotency_key,v_hash)
   ON CONFLICT DO NOTHING;
