@@ -36,6 +36,16 @@
     "approvalActor": null
   },
   {
+    "id": "procurement.request.approve",
+    "description": "Independently approve or reject a submitted purchase request.",
+    "resource": "purchase_requests",
+    "databaseOperations": [],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
     "id": "procurement.request.delete",
     "description": "Delete a purchase request where database policy permits.",
     "resource": "purchase_requests",
