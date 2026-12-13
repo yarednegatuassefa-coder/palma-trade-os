@@ -12,7 +12,7 @@
       "Shared tenancy context",
       "Shared optimization runtime and solver adapters"
     ],
-    "currentEvidence": "Shared server-side principal and exact company-context resolution are used by the ERP workspace and PALMA OS routes. PALMA Core has a namespaced permission catalogue, deny-by-default evaluator, explicit company/resource scope, deny precedence, maker-checker and independent-executor rules, plus strict versioned grant-snapshot validation. A candidate append-only grant/revocation registry, explicit registry-admin grants, proposal/approval/apply workflow and service-role-only snapshot RPC pass disposable PostgreSQL 17 tests, including stale proposal, idempotency, revocation/regrant and SQL-to-TypeScript snapshot validation. A server-only repository foundation resolves cookie-bound company membership before loading and validating the RPC snapshot; it is not yet runtime-configured or connected to business commands. No production migration has run.",
+    "currentEvidence": "Shared server-side principal and exact company-context resolution are used by the ERP workspace and PALMA OS routes. PALMA Core has a namespaced permission catalogue, deny-by-default evaluator, explicit company/resource scope, deny precedence, maker-checker and independent-executor rules, plus strict versioned grant-snapshot validation. A candidate append-only grant/revocation registry, explicit registry-admin grants, proposal/approval/apply workflow and service-role-only snapshot RPC pass disposable PostgreSQL 17 tests, including stale proposal, idempotency, revocation/regrant and SQL-to-TypeScript snapshot validation. A server-only repository foundation resolves cookie-bound company membership before loading and validating the RPC snapshot; it is not yet runtime-configured or connected to business commands. No production migration has run. A separate Python 3.11 OR-Tools CP-SAT worker prototype is now present in the repository with a strict integer-only input contract, bounded single-process execution, snapshot hashing and read-only results; it has no database credentials or business mutation access. Its CI validation is pending.",
     "route": "/os"
   },
   {
@@ -28,7 +28,7 @@
       "Inventory control foundations",
       "Constraint-based procurement and inventory replenishment recommendations"
     ],
-    "currentEvidence": "Authenticated ERP routes and supporting domain libraries exist; several end-to-end financial workflows remain incomplete.",
+    "currentEvidence": "Authenticated ERP routes and supporting domain libraries exist; several end-to-end financial workflows remain incomplete. The first replenishment solver prototype models fixed demand, SKU/location inventory balance, supplier MOQ/pack/lead-time/capacity and eligibility, shared warehouse capacity, budget and remaining purchasing authority. It is not connected to live ERP data or purchase-order commands.",
     "route": "/"
   },
   {
