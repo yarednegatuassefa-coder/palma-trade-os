@@ -27,6 +27,24 @@ class ReplenishmentWorkerTests(unittest.TestCase):
         self.assertEqual(result["recommendations"][0]["quantity_units"],5)
         self.assertEqual(result["ending_stock_by_sku_location"][0]["ending_stock_units"],[0,0])
         self.assertTrue(result["read_only"])
+
+    def test_tiny_instance_matches_brute_force_enumeration(self):
+        req=sample_request()
+        solver_result=solve_replenishment(req)
+        best=None
+        for packs_period_0 in range(5):
+            for packs_period_1 in range(5):
+                ending_0=packs_period_0*5-5
+                ending_1=ending_0+packs_period_1*5
+                if ending_0 < 0 or ending_1 < 0:
+                    continue
+                spend=(packs_period_0+packs_period_1)*5*2
+                if spend > req["budget_minor"]:
+                    continue
+                objective=spend
+                if best is None or objective < best:
+                    best=objective
+        self.assertEqual(solver_result["objective_value_minor"],best)
     def test_infeasible_when_lead_time_misses_horizon(self):
         req=sample_request(); req["items"][0]["suppliers"][0]["lead_time_periods"]=2
         result=solve_replenishment(req)
