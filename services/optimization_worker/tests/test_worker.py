@@ -1,0 +1,73 @@
+import copy
+import unittest
+from worker import InputError, solve_replenishment, validate_request
+
+def sample_request():
+    return {
+        "schema_version":1,"company_id":"company-demo","snapshot_version":"snapshot-001",
+        "planning_horizon_periods":2,"budget_minor":1000,"existing_commitments_minor":0,
+        "purchasing_authority_remaining_minor":1000,"max_solver_seconds":5,
+        "items":[{
+            "sku_id":"SKU-1","location_id":"LOC-1","opening_stock_units":0,
+            "demand_units":[5,0],"safety_stock_units":[0,0],
+            "holding_cost_minor_per_unit_period":0,
+            "suppliers":[{
+                "supplier_id":"SUP-1","unit_cost_minor":2,"pack_size_units":5,
+                "minimum_order_units":5,"maximum_order_units":20,"lead_time_periods":0,
+                "fixed_order_cost_minor":0,"capacity_units_by_order_period":[20,20]
+            }]
+        }]
+    }
+
+class ReplenishmentWorkerTests(unittest.TestCase):
+    def test_optimal_solution_respects_pack_size_and_demand(self):
+        result=solve_replenishment(sample_request())
+        self.assertEqual(result["termination_status"],"optimal")
+        self.assertEqual(result["objective_value_minor"],10)
+        self.assertEqual(result["recommendations"][0]["quantity_units"],5)
+        self.assertEqual(result["ending_stock_by_sku_location"][0]["ending_stock_units"],[0,0])
+        self.assertTrue(result["read_only"])
+    def test_infeasible_when_lead_time_misses_horizon(self):
+        req=sample_request(); req["items"][0]["suppliers"][0]["lead_time_periods"]=2
+        result=solve_replenishment(req)
+        self.assertEqual(result["termination_status"],"infeasible")
+        self.assertEqual(result["recommendations"],[])
+    def test_budget_and_authority_are_hard_constraints(self):
+        req=sample_request(); req["budget_minor"]=9
+        self.assertEqual(solve_replenishment(req)["termination_status"],"infeasible")
+        req=sample_request(); req["purchasing_authority_remaining_minor"]=9
+        self.assertEqual(solve_replenishment(req)["termination_status"],"infeasible")
+    def test_existing_commitments_reduce_budget(self):
+        req=sample_request(); req["existing_commitments_minor"]=991
+        self.assertEqual(solve_replenishment(req)["termination_status"],"infeasible")
+    def test_moq_and_pack_multiple(self):
+        req=sample_request(); supplier=req["items"][0]["suppliers"][0]
+        supplier["pack_size_units"]=4; supplier["minimum_order_units"]=5
+        req["items"][0]["demand_units"]=[5,0]
+        result=solve_replenishment(req)
+        self.assertEqual(result["termination_status"],"optimal")
+        self.assertEqual(result["recommendations"][0]["quantity_units"],8)
+    def test_hash_is_stable_and_sensitive_to_snapshot(self):
+        req=sample_request(); first=solve_replenishment(req)
+        self.assertEqual(first["input_snapshot_hash"],solve_replenishment(copy.deepcopy(req))["input_snapshot_hash"])
+        req["snapshot_version"]="snapshot-002"
+        self.assertNotEqual(first["input_snapshot_hash"],solve_replenishment(req)["input_snapshot_hash"])
+    def test_rejects_float_boolean_and_unknown_fields(self):
+        req=sample_request(); req["budget_minor"]=1.5
+        with self.assertRaises(InputError): validate_request(req)
+        req=sample_request(); req["items"][0]["opening_stock_units"]=True
+        with self.assertRaises(InputError): validate_request(req)
+        req=sample_request(); req["untrusted_company_scope"]="other"
+        with self.assertRaises(InputError): validate_request(req)
+    def test_rejects_bad_period_dimensions(self):
+        req=sample_request(); req["items"][0]["demand_units"]=[5]
+        with self.assertRaises(InputError): validate_request(req)
+    def test_no_order_when_stock_covers_demand(self):
+        req=sample_request(); req["items"][0]["opening_stock_units"]=10
+        result=solve_replenishment(req)
+        self.assertEqual(result["termination_status"],"optimal")
+        self.assertEqual(result["recommendations"],[])
+        self.assertEqual(result["ending_stock_by_sku_location"][0]["ending_stock_units"],[5,5])
+
+if __name__ == "__main__":
+    unittest.main()
