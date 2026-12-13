@@ -123,7 +123,7 @@
     "id": "crm",
     "name": "PALMA CRM",
     "layer": "business",
-    "status": "planned",
+    "status": "foundation",
     "purpose": "Customer relationship management, account intelligence, lead-to-opportunity workflows, sales engagement and customer service.",
     "capabilities": [
       "Customer, account and contact 360°",
@@ -132,8 +132,8 @@
       "Marketing campaigns, segmentation and consent",
       "Customer service, cases and retention"
     ],
-    "currentEvidence": "CRM is newly established as a first-class PALMA OS domain in the architecture and capability catalogue. No CRM database schema, transactional command layer, user workspace or production workflow is implemented yet.",
-    "route": null
+    "currentEvidence": "An authenticated company-scoped CRM workspace now provides customer-account and contact views plus server-action entry points backed by a proposal-stage database command contract. The customer 360 proposal defines tenant-scoped accounts, contacts, account-contact relationships, duplicate-review candidates, idempotent authenticated create commands and append-only audit events. Explicit CRM permission IDs are catalogued with no automatic role grants. The SQL remains outside supabase/migrations and has not been applied to production; the workspace remains read-only until the schema is deliberately released.",
+    "route": "/crm"
   },
   {
     "id": "people",
