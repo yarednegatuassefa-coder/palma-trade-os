@@ -54,9 +54,12 @@
       "Operational exception analysis",
       "Scenario and sensitivity analysis",
       "Forecasts with visible assumptions",
-      "Source-linked decision briefs"
+      "Source-linked decision briefs",
+      "Market and competitive intelligence",
+      "Risk and exposure intelligence",
+      "Regulatory Intelligence: source monitoring, legal instrument registry, change analysis, obligation mapping and jurisdictional compliance intelligence"
     ],
-    "currentEvidence": "No complete enterprise intelligence product is implemented.",
+    "currentEvidence": "A validated regulatory-record registry and effective-date evaluator exist, with tests requiring HTTPS provenance and reviewer evidence before a rule can be treated as verified. An official-source publication-link monitor and provenance extraction tests also exist, including Ethiopian federal legal-source handling. These are component foundations only: no complete multi-jurisdiction regulatory intelligence product, obligation engine, impact workflow, regulatory calendar or operational monitoring service is production-ready.",
     "route": null
   },
   {
@@ -123,7 +126,7 @@
     "id": "crm",
     "name": "PALMA CRM",
     "layer": "business",
-    "status": "planned",
+    "status": "foundation",
     "purpose": "Customer relationship management, account intelligence, lead-to-opportunity workflows, sales engagement and customer service.",
     "capabilities": [
       "Customer, account and contact 360°",
@@ -132,8 +135,8 @@
       "Marketing campaigns, segmentation and consent",
       "Customer service, cases and retention"
     ],
-    "currentEvidence": "CRM is newly established as a first-class PALMA OS domain in the architecture and capability catalogue. No CRM database schema, transactional command layer, user workspace or production workflow is implemented yet.",
-    "route": null
+    "currentEvidence": "An authenticated company-scoped /crm workspace now provides customer-account, contact, account-contact relationship, lead capture/qualification and service-case views/commands. Proposal-stage PostgreSQL contracts define customer 360 records, duplicate candidates, idempotent create commands, lead qualification, configurable pipelines, opportunities, append-only stage history, sales activities, service cases and append-only consent evidence plus campaign/audience definitions. Explicit CRM permissions remain catalog-only with no automatic role grants. Candidate SQL is configured for disposable PostgreSQL 17 replay; no CRM schema or grants have been applied to production. Opportunity stage changes, duplicate resolution, consent write commands, outbound campaigns and Commerce/Finance event integration remain unreleased.",
+    "route": "/crm"
   },
   {
     "id": "people",

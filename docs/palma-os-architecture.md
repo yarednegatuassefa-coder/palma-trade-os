@@ -139,3 +139,61 @@ No module is marked production-ready until:
 - Do not silently include Cloud L, LYRA, MMV Medical or any other separately owned business inside PALMA.
 - Do not make production schema changes while reconstructing the baseline.
 - Do not automate high-impact financial or legal decisions through an unrestricted AI agent.
+
+## 9. PALMA Regulatory Intelligence
+
+PALMA Regulatory Intelligence is a dedicated capability owned by **PALMA Intelligence**. It is not a fourteenth first-class domain and it is not interchangeable with PALMA Governance.
+
+**Mission:** monitor authoritative regulatory sources across jurisdictions, establish what changed, determine which legal entities and business processes may be affected, and convert verified requirements into traceable obligations with accountable owners and evidence.
+
+### Functional scope
+
+1. **Jurisdiction and source intelligence:** jurisdiction hierarchy, regulator/source registry, official-source allowlists, source ownership, monitoring cadence and source health.
+2. **Regulatory monitoring:** legislation, regulations, directives, tax and customs notices, licensing requirements, regulator announcements and sector rules.
+3. **Legal instrument registry:** instrument identity, type, jurisdiction, publication/effective/expiry dates, amendment lineage, repeal and supersession.
+4. **Evidence and provenance:** canonical source URL, retrieved snapshot, integrity hash, publication metadata, reviewer, review timestamp and interpretation version.
+5. **Regulatory change intelligence:** detect new or amended instruments, compare versions, classify the change and preserve the evidence trail.
+6. **Obligation intelligence:** extract candidate obligations, identify applicability conditions, map them to legal entities, business processes, controls, accountable owners and deadlines.
+7. **Impact assessment:** identify potentially affected PALMA domains, industry packs, products, transactions and operating locations.
+8. **Compliance calendar and licensing:** filing dates, permits, renewals, certifications, recurring obligations and escalation.
+9. **Tax and trade intelligence:** tax, customs, tariff, import/export and cross-border trade requirements.
+10. **Regulatory reporting and evidence:** submission calendars, evidence packs, review status and audit-ready reporting.
+11. **Regulatory AI:** source-grounded extraction, comparison, summaries and impact recommendations with citations and uncertainty disclosure.
+
+### Separation of responsibilities
+
+- **Regulatory Intelligence** discovers, interprets and maps external legal requirements. It maintains evidence and obligation intelligence.
+- **PALMA Governance** owns internal policy, control design, authorization, segregation of duties, compliance attestations and remediation oversight.
+- **PALMA Documents** owns controlled source documents, snapshots, records, retention and evidence storage.
+- **PALMA Workflow** executes assigned reviews, approvals, remediation tasks, escalations and deadlines.
+- **PALMA Connect** provides source adapters, APIs, webhooks and integration observability.
+- **PALMA AI** provides model and agent infrastructure; it does not confer legal authority or independently approve interpretations.
+- **Business domains** implement their own operational controls and authoritative transactions against approved obligations.
+
+### Non-negotiable legal-evidence controls
+
+- Prefer primary official sources; record source identity, jurisdiction, retrieval time and provenance.
+- Never treat an unverified or pending record as an applicable legal rule.
+- Preserve publication date separately from effective date and transaction/applicability date.
+- Preserve amendment, repeal and supersession lineage; do not silently overwrite prior instruments.
+- Require qualified human review for legal interpretations and high-impact applicability decisions.
+- Every obligation must retain the source passage, instrument version, applicability rationale, reviewer and effective period.
+- AI-generated interpretations are advisory until reviewed; AI cannot file statutory returns, change legal rules or attest compliance.
+- If sources conflict, are unavailable or are incomplete, mark the result uncertain and require human review.
+
+### Current implementation evidence
+
+The repository already contains a regulatory-record validator/evaluator and tests for HTTPS provenance, reviewer evidence, effective-date gating and blocking pending/unverified rules. It also contains an official-publication link extraction monitor with tests for source-domain allowlists, deduplication, provenance and Amharic legal instrument titles. These are useful component foundations, not a complete regulatory intelligence product. Multi-jurisdiction source operations, durable snapshots, amendment lineage, obligation extraction, impact workflows, compliance calendars, reviewer workbench and production monitoring remain to be built and verified.
+
+### Delivery sequence
+
+1. Expand jurisdiction, regulator and authoritative-source registry with provenance and source-health controls.
+2. Build durable legal-instrument records and immutable version/amendment lineage.
+3. Implement scheduled source ingestion, diffing, deduplication and failure monitoring.
+4. Add human review and interpretation workflow with evidence-bound approvals.
+5. Build obligation extraction, applicability rules and legal-entity/process mapping.
+6. Build impact assessment, compliance calendar, licensing and renewal workflows.
+7. Integrate approved obligations into Governance, Workflow, Documents and affected business domains through versioned contracts.
+8. Add multi-jurisdiction coverage only when authoritative sources, local legal review and maintenance ownership are established.
+
+**Product boundary:** Regulatory Intelligence is a dedicated, independently roadmap-managed capability inside PALMA Intelligence. It may later be commercialized as a standalone PALMA product, while continuing to use the shared PALMA platform.

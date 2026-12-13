@@ -383,6 +383,25 @@
         "B2B storefronts, assisted sales and online channels",
         "Order-to-cash hand-off to PALMA Finance"
       ]
+    },
+    {
+      "id": "regulatory-intelligence",
+      "name": "Regulatory intelligence and obligations",
+      "owner": "intelligence",
+      "features": [
+        "Jurisdiction and authoritative-source registry with source ownership and monitoring cadence",
+        "Official legislation, regulation, directive, tax, customs, licensing and regulator publication monitoring",
+        "Legal instrument records with publication dates, effective dates, expiry, amendment, repeal and supersession lineage",
+        "Evidence provenance, source snapshots, integrity hashes and reviewer attestations",
+        "Regulatory change detection and old-versus-new comparison",
+        "Human-reviewed interpretation with explicit uncertainty and jurisdiction scope",
+        "Obligation extraction and mapping to legal entities, business processes, controls and accountable owners",
+        "Regulatory impact assessment across PALMA ERP, Finance, Commerce, CRM, People and industry solution packs",
+        "Compliance calendars, filing deadlines, licence and permit renewal tracking",
+        "Tax, customs, import/export, employment, privacy, consumer-protection and sector-specific intelligence",
+        "Regulatory evidence packs, submission status and audit-ready reporting",
+        "Source-cited AI research and change summaries with mandatory human validation for legal conclusions"
+      ]
     }
   ],
   "experiences": [

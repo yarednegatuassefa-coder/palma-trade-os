@@ -2,7 +2,7 @@ name: Palma Control Tower CI
 on:
   pull_request:
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, feat/palma-crm-functional-foundation]
 permissions:
   contents: read
 jobs:
@@ -97,4 +97,12 @@ jobs:
         run: psql -At -c "SELECT public.palma_get_permission_snapshot('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')" > /tmp/palma-permission-snapshot.json
       - name: Validate database snapshot with PALMA Core TypeScript contract
         run: node scripts/validate-permission-snapshot.mjs /tmp/palma-permission-snapshot.json
+      - name: Apply CRM customer 360 proposal to disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_crm_customer_360_v1.sql
+      - name: Apply CRM lead and opportunity proposal to disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_crm_pipeline_v1.sql
+      - name: Apply CRM service, consent and campaign proposal to disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_crm_service_consent_v1.sql
+      - name: Verify CRM commands, tenant boundaries and audit invariants
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/crm-invariants.sql
 

@@ -265,5 +265,404 @@
     "approval": "none",
     "implementationStatus": "catalog_only_no_role_grants",
     "approvalActor": null
+  },
+  {
+    "id": "crm.account.read",
+    "description": "Read customer account records",
+    "resource": "crm_accounts",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.account.create",
+    "description": "Create a customer account",
+    "resource": "crm_accounts",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.account.update",
+    "description": "Update a customer account",
+    "resource": "crm_accounts",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.contact.read",
+    "description": "Read customer contact records",
+    "resource": "crm_contacts",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.contact.create",
+    "description": "Create a customer contact",
+    "resource": "crm_contacts",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.contact.update",
+    "description": "Update a customer contact",
+    "resource": "crm_contacts",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.relationship.manage",
+    "description": "Link or unlink a contact and customer account",
+    "resource": "crm_account_contacts",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.lead.manage",
+    "description": "Capture and qualify a lead",
+    "resource": "crm_leads",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.opportunity.manage",
+    "description": "Create and update an opportunity",
+    "resource": "crm_opportunities",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.activity.manage",
+    "description": "Record customer and sales activities",
+    "resource": "crm_activities",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.consent.manage",
+    "description": "Record or withdraw marketing consent",
+    "resource": "crm_consent_records",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "crm.case.manage",
+    "description": "Create and update customer service cases",
+    "resource": "crm_cases",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.customer.merge",
+    "description": "Execute an approved customer identity merge",
+    "resource": "crm_accounts",
+    "databaseOperations": [],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "crm.campaign.send",
+    "description": "Authorize a consent-checked campaign send",
+    "resource": "crm_campaigns",
+    "databaseOperations": [],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "crm.duplicate.review",
+    "description": "Review possible duplicate customer identities",
+    "resource": "crm_duplicate_candidates",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.lead.create",
+    "description": "Capture a new lead",
+    "resource": "crm_leads",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.lead.qualify",
+    "description": "Qualify or disqualify a lead",
+    "resource": "crm_leads",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.opportunity.create",
+    "description": "Create a sales opportunity",
+    "resource": "crm_opportunities",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.opportunity.stage_change",
+    "description": "Change an opportunity stage with history",
+    "resource": "crm_opportunities",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "crm.activity.create",
+    "description": "Record a sales or customer activity",
+    "resource": "crm_activities",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.case.create",
+    "description": "Open a customer service case",
+    "resource": "crm_cases",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.case.resolve",
+    "description": "Resolve a customer service case",
+    "resource": "crm_cases",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.consent.record",
+    "description": "Record or withdraw channel- and purpose-specific consent",
+    "resource": "crm_consent_records",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "crm.campaign.manage",
+    "description": "Configure a marketing campaign and audience",
+    "resource": "crm_campaigns",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.relationship.read",
+    "description": "Read account-contact relationship links",
+    "resource": "crm_account_contacts",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.lead.read",
+    "description": "Read lead records",
+    "resource": "crm_leads",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.opportunity.read",
+    "description": "Read sales opportunities and pipeline",
+    "resource": "crm_opportunities",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.activity.read",
+    "description": "Read customer and sales activities",
+    "resource": "crm_activities",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.pipeline.manage",
+    "description": "Configure sales pipelines and stage definitions",
+    "resource": "crm_pipelines",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "crm.pipeline.read",
+    "description": "Read pipeline and stage definitions",
+    "resource": "crm_pipelines",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.case.read",
+    "description": "Read customer service cases",
+    "resource": "crm_cases",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.consent.read",
+    "description": "Read consent and communication preference history",
+    "resource": "crm_consent_records",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.campaign.read",
+    "description": "Read marketing campaign definitions and audience evidence",
+    "resource": "crm_campaigns",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   }
 ]
