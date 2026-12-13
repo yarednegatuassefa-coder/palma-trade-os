@@ -82,7 +82,7 @@ BEGIN
 END \$\$;
 SQL
 
-post_revoke_sql="SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false); DO \\\$\\\$ BEGIN PERFORM public.palma_decide_purchase_request_authenticated('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','30000000-0000-4000-8000-000000000003','$request_id','approved','Must be denied after permission revocation.','abababab-8888-4888-8888-888888888883'); RAISE EXCEPTION 'POST_REVOCATION_APPROVAL_DID_NOT_FAIL'; EXCEPTION WHEN OTHERS THEN IF SQLERRM = 'POST_REVOCATION_APPROVAL_DID_NOT_FAIL' THEN RAISE; END IF; IF SQLERRM <> 'No active explicit permission grant for purchase-request approval' THEN RAISE; END IF; END \\\$\\\$;"
+post_revoke_sql="SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false); DO \$\$ BEGIN PERFORM public.palma_decide_purchase_request_authenticated('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','30000000-0000-4000-8000-000000000003','$request_id','approved','Must be denied after permission revocation.','abababab-8888-4888-8888-888888888883'); RAISE EXCEPTION 'POST_REVOCATION_APPROVAL_DID_NOT_FAIL'; EXCEPTION WHEN OTHERS THEN IF SQLERRM = 'POST_REVOCATION_APPROVAL_DID_NOT_FAIL' THEN RAISE; END IF; IF SQLERRM <> 'No active explicit permission grant for purchase-request approval' THEN RAISE; END IF; END \$\$;"
 psql -X -v ON_ERROR_STOP=1 -c "$post_revoke_sql"
 
 echo "Approval/revocation race passed: the in-flight decision committed under policy version 7, revocation advanced to 8, and a subsequent decision was denied."
