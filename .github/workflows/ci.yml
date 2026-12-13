@@ -104,6 +104,8 @@ jobs:
         run: bash scripts/test-permission-registry-approval-race.sh
       - name: Exercise competing proposals at the same policy version
         run: bash scripts/test-permission-registry-competing-proposals.sh
+      - name: Verify permission-registry rollback atomicity under injected failure
+        run: bash scripts/test-permission-registry-rollback.sh
       - name: Export disposable registry snapshot for contract validation
         run: psql -At -c "SELECT public.palma_get_permission_snapshot('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')" > /tmp/palma-permission-snapshot.json
       - name: Validate database snapshot with PALMA Core TypeScript contract
