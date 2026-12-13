@@ -97,7 +97,7 @@ BEGIN
     RAISE EXCEPTION 'Authenticated actor does not match the requested procurement approver';
   END IF;
   IF p_company_id IS NULL OR p_request_id IS NULL OR p_idempotency_key IS NULL
-     OR p_decision NOT IN ('approved','rejected')
+     OR p_decision IS NULL OR p_decision NOT IN ('approved','rejected')
      OR (p_decision = 'rejected' AND length(trim(coalesce(p_reason,''))) = 0)
      OR length(coalesce(p_reason,'')) > 1000 THEN
     RAISE EXCEPTION 'Invalid purchase-request decision command';
