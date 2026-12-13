@@ -17,11 +17,12 @@ export default async function CrmPage() {
 
   const companyId = resolution.principal.memberships[0].company_id;
   const db = await createClient();
-  const [accountsResult, contactsResult, leadsResult, casesResult] = await Promise.all([
+  const [accountsResult, contactsResult, leadsResult, casesResult, relationshipsResult] = await Promise.all([
     db.from("crm_accounts").select("id,display_name,account_type,lifecycle_status,created_at").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
     db.from("crm_contacts").select("id,full_name,email,phone,job_title").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
     db.from("crm_leads").select("id,full_name,organisation_name,email,phone,source,status,version").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
     db.from("crm_cases").select("id,case_number,subject,priority,status,version,created_at").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
+    db.from("crm_account_contacts").select("id,account_id,contact_id,relationship_role,is_primary").eq("company_id", companyId).limit(200),
   ]);
   const schemaReady = !accountsResult.error && !contactsResult.error;
   const pipelineReady = !leadsResult.error;
@@ -32,6 +33,7 @@ export default async function CrmPage() {
     contacts={contactsResult.data ?? []}
     leads={leadsResult.data ?? []}
     cases={casesResult.data ?? []}
+    relationships={relationshipsResult.data ?? []}
     schemaReady={schemaReady}
     pipelineReady={pipelineReady}
     serviceReady={serviceReady}
