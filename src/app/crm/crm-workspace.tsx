@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { createCrmAccount, createCrmContact, createCrmLead, qualifyCrmLead, createCrmCase, resolveCrmCase, type CrmActionState } from "./actions";
+import { createCrmAccount, createCrmContact, createCrmLead, qualifyCrmLead, createCrmCase, resolveCrmCase, linkCrmContact, type CrmActionState } from "./actions";
 
 const initial: CrmActionState = { ok: false, message: "" };
 
@@ -45,6 +45,7 @@ export function CrmWorkspace({
   contacts,
   leads,
   cases,
+  relationships,
   schemaReady,
   pipelineReady,
   serviceReady,
@@ -54,6 +55,7 @@ export function CrmWorkspace({
   contacts: Array<{ id: string; full_name: string; email: string | null; phone: string | null; job_title: string | null }>;
   leads: Array<{ id: string; full_name: string; organisation_name: string | null; email: string | null; phone: string | null; source: string; status: string; version: number }>;
   cases: Array<{ id: string; case_number: string; subject: string; priority: string; status: string; version: number; created_at: string }>;
+  relationships: Array<{ id: string; account_id: string; contact_id: string; relationship_role: string | null; is_primary: boolean }>;
   schemaReady: boolean;
   pipelineReady: boolean;
   serviceReady: boolean;
@@ -62,10 +64,12 @@ export function CrmWorkspace({
   const contactAction = createCrmContact.bind(null, companyId);
   const leadAction = createCrmLead.bind(null, companyId);
   const caseAction = createCrmCase.bind(null, companyId);
+  const relationshipAction = linkCrmContact.bind(null, companyId);
   const [accountState, accountFormAction, accountPending] = useActionState(accountAction, initial);
   const [contactState, contactFormAction, contactPending] = useActionState(contactAction, initial);
   const [leadState, leadFormAction, leadPending] = useActionState(leadAction, initial);
   const [caseState, caseFormAction, casePending] = useActionState(caseAction, initial);
+  const [relationshipState, relationshipFormAction, relationshipPending] = useActionState(relationshipAction, initial);
 
   return <main className="crm-shell">
     <header className="crm-header">
@@ -117,6 +121,20 @@ export function CrmWorkspace({
         </div>
       </section>
     </div>
+    <section className="crm-panel crm-lead-panel">
+      <div className="crm-section-head"><div><p className="crm-eyebrow">CUSTOMER 360 / 03</p><h2>Account relationships</h2></div><span>{relationships.length} links</span></div>
+      <form action={relationshipFormAction} className="crm-form crm-form-row">
+        <label>Customer account<select name="account_id" required defaultValue=""><option value="">Choose account…</option>{accounts.map(account => <option key={account.id} value={account.id}>{account.display_name}</option>)}</select></label>
+        <label>Contact<select name="contact_id" required defaultValue=""><option value="">Choose contact…</option>{contacts.map(contact => <option key={contact.id} value={contact.id}>{contact.full_name}</option>)}</select></label>
+        <label>Relationship role<input name="relationship_role" maxLength={120} placeholder="Decision-maker, billing, etc." /></label>
+        <label className="crm-primary-check"><span>Primary contact</span><input name="is_primary" type="checkbox" /></label>
+        <button disabled={relationshipPending || !schemaReady || !accounts.length || !contacts.length}>{relationshipPending ? "Linking…" : "Link contact to account"}</button>
+        <Feedback state={relationshipState} />
+      </form>
+      <div className="crm-record-list">
+        {relationships.length ? relationships.map(link => <article key={link.id}><div><b>{accounts.find(account => account.id === link.account_id)?.display_name || "Customer account"}</b><small>{contacts.find(contact => contact.id === link.contact_id)?.full_name || "Contact"} · {link.relationship_role || "Relationship"}{link.is_primary ? " · Primary" : ""}</small></div></article>) : <p className="crm-empty">No account-contact relationships are visible in this company scope.</p>}
+      </div>
+    </section>
     <section className="crm-panel crm-lead-panel">
       <div className="crm-section-head"><div><p className="crm-eyebrow">SALES / 01</p><h2>Lead capture & qualification</h2></div><span>{leads.length} leads</span></div>
       {!pipelineReady && <p className="crm-empty">Lead and pipeline database proposal is not yet released.</p>}
