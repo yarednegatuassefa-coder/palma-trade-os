@@ -12,7 +12,17 @@ INSERT INTO public.palma_permission_grants (
   1, '10000000-0000-4000-8000-000000000001'
 );
 
-DO $$
+INSERT INTO public.purchase_requests (
+  id, company_id, requested_by, purpose, estimated_total, currency, status
+) VALUES (
+  '99999999-7777-4888-8888-888888888888',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  '20000000-0000-4000-8000-000000000002',
+  'Founder B draft for explicit submission permission test',
+  200.00, 'ETB', 'draft'
+);
+
+DO $
 BEGIN
   IF has_table_privilege('authenticated', 'public.purchase_requests', 'INSERT') THEN
     RAISE EXCEPTION 'Authenticated users must not bypass the transactional purchase-request command';
@@ -31,6 +41,14 @@ BEGIN
   IF has_function_privilege('service_role',
     'public.palma_create_purchase_request_authenticated(uuid,uuid,text,numeric,character,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Service role must not impersonate the human procurement command';
+  END IF;
+  IF NOT has_function_privilege('authenticated',
+    'public.palma_submit_purchase_request_authenticated(uuid,uuid,uuid,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated callers must execute the transactional submission command';
+  END IF;
+  IF has_function_privilege('service_role',
+    'public.palma_submit_purchase_request_authenticated(uuid,uuid,uuid,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Service role must not impersonate the human submission command';
   END IF;
 END $$;
 
@@ -147,6 +165,19 @@ BEGIN
     IF SQLERRM = 'MISSING_PERMISSION_GRANT_DID_NOT_FAIL' THEN RAISE; END IF;
     IF SQLERRM <> 'No active explicit permission grant for purchase-request creation' THEN RAISE; END IF;
   END;
-END $$;
+
+  BEGIN
+    PERFORM public.palma_submit_purchase_request_authenticated(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '20000000-0000-4000-8000-000000000002',
+      '99999999-7777-4888-8888-888888888888',
+      'eeeeeeee-7777-4888-8888-888888888888'
+    );
+    RAISE EXCEPTION 'MISSING_SUBMISSION_PERMISSION_DID_NOT_FAIL';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'MISSING_SUBMISSION_PERMISSION_DID_NOT_FAIL' THEN RAISE; END IF;
+    IF SQLERRM <> 'No active explicit permission grant for purchase-request submission' THEN RAISE; END IF;
+  END;
+END $;
 RESET ROLE;
 RESET request.jwt.claim.sub;
