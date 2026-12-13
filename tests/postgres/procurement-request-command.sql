@@ -252,7 +252,157 @@ BEGIN
   IF receipt_count <> 1 THEN RAISE EXCEPTION 'Approval command receipt was not recorded exactly once'; END IF;
 END $$;
 
-DO $$
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+DO $
+DECLARE rejected_request_id uuid;
+BEGIN
+  rejected_request_id := public.palma_create_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    'Rejected request test: office furniture procurement',
+    450.00, 'ETB', '11111111-8888-4888-8888-888888888881'
+  );
+  PERFORM public.palma_submit_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    rejected_request_id, '11111111-8888-4888-8888-888888888882'
+  );
+  PERFORM set_config('palma.test_reject_request_id', rejected_request_id::text, false);
+END $;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '30000000-0000-4000-8000-000000000003';
+DO $
+DECLARE rejected_id uuid; retry_id uuid;
+BEGIN
+  BEGIN
+    PERFORM public.palma_decide_purchase_request_authenticated(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '30000000-0000-4000-8000-000000000003',
+      current_setting('palma.test_reject_request_id')::uuid,
+      'rejected', NULL, '11111111-8888-4888-8888-888888888883'
+    );
+    RAISE EXCEPTION 'REJECTION_WITHOUT_REASON_DID_NOT_FAIL';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'REJECTION_WITHOUT_REASON_DID_NOT_FAIL' THEN RAISE; END IF;
+    IF SQLERRM <> 'Invalid purchase-request decision command' THEN RAISE; END IF;
+  END;
+  rejected_id := public.palma_decide_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '30000000-0000-4000-8000-000000000003',
+    current_setting('palma.test_reject_request_id')::uuid,
+    'rejected', 'The quotation exceeds the approved procurement budget.',
+    '11111111-8888-4888-8888-888888888883'
+  );
+  retry_id := public.palma_decide_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '30000000-0000-4000-8000-000000000003',
+    current_setting('palma.test_reject_request_id')::uuid,
+    'rejected', 'The quotation exceeds the approved procurement budget.',
+    '11111111-8888-4888-8888-888888888883'
+  );
+  IF rejected_id IS DISTINCT FROM current_setting('palma.test_reject_request_id')::uuid
+     OR retry_id IS DISTINCT FROM rejected_id THEN
+    RAISE EXCEPTION 'Rejection or its idempotent retry returned the wrong request';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.purchase_requests
+    WHERE id = rejected_id AND status = 'rejected'
+      AND approved_by IS NULL AND approved_at IS NULL
+      AND approval_notes = 'The quotation exceeds the approved procurement budget.'
+  ) THEN RAISE EXCEPTION 'Rejected request has incorrect decision evidence'; END IF;
+END $;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
+DO $
+DECLARE receipt_count integer;
+BEGIN
+  SELECT count(*) INTO receipt_count FROM public.palma_domain_command_receipts
+  WHERE company_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    AND actor_id = '30000000-0000-4000-8000-000000000003'
+    AND command_id = 'procurement.request.approve'
+    AND idempotency_key = '11111111-8888-4888-8888-888888888883';
+  IF receipt_count <> 1 THEN RAISE EXCEPTION 'Rejection command receipt was not recorded exactly once'; END IF;
+END $;
+
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+DO $
+DECLARE rollback_request_id uuid;
+BEGIN
+  rollback_request_id := public.palma_create_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    'Approval rollback test: replacement office equipment',
+    300.00, 'ETB', '11111111-8888-4888-8888-888888888884'
+  );
+  PERFORM public.palma_submit_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    rollback_request_id, '11111111-8888-4888-8888-888888888885'
+  );
+  PERFORM set_config('palma.test_rollback_request_id', rollback_request_id::text, false);
+END $;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
+CREATE OR REPLACE FUNCTION public.palma_test_fail_approval_receipt()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF NEW.command_id = 'procurement.request.approve' THEN
+    RAISE EXCEPTION 'TEST_APPROVAL_RECEIPT_FAILURE';
+  END IF;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER palma_test_fail_approval_receipt
+BEFORE INSERT ON public.palma_domain_command_receipts
+FOR EACH ROW EXECUTE FUNCTION public.palma_test_fail_approval_receipt();
+
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '30000000-0000-4000-8000-000000000003';
+DO $
+BEGIN
+  BEGIN
+    PERFORM public.palma_decide_purchase_request_authenticated(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '30000000-0000-4000-8000-000000000003',
+      current_setting('palma.test_rollback_request_id')::uuid,
+      'approved', 'This decision must roll back with the injected receipt failure.',
+      '11111111-8888-4888-8888-888888888886'
+    );
+    RAISE EXCEPTION 'APPROVAL_RECEIPT_FAILURE_DID_NOT_ABORT';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'APPROVAL_RECEIPT_FAILURE_DID_NOT_ABORT' THEN RAISE; END IF;
+    IF SQLERRM <> 'TEST_APPROVAL_RECEIPT_FAILURE' THEN RAISE; END IF;
+  END;
+END $;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
+DROP TRIGGER palma_test_fail_approval_receipt ON public.palma_domain_command_receipts;
+DROP FUNCTION public.palma_test_fail_approval_receipt();
+
+DO $
+DECLARE request_status text; approval_actor uuid; approval_receipt_count integer;
+BEGIN
+  SELECT status, approved_by INTO request_status, approval_actor
+  FROM public.purchase_requests
+  WHERE id = current_setting('palma.test_rollback_request_id')::uuid;
+  SELECT count(*) INTO approval_receipt_count FROM public.palma_domain_command_receipts
+  WHERE command_id = 'procurement.request.approve'
+    AND idempotency_key = '11111111-8888-4888-8888-888888888886';
+  IF request_status <> 'submitted' OR approval_actor IS NOT NULL OR approval_receipt_count <> 0 THEN
+    RAISE EXCEPTION 'Approval transaction did not roll back: status %, actor %, receipts %',
+      request_status, approval_actor, approval_receipt_count;
+  END IF;
+END $;
+
+DO $
 DECLARE receipt_count integer;
 BEGIN
   SELECT count(*) INTO receipt_count FROM public.palma_domain_command_receipts
@@ -261,7 +411,7 @@ BEGIN
     AND command_id = 'procurement.request.submit'
     AND idempotency_key = '88888888-7777-4888-8888-888888888888';
   IF receipt_count <> 1 THEN RAISE EXCEPTION 'Submission command receipt was not recorded exactly once'; END IF;
-END $$;
+END $;
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
