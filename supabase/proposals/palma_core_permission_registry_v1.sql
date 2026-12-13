@@ -39,6 +39,7 @@ INSERT INTO public.palma_permission_catalog (permission_id, risk, approval_mode)
 ('crm.contact.create','medium','none'),
 ('crm.contact.update','high','none'),
 ('crm.relationship.manage','high','none'),
+('crm.relationship.read','low','none'),
 ('crm.lead.manage','medium','none'),
 ('crm.opportunity.manage','high','none'),
 ('crm.activity.manage','medium','none'),
