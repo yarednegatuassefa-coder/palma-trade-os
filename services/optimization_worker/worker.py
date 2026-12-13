@@ -39,7 +39,7 @@ def _canonical_hash(payload: dict[str, Any]) -> str:
 def validate_request(payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise InputError("request must be a JSON object")
-    required = {"schema_version","company_id","snapshot_version","planning_horizon_periods","budget_minor","existing_commitments_minor","purchasing_authority_remaining_minor","max_solver_seconds","items"}
+    required = {"schema_version","company_id","snapshot_version","planning_horizon_periods","budget_minor","existing_commitments_minor","purchasing_authority_remaining_minor","max_solver_seconds","warehouse_capacity_units_by_location_period","items"}
     _keys(payload, required, "request")
     _integer(payload["schema_version"], "schema_version", 1, 1)
     _text(payload["company_id"], "company_id")
@@ -64,14 +64,16 @@ def validate_request(payload: Any) -> dict[str, Any]:
         if (sku, location) in seen:
             raise InputError(f"duplicate SKU/location pair: {sku}/{location}")
         seen.add((sku, location))
-        _integer(item["opening_stock_units"], f"{name}.opening_stock_units")
-        _integer(item["holding_cost_minor_per_unit_period"], f"{name}.holding_cost_minor_per_unit_period")
+        _integer(item["opening_stock_units"], f"{name}.opening_stock_units", 0, 1_000_000)
+        _integer(item["holding_cost_minor_per_unit_period"], f"{name}.holding_cost_minor_per_unit_period", 0, 1_000)
+        if not isinstance(item["suppliers"], list):
+            raise InputError(f"{name}.suppliers must be an array")
         for field in ("demand_units", "safety_stock_units"):
             values = item[field]
             if not isinstance(values, list) or len(values) != horizon:
                 raise InputError(f"{name}.{field} must contain exactly {horizon} integer values")
             for period, value in enumerate(values):
-                _integer(value, f"{name}.{field}[{period}]")
+                _integer(value, f"{name}.{field}[{period}]", 0, 1_000_000)
         suppliers = item["suppliers"]
         if not isinstance(suppliers, list) or not 1 <= len(suppliers) <= MAX_SUPPLIERS_PER_ITEM:
             raise InputError(f"{name}.suppliers must contain between 1 and {MAX_SUPPLIERS_PER_ITEM} entries")
@@ -85,19 +87,29 @@ def validate_request(payload: Any) -> dict[str, Any]:
             if sid in supplier_ids:
                 raise InputError(f"{sn} duplicates supplier_id")
             supplier_ids.add(sid)
-            _integer(supplier["unit_cost_minor"], f"{sn}.unit_cost_minor", 1)
-            pack = _integer(supplier["pack_size_units"], f"{sn}.pack_size_units", 1)
-            minimum = _integer(supplier["minimum_order_units"], f"{sn}.minimum_order_units", 1)
-            maximum = _integer(supplier["maximum_order_units"], f"{sn}.maximum_order_units", 1)
+            if supplier["eligible_for_sourcing"] is not True:
+                raise InputError(f"{sn} must be pre-verified and eligible for sourcing")
+            _integer(supplier["unit_cost_minor"], f"{sn}.unit_cost_minor", 1, 1_000_000)
+            pack = _integer(supplier["pack_size_units"], f"{sn}.pack_size_units", 1, 1_000_000)
+            minimum = _integer(supplier["minimum_order_units"], f"{sn}.minimum_order_units", 1, 1_000_000)
+            maximum = _integer(supplier["maximum_order_units"], f"{sn}.maximum_order_units", 1, 1_000_000)
             if maximum < minimum or maximum < pack:
                 raise InputError(f"{sn} maximum_order_units must cover MOQ and at least one pack")
             _integer(supplier["lead_time_periods"], f"{sn}.lead_time_periods", 0, MAX_HORIZON)
-            _integer(supplier["fixed_order_cost_minor"], f"{sn}.fixed_order_cost_minor")
+            _integer(supplier["fixed_order_cost_minor"], f"{sn}.fixed_order_cost_minor", 0, 1_000_000_000)
             capacity = supplier["capacity_units_by_order_period"]
             if not isinstance(capacity, list) or len(capacity) != horizon:
                 raise InputError(f"{sn}.capacity_units_by_order_period must contain exactly {horizon} values")
             for period, value in enumerate(capacity):
-                _integer(value, f"{sn}.capacity_units_by_order_period[{period}]")
+                _integer(value, f"{sn}.capacity_units_by_order_period[{period}]", 0, 1_000_000)
+    capacities = payload["warehouse_capacity_units_by_location_period"]
+    if not isinstance(capacities, dict) or set(capacities) != {item["location_id"] for item in items}:
+        raise InputError("warehouse capacity must be supplied for every used location and no other location")
+    for location, values in capacities.items():
+        if not isinstance(values, list) or len(values) != horizon:
+            raise InputError(f"warehouse capacity for {location} must contain exactly {horizon} periods")
+        for period, value in enumerate(values):
+            _integer(value, f"warehouse capacity {location}[{period}]", 0, 1_000_000_000)
     return payload
 
 def solve_replenishment(payload: dict[str, Any]) -> dict[str, Any]:
@@ -131,6 +143,9 @@ def solve_replenishment(payload: dict[str, Any]) -> dict[str, Any]:
                 objective_terms.extend([purchase, fixed])
                 spend_terms.extend([purchase, fixed])
     model.Add(sum(spend_terms) <= available_budget)
+    for location, capacities in request["warehouse_capacity_units_by_location_period"].items():
+        for t, capacity in enumerate(capacities):
+            model.Add(sum(inventory_vars[(i,t)] for i,item in enumerate(request["items"]) if item["location_id"] == location) <= capacity)
     for i, item in enumerate(request["items"]):
         for t in range(horizon):
             arrivals = [packs * supplier["pack_size_units"] for (ii,_,op),(packs,_,supplier) in order_vars.items() if ii == i and op + supplier["lead_time_periods"] == t]
