@@ -50,6 +50,15 @@ class ReplenishmentWorkerTests(unittest.TestCase):
         result=solve_replenishment(req)
         self.assertEqual(result["termination_status"],"infeasible")
         self.assertEqual(result["recommendations"],[])
+
+    def test_supplier_lead_time_places_order_in_earlier_period(self):
+        req=sample_request()
+        req["items"][0]["demand_units"]=[0,5]
+        req["items"][0]["suppliers"][0]["lead_time_periods"]=1
+        result=solve_replenishment(req)
+        self.assertEqual(result["termination_status"],"optimal")
+        self.assertEqual(result["recommendations"][0]["order_period"],0)
+        self.assertEqual(result["recommendations"][0]["arrival_period"],1)
     def test_budget_and_authority_are_hard_constraints(self):
         req=sample_request(); req["budget_minor"]=9
         self.assertEqual(solve_replenishment(req)["termination_status"],"infeasible")
