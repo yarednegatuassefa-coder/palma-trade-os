@@ -69,7 +69,7 @@ export function evaluatePalmaWorkflowCommand({ instance, command, actorId, now }
       break;
     case "cancel":
       if (!["draft", "running", "awaiting_approval"].includes(instance.status)) return denied("INVALID_STATE_TRANSITION");
-      if (instance.ownerId !== actorId && command.cancelPermission !== true) return denied("CANCEL_NOT_AUTHORIZED");
+      if (instance.ownerId !== actorId) return denied("CANCEL_NOT_AUTHORIZED");
       next.status = "cancelled";
       next.cancelledBy = actorId;
       next.cancelledAt = event.occurredAt;
