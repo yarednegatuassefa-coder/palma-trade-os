@@ -6,6 +6,7 @@ const catalog = JSON.parse(readFileSync(new URL("../src/lib/platform/server/perm
 const sql = readFileSync(new URL("../supabase/proposals/palma_crm_customer_360_v1.sql", import.meta.url), "utf8");
 const registrySql = readFileSync(new URL("../supabase/proposals/palma_core_permission_registry_v1.sql", import.meta.url), "utf8");
 const pipelineSql = readFileSync(new URL("../supabase/proposals/palma_crm_pipeline_v1.sql", import.meta.url), "utf8");
+const serviceSql = readFileSync(new URL("../supabase/proposals/palma_crm_service_consent_v1.sql", import.meta.url), "utf8");
 
 test("CRM permission catalogue is namespaced and contains no implicit role grants", () => {
   const crm = catalog.filter((permission) => permission.id.startsWith("crm."));
@@ -75,4 +76,16 @@ test("lead, opportunity and activity commands use explicit permission checks and
   assert.match(pipelineSql, /crm\.opportunity\.created/);
   assert.match(pipelineSql, /crm\.activity\.created/);
   assert.doesNotMatch(pipelineSql, /INSERT INTO public\.(sales_orders|invoices|journal_entries)/);
+});
+
+test("CRM service cases and consent evidence are tenant-scoped and append-only", () => {
+  for (const table of ["crm_cases", "crm_case_events", "crm_consent_records", "crm_campaigns", "crm_campaign_audience"]) {
+    assert.ok(serviceSql.includes(`CREATE TABLE public.${table}`), `missing ${table}`);
+  }
+  assert.match(serviceSql, /FOREIGN KEY \(consent_record_id,company_id\) REFERENCES public\.crm_consent_records\(id,company_id\)/);
+  assert.match(serviceSql, /crm_consent_records_immutable/);
+  assert.match(serviceSql, /crm_case_events_immutable/);
+  assert.match(serviceSql, /crm\.case\.create/);
+  assert.match(serviceSql, /crm\.case\.resolve/);
+  assert.doesNotMatch(serviceSql, /send_campaign|campaign_send|provider_send/i);
 });
