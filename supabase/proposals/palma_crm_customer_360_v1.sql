@@ -138,7 +138,6 @@ BEGIN
   FROM public.palma_permission_grants g
   WHERE g.company_id = p_company_id
     AND g.permission_id = p_permission_id
-    AND g.active = true
     AND (g.valid_from IS NULL OR g.valid_from <= now())
     AND (g.valid_until IS NULL OR g.valid_until > now())
     AND ((g.subject_type = 'user' AND g.subject_user_id = v_actor)
@@ -295,25 +294,43 @@ CREATE POLICY crm_accounts_read ON public.crm_accounts FOR SELECT TO authenticat
 USING (company_id IN (SELECT company_id FROM public.company_memberships WHERE user_id=auth.uid() AND active)
   AND EXISTS (SELECT 1 FROM public.palma_permission_grants g
     JOIN public.company_memberships m ON m.company_id=g.company_id AND m.user_id=auth.uid() AND m.active
-    WHERE g.company_id=crm_accounts.company_id AND g.permission_id='crm.account.read' AND g.active
+    WHERE g.company_id=crm_accounts.company_id AND g.permission_id='crm.account.read'
       AND (g.valid_from IS NULL OR g.valid_from<=now()) AND (g.valid_until IS NULL OR g.valid_until>now())
       AND ((g.subject_type='user' AND g.subject_user_id=auth.uid()) OR (g.subject_type='role' AND g.subject_role=m.role))
-      AND g.effect='allow' AND NOT EXISTS(SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id)));
+      AND g.effect='allow' AND NOT EXISTS(SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id) AND NOT EXISTS (SELECT 1 FROM public.palma_permission_grants d
+        WHERE d.company_id=g.company_id AND d.permission_id=g.permission_id AND d.effect='deny'
+          AND ((d.subject_type='user' AND d.subject_user_id=auth.uid()) OR (d.subject_type='role' AND d.subject_role=m.role))
+          AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=d.grant_id AND r.company_id=d.company_id)));
 CREATE POLICY crm_contacts_read ON public.crm_contacts FOR SELECT TO authenticated
 USING (company_id IN (SELECT company_id FROM public.company_memberships WHERE user_id=auth.uid() AND active)
   AND EXISTS (SELECT 1 FROM public.palma_permission_grants g
     JOIN public.company_memberships m ON m.company_id=g.company_id AND m.user_id=auth.uid() AND m.active
-    WHERE g.company_id=crm_contacts.company_id AND g.permission_id='crm.contact.read' AND g.active
+    WHERE g.company_id=crm_contacts.company_id AND g.permission_id='crm.contact.read'
       AND (g.valid_from IS NULL OR g.valid_from<=now()) AND (g.valid_until IS NULL OR g.valid_until>now())
       AND ((g.subject_type='user' AND g.subject_user_id=auth.uid()) OR (g.subject_type='role' AND g.subject_role=m.role))
       AND g.effect='allow' AND NOT EXISTS(SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id)));
 CREATE POLICY crm_account_contacts_read ON public.crm_account_contacts FOR SELECT TO authenticated
-USING (company_id IN (SELECT company_id FROM public.company_memberships WHERE user_id=auth.uid() AND active));
+USING (
+  company_id IN (SELECT company_id FROM public.company_memberships WHERE user_id=auth.uid() AND active)
+  AND EXISTS (
+    SELECT 1 FROM public.palma_permission_grants g
+    JOIN public.company_memberships m ON m.company_id=g.company_id AND m.user_id=auth.uid() AND m.active
+    WHERE g.company_id=crm_account_contacts.company_id
+      AND g.permission_id='crm.relationship.manage'
+      AND ((g.subject_type='user' AND g.subject_user_id=auth.uid()) OR (g.subject_type='role' AND g.subject_role=m.role))
+      AND g.effect='allow'
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id AND r.company_id=g.company_id)
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_grants d
+        WHERE d.company_id=g.company_id AND d.permission_id=g.permission_id AND d.effect='deny'
+          AND ((d.subject_type='user' AND d.subject_user_id=auth.uid()) OR (d.subject_type='role' AND d.subject_role=m.role))
+          AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=d.grant_id AND r.company_id=d.company_id))
+  )
+);
 CREATE POLICY crm_audit_read ON public.crm_audit_events FOR SELECT TO authenticated
 USING (company_id IN (SELECT company_id FROM public.company_memberships WHERE user_id=auth.uid() AND active)
   AND EXISTS (SELECT 1 FROM public.palma_permission_grants g
     JOIN public.company_memberships m ON m.company_id=g.company_id AND m.user_id=auth.uid() AND m.active
-    WHERE g.company_id=crm_audit_events.company_id AND g.permission_id='audit.events.read' AND g.active
+    WHERE g.company_id=crm_audit_events.company_id AND g.permission_id='audit.events.read'
       AND ((g.subject_type='user' AND g.subject_user_id=auth.uid()) OR (g.subject_type='role' AND g.subject_role=m.role))
       AND g.effect='allow' AND NOT EXISTS(SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id)));
 -- No browser-side INSERT/UPDATE/DELETE policies are created.
@@ -324,6 +341,9 @@ GRANT EXECUTE ON FUNCTION public.palma_crm_create_account(uuid,text,text,text,te
 GRANT EXECUTE ON FUNCTION public.palma_crm_create_contact(uuid,text,text,text,text,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.palma_crm_link_contact(uuid,text,uuid,uuid,text,boolean) TO authenticated;
 REVOKE ALL ON FUNCTION public.palma_crm_assert_permission(uuid,text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.palma_crm_create_account(uuid,text,text,text,text,uuid,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.palma_crm_create_contact(uuid,text,text,text,text,text,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.palma_crm_link_contact(uuid,text,uuid,uuid,text,boolean) FROM PUBLIC, anon;
 
 CREATE OR REPLACE FUNCTION public.palma_crm_reject_mutation()
 RETURNS trigger LANGUAGE plpgsql SET search_path TO 'pg_catalog','public' AS $$
