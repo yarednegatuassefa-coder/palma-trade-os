@@ -567,5 +567,54 @@
     "approval": "none",
     "implementationStatus": "catalog_only_no_role_grants",
     "approvalActor": null
+  },
+  {
+    "id": "crm.lead.read",
+    "description": "Read lead records",
+    "resource": "crm_leads",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.opportunity.read",
+    "description": "Read sales opportunities and pipeline",
+    "resource": "crm_opportunities",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.activity.read",
+    "description": "Read customer and sales activities",
+    "resource": "crm_activities",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.pipeline.manage",
+    "description": "Configure sales pipelines and stage definitions",
+    "resource": "crm_pipelines",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
   }
 ]
