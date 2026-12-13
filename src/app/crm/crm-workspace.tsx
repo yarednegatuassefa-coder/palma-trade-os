@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { createCrmAccount, createCrmContact, type CrmActionState } from "./actions";
+import { createCrmAccount, createCrmContact, createCrmLead, qualifyCrmLead, type CrmActionState } from "./actions";
 
 const initial: CrmActionState = { ok: false, message: "" };
 
@@ -15,17 +15,23 @@ export function CrmWorkspace({
   companyId,
   accounts,
   contacts,
+  leads,
   schemaReady,
+  pipelineReady,
 }: {
   companyId: string;
   accounts: Array<{ id: string; display_name: string; account_type: string; lifecycle_status: string; created_at: string }>;
   contacts: Array<{ id: string; full_name: string; email: string | null; phone: string | null; job_title: string | null }>;
+  leads: Array<{ id: string; full_name: string; organisation_name: string | null; email: string | null; phone: string | null; source: string; status: string; version: number }>;
   schemaReady: boolean;
+  pipelineReady: boolean;
 }) {
   const accountAction = createCrmAccount.bind(null, companyId);
   const contactAction = createCrmContact.bind(null, companyId);
+  const leadAction = createCrmLead.bind(null, companyId);
   const [accountState, accountFormAction, accountPending] = useActionState(accountAction, initial);
   const [contactState, contactFormAction, contactPending] = useActionState(contactAction, initial);
+  const [leadState, leadFormAction, leadPending] = useActionState(leadAction, initial);
 
   return <main className="crm-shell">
     <header className="crm-header">
@@ -77,6 +83,22 @@ export function CrmWorkspace({
         </div>
       </section>
     </div>
+    <section className="crm-panel crm-lead-panel">
+      <div className="crm-section-head"><div><p className="crm-eyebrow">SALES / 01</p><h2>Lead capture & qualification</h2></div><span>{leads.length} leads</span></div>
+      {!pipelineReady && <p className="crm-empty">Lead and pipeline database proposal is not yet released.</p>}
+      <form action={leadFormAction} className="crm-form crm-lead-form">
+        <label>Lead / contact name<input name="full_name" minLength={2} maxLength={240} required placeholder="Prospect's name" /></label>
+        <label>Organisation<input name="organisation_name" maxLength={240} placeholder="Organisation" /></label>
+        <div className="crm-form-row"><label>Email<input name="email" type="email" maxLength={320} placeholder="name@example.com" /></label><label>Phone<input name="phone" maxLength={80} placeholder="+..." /></label></div>
+        <label>Source<select name="source" defaultValue="manual"><option value="manual">Manual</option><option value="referral">Referral</option><option value="event">Event</option><option value="web_form">Web form</option><option value="import">Import</option><option value="integration">Integration</option></select></label>
+        <button disabled={leadPending || !pipelineReady}>{leadPending ? "Capturing…" : "Capture lead"}</button>
+        <Feedback state={leadState} />
+      </form>
+      <div className="crm-record-list">
+        {leads.length ? leads.map(lead => <article key={lead.id}><div><b>{lead.full_name}</b><small>{lead.organisation_name || "Individual prospect"} · {lead.status} · {lead.source}</small></div><time>v{lead.version}</time></article>) : <p className="crm-empty">No leads available in this company scope.</p>}
+      </div>
+      <p className="crm-lead-note">Qualification is a separately permissioned command. A qualified lead does not automatically create an opportunity, quotation or order.</p>
+    </section>
     <section className="crm-roadmap">
       <p className="crm-eyebrow">BOUNDED CONTEXTS</p><h2>CRM is not the transaction ledger.</h2>
       <div><article><b>CRM</b><span>Accounts, contacts, leads, opportunities, activities, consent and service history.</span></article><article><b>Commerce</b><span>Priced quotations, revisions, accepted orders, fulfilment and returns.</span></article><article><b>Finance</b><span>Invoices, receivables, credit, receipts and accounting entries.</span></article></div>
