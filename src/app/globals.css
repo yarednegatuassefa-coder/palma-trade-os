@@ -178,3 +178,37 @@ button:not(:disabled):active,.quiet-button:active,.primary:active{transform:tran
 input,select,textarea{border-radius:9px}
 :focus-visible{outline:3px solid #20B52666;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.company-card,.workspace-module-links>a,.workspace-note,.workspace-card,.module-card,.journal-card,.module-table-wrap,.auth-card,button{transition:none}}
+
+
+/* PALMA ERP workspace redesign — enterprise hierarchy and operational clarity. */
+.workspace-shell{position:relative;isolation:isolate;overflow:hidden;background:#f1f0e8;padding:24px clamp(18px,5.5vw,88px) 72px}
+.workspace-shell:before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:420px;background:linear-gradient(118deg,#17372d 0%,#214b3b 62%,#315b46 100%)}
+.workspace-shell:after{content:"";position:absolute;z-index:-1;top:0;right:0;width:min(48vw,680px);height:420px;opacity:.24;background:radial-gradient(circle at 70% 32%,#d2bd88 0 1px,transparent 2px);background-size:24px 24px;mask-image:linear-gradient(120deg,transparent,black)}
+.workspace-top{max-width:1440px;margin:auto;border-bottom:1px solid rgba(255,255,255,.18);padding:10px 0 22px;color:#e9eee8}
+.workspace-top .quiet-button{border-color:#ffffff55;color:#fff;background:#ffffff0d}
+.workspace-top .brand-lockup img{filter:brightness(0) invert(1)}
+.workspace-intro{position:relative;max-width:960px;padding:clamp(54px,8vw,104px) 0 54px;color:#f7f4e9}
+.workspace-overline{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-bottom:30px;color:#c9d8cb;font:700 9px/1.2 'DM Mono',monospace;letter-spacing:.16em}
+.workspace-overline-mark{display:grid;place-items:center;width:35px;height:35px;border:1px solid #b7c9b8;color:#e0d3a8;font:22px Georgia,serif}
+.workspace-overline i{font-style:normal;color:#d7b977}
+.workspace-live-indicator{margin-left:auto;border:1px solid #ffffff38;padding:8px 10px;color:#d8e2d7;font-size:8px}
+.workspace-intro .eyebrow{color:#d2b77b}
+.workspace-intro h1{max-width:900px;font:clamp(42px,6.8vw,82px)/.98 Georgia,serif;letter-spacing:-.055em;color:#fff}
+.workspace-intro>p:last-child{max-width:700px;color:#d0d9d0;font-size:14px;line-height:1.8}
+.company-grid{max-width:1440px;margin:0 auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.company-card{position:relative;border:1px solid #e0e3d9;border-radius:3px;padding:clamp(22px,3vw,34px);box-shadow:0 18px 55px rgba(23,44,33,.09)}
+.company-card-head{letter-spacing:.16em;font-size:9px}
+.company-card h2{font-size:32px;letter-spacing:-.03em}
+.company-card dl{gap:20px 26px}
+.company-card dd{font:600 15px 'DM Mono',monospace}
+.company-card-foot{font-size:10px;letter-spacing:.04em}
+.workspace-module-links{max-width:1440px;margin:22px auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.workspace-module-links>a{min-height:150px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #dfe4d9;border-radius:3px;padding:22px;background:#fff}
+.workspace-module-links>a small{font:700 9px 'DM Mono',monospace;letter-spacing:.15em;color:#9b8253}
+.workspace-module-links>a b{font:23px Georgia,serif;font-weight:500;color:#1d3d30}
+.workspace-module-links>a span{font-size:11px;color:#748077;line-height:1.5}
+.workspace-note{max-width:1440px;margin:24px auto 0;border-radius:3px;background:#e8e8dd;border-color:#d8dbcf;padding:24px}
+.workspace-note>b{font:20px Georgia,serif;color:#1c3b2e}
+.workspace-note p{font-size:12px;line-height:1.8}
+@media(max-width:850px){.workspace-module-links{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-live-indicator{margin-left:0}}
+@media(max-width:600px){.workspace-shell{padding:16px 16px 48px}.workspace-shell:before{height:470px}.workspace-intro{padding:50px 0 34px}.workspace-overline{gap:9px;font-size:8px}.workspace-intro h1{font-size:clamp(42px,12vw,60px)}.workspace-module-links{grid-template-columns:1fr}.workspace-module-links>a{min-height:124px}.company-card dl{grid-template-columns:1fr 1fr}}
