@@ -308,7 +308,11 @@ USING (company_id IN (SELECT company_id FROM public.company_memberships WHERE us
     WHERE g.company_id=crm_contacts.company_id AND g.permission_id='crm.contact.read'
       AND (g.valid_from IS NULL OR g.valid_from<=now()) AND (g.valid_until IS NULL OR g.valid_until>now())
       AND ((g.subject_type='user' AND g.subject_user_id=auth.uid()) OR (g.subject_type='role' AND g.subject_role=m.role))
-      AND g.effect='allow' AND NOT EXISTS(SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id)));
+      AND g.effect='allow' AND NOT EXISTS(SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id)
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_grants d
+        WHERE d.company_id=g.company_id AND d.permission_id=g.permission_id AND d.effect='deny'
+          AND ((d.subject_type='user' AND d.subject_user_id=auth.uid()) OR (d.subject_type='role' AND d.subject_role=m.role))
+          AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=d.grant_id AND r.company_id=d.company_id)));
 CREATE POLICY crm_account_contacts_read ON public.crm_account_contacts FOR SELECT TO authenticated
 USING (
   company_id IN (SELECT company_id FROM public.company_memberships WHERE user_id=auth.uid() AND active)
@@ -332,7 +336,11 @@ USING (company_id IN (SELECT company_id FROM public.company_memberships WHERE us
     JOIN public.company_memberships m ON m.company_id=g.company_id AND m.user_id=auth.uid() AND m.active
     WHERE g.company_id=crm_audit_events.company_id AND g.permission_id='audit.events.read'
       AND ((g.subject_type='user' AND g.subject_user_id=auth.uid()) OR (g.subject_type='role' AND g.subject_role=m.role))
-      AND g.effect='allow' AND NOT EXISTS(SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id)));
+      AND g.effect='allow' AND NOT EXISTS(SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id)
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_grants d
+        WHERE d.company_id=g.company_id AND d.permission_id=g.permission_id AND d.effect='deny'
+          AND ((d.subject_type='user' AND d.subject_user_id=auth.uid()) OR (d.subject_type='role' AND d.subject_role=m.role))
+          AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=d.grant_id AND r.company_id=d.company_id)));
 -- No browser-side INSERT/UPDATE/DELETE policies are created.
 REVOKE ALL ON public.crm_accounts, public.crm_contacts, public.crm_account_contacts,
   public.crm_duplicate_candidates, public.crm_audit_events, public.crm_command_receipts FROM anon, authenticated;
