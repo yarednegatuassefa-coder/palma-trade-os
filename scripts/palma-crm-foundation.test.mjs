@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const catalog = JSON.parse(readFileSync(new URL("../src/lib/platform/server/permission-catalog.json", import.meta.url), "utf8"));
 const sql = readFileSync(new URL("../supabase/proposals/palma_crm_customer_360_v1.sql", import.meta.url), "utf8");
 const registrySql = readFileSync(new URL("../supabase/proposals/palma_core_permission_registry_v1.sql", import.meta.url), "utf8");
+const pipelineSql = readFileSync(new URL("../supabase/proposals/palma_crm_pipeline_v1.sql", import.meta.url), "utf8");
 
 test("CRM permission catalogue is namespaced and contains no implicit role grants", () => {
   const crm = catalog.filter((permission) => permission.id.startsWith("crm."));
@@ -53,4 +54,25 @@ test("CRM row policies apply explicit deny precedence", () => {
     assert.match(body, /effect='deny'/, `${policy} must deny when an explicit deny exists`);
     assert.match(body, /palma_permission_revocations/, `${policy} must exclude revoked grants`);
   }
+});
+
+test("CRM pipeline model preserves tenant references and append-only stage history", () => {
+  for (const table of ["crm_pipelines", "crm_pipeline_stages", "crm_leads", "crm_opportunities", "crm_opportunity_stage_events", "crm_activities"]) {
+    assert.ok(pipelineSql.includes(`CREATE TABLE public.${table}`), `missing ${table}`);
+  }
+  assert.match(pipelineSql, /FOREIGN KEY \(account_id, company_id\) REFERENCES public\.crm_accounts\(id, company_id\)/);
+  assert.match(pipelineSql, /FOREIGN KEY \(lead_id, company_id\) REFERENCES public\.crm_leads\(id, company_id\)/);
+  assert.match(pipelineSql, /crm_opportunity_stage_events_immutable/);
+  assert.match(pipelineSql, /CRM opportunity stage history is append-only/);
+});
+
+test("lead, opportunity and activity commands use explicit permission checks and idempotency", () => {
+  for (const permission of ["crm.lead.create", "crm.lead.qualify", "crm.opportunity.create", "crm.activity.create"]) {
+    assert.ok(pipelineSql.includes(`palma_crm_assert_permission(p_company_id,'${permission}')`), `missing ${permission}`);
+  }
+  assert.match(pipelineSql, /Idempotency key reused with different payload/);
+  assert.match(pipelineSql, /crm\.lead\.qualified/);
+  assert.match(pipelineSql, /crm\.opportunity\.created/);
+  assert.match(pipelineSql, /crm\.activity\.created/);
+  assert.doesNotMatch(pipelineSql, /INSERT INTO public\.(sales_orders|invoices|journal_entries)/);
 });
