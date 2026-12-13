@@ -54,9 +54,12 @@
       "Operational exception analysis",
       "Scenario and sensitivity analysis",
       "Forecasts with visible assumptions",
-      "Source-linked decision briefs"
+      "Source-linked decision briefs",
+      "Market and competitive intelligence",
+      "Risk and exposure intelligence",
+      "Regulatory Intelligence: source monitoring, legal instrument registry, change analysis, obligation mapping and jurisdictional compliance intelligence"
     ],
-    "currentEvidence": "No complete enterprise intelligence product is implemented.",
+    "currentEvidence": "A validated regulatory-record registry and effective-date evaluator exist, with tests requiring HTTPS provenance and reviewer evidence before a rule can be treated as verified. An official-source publication-link monitor and provenance extraction tests also exist, including Ethiopian federal legal-source handling. These are component foundations only: no complete multi-jurisdiction regulatory intelligence product, obligation engine, impact workflow, regulatory calendar or operational monitoring service is production-ready.",
     "route": null
   },
   {
