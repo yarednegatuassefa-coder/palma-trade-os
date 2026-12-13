@@ -89,8 +89,8 @@ export function CrmWorkspace({
     <section className="crm-metrics">
       <article><small>Customer accounts</small><b>{accounts.length}</b><span>CRM-owned relationship records</span></article>
       <article><small>Contacts</small><b>{contacts.length}</b><span>People linked to customer organisations</span></article>
-      <article><small>Leads & opportunities</small><b>—</b><span>Next delivery phase</span></article>
-      <article><small>Service cases</small><b>—</b><span>Next delivery phase</span></article>
+      <article><small>Leads</small><b>{leads.length}</b><span>Captured prospects</span></article>
+      <article><small>Service cases</small><b>{cases.length}</b><span>Customer support records</span></article>
     </section>
     <div className="crm-grid">
       <section className="crm-panel">
