@@ -1,11 +1,11 @@
 -- Disposable approval race fixture. Never run against production.
-INSERT INTO auth.users (id) VALUES ('30000000-0000-4000-8000-000000000003');
+INSERT INTO auth.users (id) VALUES ('40000000-0000-4000-8000-000000000004');
 INSERT INTO public.company_memberships (company_id, user_id, role, active)
-VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','30000000-0000-4000-8000-000000000003','operations',true);
+VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','40000000-0000-4000-8000-000000000004','operations',true);
 INSERT INTO public.palma_registry_admin_grants
   (company_id, user_id, can_propose, can_approve, grant_version, created_by)
 VALUES
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','30000000-0000-4000-8000-000000000003',false,true,1,'10000000-0000-4000-8000-000000000001');
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','40000000-0000-4000-8000-000000000004',false,true,1,'10000000-0000-4000-8000-000000000001');
 INSERT INTO public.palma_permission_change_proposals (
   proposal_id, company_id, action, subject_type, subject_role, permission_id,
   effect, reason, proposed_by, expected_policy_version
