@@ -351,14 +351,14 @@ RESET ROLE;
 RESET request.jwt.claim.sub;
 
 CREATE OR REPLACE FUNCTION public.palma_test_fail_approval_receipt()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.command_id = 'procurement.request.approve' THEN
     RAISE EXCEPTION 'TEST_APPROVAL_RECEIPT_FAILURE';
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER palma_test_fail_approval_receipt
 BEFORE INSERT ON public.palma_domain_command_receipts
 FOR EACH ROW EXECUTE FUNCTION public.palma_test_fail_approval_receipt();
