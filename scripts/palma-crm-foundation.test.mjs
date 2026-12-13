@@ -87,5 +87,8 @@ test("CRM service cases and consent evidence are tenant-scoped and append-only",
   assert.match(serviceSql, /crm_case_events_immutable/);
   assert.match(serviceSql, /crm\.case\.create/);
   assert.match(serviceSql, /crm\.case\.resolve/);
+  assert.match(serviceSql, /crm\.consent\.read/);
+  assert.match(serviceSql, /crm\.campaign\.read/);
+  assert.match(serviceSql, /REVOKE ALL ON public\.crm_cases,public\.crm_case_events,public\.crm_consent_records/);
   assert.doesNotMatch(serviceSql, /send_campaign|campaign_send|provider_send/i);
 });
