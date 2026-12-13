@@ -1,6 +1,6 @@
 import copy
 import unittest
-from worker import InputError, solve_replenishment, validate_request
+from services.optimization_worker.worker import InputError, solve_replenishment, validate_request
 
 def sample_request():
     return {
