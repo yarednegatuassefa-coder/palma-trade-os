@@ -114,6 +114,8 @@ The module registry's evidence statement must be updated when status changes. A 
 9. Observability, backup/restore and operational controls.
 
 ### Optimization vertical slice — procurement and inventory
+
+The repository now contains an isolated OR-Tools CP-SAT replenishment worker prototype under `services/optimization_worker/`. Its implemented scope is fixed demand, integer quantities, supplier eligibility/MOQ/pack/lead-time/capacity, shared warehouse capacity, budget and remaining authority constraints. It returns read-only recommendations with input hashes and solver evidence. It has no database or mutation credentials and is not yet connected to authenticated ERP snapshots or governed procurement commands; do not mark the live optimization service as deployed.
 1. Read a company-scoped, versioned snapshot of SKU/location stock, reservations, inbound supply, consumption history, supplier lead times, minimum order quantities, pack sizes, order calendars, storage limits and approved budget/commitment envelopes.
 2. Validate units, currencies, time horizons, missing values, stale records and data provenance before constructing a model.
 3. Formulate replenishment as a bounded integer optimization problem. Hard constraints include non-negative quantities, pack/MOQ rules, supplier availability, warehouse capacity, approved budget and already committed authority limits. Soft objectives may balance stockout exposure, holding cost, ordering cost and target service levels.
