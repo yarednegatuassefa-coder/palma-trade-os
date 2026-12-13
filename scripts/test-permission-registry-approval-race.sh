@@ -14,7 +14,7 @@ trap cleanup EXIT
 psql -v ON_ERROR_STOP=1 -f tests/postgres/permission-registry-approval-race-fixture.sql
 
 call_a="SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false); SELECT public.palma_record_permission_approval_authenticated('dddddddd-dddd-4ddd-8ddd-dddddddddddd','20000000-0000-4000-8000-000000000002','approved','Concurrent approver A'); SELECT 'APPROVED';"
-call_b="SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false); SELECT public.palma_record_permission_approval_authenticated('dddddddd-dddd-4ddd-8ddd-dddddddddddd','30000000-0000-4000-8000-000000000003','approved','Concurrent approver B'); SELECT 'APPROVED';"
+call_b="SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000004',false); SELECT public.palma_record_permission_approval_authenticated('dddddddd-dddd-4ddd-8ddd-dddddddddddd','40000000-0000-4000-8000-000000000004','approved','Concurrent approver B'); SELECT 'APPROVED';"
 
 psql -X -v ON_ERROR_STOP=1 -At -c "$call_a" >"$out_a" 2>"$err_a" &
 pid_a=$!
