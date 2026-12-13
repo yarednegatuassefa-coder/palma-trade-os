@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { createCrmAccount, createCrmContact, type CrmActionState } from "./actions";
 
@@ -28,8 +29,8 @@ export function CrmWorkspace({
 
   return <main className="crm-shell">
     <header className="crm-header">
-      <a href="/" className="crm-brand">PALMA <span>/ CRM</span></a>
-      <nav><a href="/os">PALMA OS</a><a href="/accounting">Finance</a><a href="/">ERP</a></nav>
+      <Link href="/" className="crm-brand">PALMA <span>/ CRM</span></Link>
+      <nav><Link href="/os">PALMA OS</Link><Link href="/accounting">Finance</Link><Link href="/">ERP</Link></nav>
     </header>
     <section className="crm-hero">
       <p className="crm-eyebrow">CUSTOMER RELATIONSHIP MANAGEMENT · COMPANY SCOPED</p>
