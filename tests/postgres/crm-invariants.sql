@@ -2,6 +2,7 @@
 -- Disposable PostgreSQL only. Run after all three CRM proposal files.
 INSERT INTO public.palma_company_policy_versions(company_id,policy_version,updated_by)
 VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'10000000-0000-4000-8000-000000000001');
+ON CONFLICT (company_id) DO NOTHING;
 
 INSERT INTO public.palma_permission_grants
 (company_id,subject_type,subject_role,permission_id,effect,grant_version,created_by)
