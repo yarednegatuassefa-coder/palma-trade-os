@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "company_id": "demo-company",
+  "snapshot_version": "demo-snapshot-001",
+  "planning_horizon_periods": 2,
+  "budget_minor": 100000,
+  "existing_commitments_minor": 0,
+  "purchasing_authority_remaining_minor": 100000,
+  "max_solver_seconds": 5,
+  "warehouse_capacity_units_by_location_period": {
+    "ADDIS-WH-01": [
+      1000,
+      1000
+    ]
+  },
+  "items": [
+    {
+      "sku_id": "DETERGENT-1KG",
+      "location_id": "ADDIS-WH-01",
+      "opening_stock_units": 0,
+      "demand_units": [
+        50,
+        20
+      ],
+      "safety_stock_units": [
+        10,
+        10
+      ],
+      "holding_cost_minor_per_unit_period": 1,
+      "suppliers": [
+        {
+          "supplier_id": "VERIFIED-SUPPLIER-01",
+          "eligible_for_sourcing": true,
+          "unit_cost_minor": 100,
+          "pack_size_units": 10,
+          "minimum_order_units": 20,
+          "maximum_order_units": 500,
+          "lead_time_periods": 0,
+          "fixed_order_cost_minor": 250,
+          "capacity_units_by_order_period": [
+            500,
+            500
+          ]
+        }
+      ]
+    }
+  ]
+}
