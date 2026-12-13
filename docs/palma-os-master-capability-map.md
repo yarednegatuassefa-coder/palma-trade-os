@@ -32,12 +32,14 @@ Experiences and industry packs are not additional core divisions. They are compo
 | Governed AI runtime | PALMA AI | Scoped tools, risk tiers, human approvals, model/tool versioning, evaluations and action logs |
 | Operations and observability | PALMA Governance | Logs, metrics, traces, health, alerts, incidents, backup/restore and release evidence |
 | Extensions and developer ecosystem | PALMA Connect | Developer sandbox, extension manifests, permission scopes, compatibility and marketplace lifecycle |
+| Constraint optimization runtime | PALMA Core | Versioned solver adapters, OR-Tools CP-SAT/routing/linear optimization, run evidence and bounded execution |
 
 ## 3. Business capability ownership
 
 ### PALMA ERP
 - Procurement and supplier management.
 - Inventory, warehouse and stock control.
+- Procurement and inventory replenishment optimization: SKU/location demand, safety stock, supplier MOQs/pack sizes, lead times, warehouse capacity, budgets and service-level trade-offs.
 - Enterprise asset management.
 - Manufacturing and quality management.
 - Logistics, fleet and distribution.
@@ -111,7 +113,13 @@ The capability catalogue also tracks multilingual support, multi-currency, juris
 
 These are platform-wide requirements, not new divisions. They must be implemented through explicit ownership and shared contracts.
 
-## 7. Delivery status and evidence rules
+## 7. Optimization capability and first vertical slice
+
+Google OR-Tools is the initial solver toolkit behind a replaceable PALMA optimization adapter; it is not a new division and is not itself a system of record. PALMA Core provides isolated, versioned solver execution and evidence. PALMA Intelligence interprets scenarios. Domain applications own the business models and validate proposed actions.
+
+The first vertical slice is procurement and inventory replenishment for trading/distribution. It produces read-only recommendations from a company-scoped input snapshot. It must account for on-hand/reserved/on-order/in-transit stock, demand assumptions, safety stock, supplier lead times, MOQs, pack sizes, order calendars, warehouse capacity, budget and existing authority commitments. Hard constraints cannot be relaxed to make a model feasible. CP-SAT monetary/fractional values use documented integer scaling. Every run records model and solver versions, input hash, parameters, termination status, objective, bound/gap and constraint diagnostics. A recommendation never creates or approves a purchase order; accepted proposals re-enter the normal governed procurement command path and are revalidated against live state.
+
+## 8. Delivery status and evidence rules
 
 The capability catalogue defines **scope**, not delivery status. The 12-division registry remains the authoritative source for division-level status.
 
@@ -124,7 +132,7 @@ When implementation begins, each feature must additionally be tracked as one of:
 
 Do not promote a feature's status because a route, mockup, migration draft or passing unit test exists alone.
 
-## 8. Non-negotiable boundaries
+## 9. Non-negotiable boundaries
 
 - No unrelated business (including Cloud L or LYRA) is automatically part of PALMA or its tenant/data estate.
 - No direct arbitrary writes across module-owned schemas.
