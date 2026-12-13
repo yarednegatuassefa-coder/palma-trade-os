@@ -132,7 +132,7 @@
       "Marketing campaigns, segmentation and consent",
       "Customer service, cases and retention"
     ],
-    "currentEvidence": "An authenticated company-scoped CRM workspace now provides customer-account and contact views plus server-action entry points backed by a proposal-stage database command contract. The customer 360 proposal defines tenant-scoped accounts, contacts, account-contact relationships, duplicate-review candidates, idempotent authenticated create commands and append-only audit events. Explicit CRM permission IDs are catalogued with no automatic role grants. The SQL remains outside supabase/migrations and has not been applied to production; the workspace remains read-only until the schema is deliberately released.",
+    "currentEvidence": "An authenticated company-scoped /crm workspace provides customer-account and contact views with server-action entry points. Proposal-stage PostgreSQL contracts define tenant-scoped accounts, contacts, relationships, duplicate-review candidates, idempotent create commands and append-only audit. A second proposal defines lead capture/qualification, configurable pipelines/stages, opportunity creation, stage-history evidence and sales activities. CRM permissions are explicit catalogue entries with no automatic role grants. Candidate SQL is replayed only in disposable PostgreSQL CI; no CRM schema or permission grants have been applied to production. Stage changes, duplicate resolution, service, consent, marketing and Commerce hand-off remain unreleased.",
     "route": "/crm"
   },
   {
