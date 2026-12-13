@@ -36,6 +36,15 @@ PALMA Finance is initially a finance domain within the ERP, not a second ledger.
 - Financial postings are generated from approved source events and remain traceable to source documents.
 - Do not duplicate authoritative customer, supplier, product, employee or ledger facts across modules.
 
+### Optimization and decision support
+- Treat mathematical optimization as a shared platform capability, not an additional business division.
+- PALMA Core owns the constrained optimization runtime contract and isolated solver adapters; PALMA Intelligence owns scenario interpretation and decision briefs; each business domain owns its model semantics, authoritative input data and execution commands.
+- Use Google OR-Tools as the initial open-source solver toolkit behind a replaceable adapter. Select CP-SAT for integer/Boolean constraint models, routing solvers for vehicle-routing problems, and linear/mixed-integer backends where appropriate.
+- Distinguish hard constraints from soft preferences. Never silently relax a hard business, safety, legal, financial or authority constraint to obtain a solution.
+- Every run records model/version, input snapshot hash, solver/version, parameters, time limit, termination status, objective value, best bound, gap and infeasibility/unknown reason.
+- CP-SAT uses integer arithmetic. Scale decimals and monetary amounts explicitly, record the scale and rounding policy, and reject overflow or lossy conversion.
+- A solver result is a recommendation, not permission to execute. Procurement, inventory, finance, workforce and routing commands must revalidate live invariants and require normal authorization and approvals at execution time.
+
 ### Workflow and controls
 - Model workflow state transitions explicitly, with actor, timestamp, reason, evidence and policy version.
 - Separate maker, reviewer, approver and poster roles where risk requires it.
@@ -95,6 +104,25 @@ The module registry's evidence statement must be updated when status changes. A 
 
 ### Stage C — Extract and complete shared services
 1. Core organisation, membership and permission service.
+2. Constraint optimization runtime using Google OR-Tools behind a replaceable adapter; begin with a read-only procurement/inventory replenishment recommendation vertical slice.
+3. Connect agent/tool gateway with versioned contracts, scoped credentials, idempotency and structured results.
+4. Governance policy engine with risk tiers, approval binding, segregation of duties and immutable action evidence.
+5. Workflow execution for approvals, asynchronous jobs, retries, timeouts and compensation.
+6. Audit/event ledger and governance workbench.
+7. Private document and evidence service.
+8. Connect API, webhook and adapter framework.
+9. Observability, backup/restore and operational controls.
+
+### Optimization vertical slice — procurement and inventory
+1. Read a company-scoped, versioned snapshot of SKU/location stock, reservations, inbound supply, consumption history, supplier lead times, minimum order quantities, pack sizes, order calendars, storage limits and approved budget/commitment envelopes.
+2. Validate units, currencies, time horizons, missing values, stale records and data provenance before constructing a model.
+3. Formulate replenishment as a bounded integer optimization problem. Hard constraints include non-negative quantities, pack/MOQ rules, supplier availability, warehouse capacity, approved budget and already committed authority limits. Soft objectives may balance stockout exposure, holding cost, ordering cost and target service levels.
+4. Return a recommendation with feasibility/termination status, proposed quantities and timing, objective value, best bound/gap where available, binding constraints, assumptions and sensitivity scenarios.
+5. Persist the run evidence and input snapshot hash. Do not mutate inventory, reserve stock, issue a purchase order or change supplier commitments.
+6. On user acceptance, send a proposal to the existing governed procurement command path. That command reloads live state, rechecks authority and budgets, recalculates totals and enforces idempotency and approval separation. Stale optimization results must be rejected or recalculated.
+7. Test optimal, infeasible, time-limited/feasible, no-demand, stale-input, capacity-bound, MOQ/pack-size, budget-bound, cross-tenant and integer-scaling cases. Compare tiny instances against brute-force enumeration.
+
+
 2. Connect agent/tool gateway with versioned contracts, scoped credentials, idempotency and structured results.
 3. Governance policy engine with risk tiers, approval binding, segregation of duties and immutable action evidence.
 4. Workflow execution for approvals, asynchronous jobs, retries, timeouts and compensation.
