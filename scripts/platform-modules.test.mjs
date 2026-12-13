@@ -48,3 +48,19 @@ test("PALMA OS capability catalogue does not create extra canonical divisions", 
   assert.equal(catalogue.industryPacks.length, 6);
   assert.equal(catalogue.experiences.length, 6);
 });
+
+
+test("PALMA optimization is a shared service, not a fourteenth division", () => {
+  assert.equal(modules.length, 13);
+  assert.ok(!modules.some((entry) => entry.id === "optimization"));
+  const runtime = catalogue.sharedServices.find((entry) => entry.id === "optimization-runtime");
+  assert.ok(runtime, "shared optimization runtime must be catalogued");
+  assert.equal(runtime.owner, "core");
+  assert.ok(runtime.features.some((feature) => feature.includes("OR-Tools CP-SAT")));
+  const replenishment = catalogue.businessCapabilities.find((entry) => entry.id === "inventory-replenishment-optimization");
+  assert.ok(replenishment, "ERP must own replenishment optimization semantics");
+  assert.equal(replenishment.owner, "erp");
+  assert.ok(replenishment.features.some((feature) => feature.includes("minimum order quantities")));
+  const tradingPack = catalogue.industryPacks.find((pack) => pack.id === "trading-distribution");
+  assert.ok(tradingPack.composes.includes("inventory-replenishment-optimization"));
+});
