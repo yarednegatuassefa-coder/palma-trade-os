@@ -60,6 +60,19 @@ The PR #54 receiving design posts accepted quantities into the existing inventor
 
 **Required resolution:** require an explicit receipt-post permission and atomic inventory movement/idempotency controls; require explicit invoice submission and matching permissions; preserve immutable match runs and exceptions; do not turn AP or freight proposals into ledger entries or payments without separate Finance commands and approvals.
 
+## Canonical permission catalogue prepared
+
+The Core catalogue and proposal seed now define these future procurement capabilities, all with `catalog_only_no_role_grants` status:
+
+- `procurement.purchase_order.approve`
+- `procurement.goods_receipt.create` and `procurement.goods_receipt.post`
+- `procurement.supplier.create` and `procurement.supplier.verify`
+- `procurement.supplier_invoice.create`, `procurement.supplier_invoice.submit` and `procurement.supplier_invoice.match`
+- `procurement.purchase_authority.manage`
+- `procurement.commitment_group.manage`
+
+These identifiers are catalogue definitions only. No role grants are created, no command is wired to them yet, and no feature is activated by this change. Each permission must be implemented through a database-authoritative command and invariant tests before use.
+
 ## Target command sequence
 
 1. **Request:** draft with governed scope and estimate; add request lines before submission if line-level traceability is required.
