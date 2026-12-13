@@ -149,12 +149,12 @@ BEGIN
     IF SQLERRM = 'DIRECT_WRITE_DID_NOT_FAIL' THEN RAISE; END IF;
     IF SQLERRM NOT LIKE 'permission denied%' THEN RAISE; END IF;
   END;
-END $;
+END $$;
 
 -- The outbox is deliberately not readable by authenticated tenant users.
 -- Verify its atomic pairing as the disposable database owner.
 RESET ROLE;
-DO $
+DO $$
 DECLARE v_workflow uuid; v_events integer; v_outbox integer;
 BEGIN
   SELECT id INTO v_workflow FROM public.palma_workflow_instances WHERE title='CI purchase approval';
@@ -163,7 +163,7 @@ BEGIN
   IF v_outbox <> v_events THEN
     RAISE EXCEPTION 'Event/outbox atomicity mismatch: events %, outbox %',v_events,v_outbox;
   END IF;
-END $;
+END $$;
 
 SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
 SET ROLE authenticated;
