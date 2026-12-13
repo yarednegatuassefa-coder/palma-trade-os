@@ -43,7 +43,9 @@ Trusted service-role access remains privileged and must never be exposed to a br
 - Draft-to-submitted transition requires an explicit update grant, only the original requester may submit, and the transition is idempotent.
 - Direct authenticated UPDATE is revoked; no browser-side status mutation remains.
 - Only a distinct active Founder A with an explicit approval grant may decide a submitted request.
+- Actor spoofing, self-approval, non-Founder-A decisions and missing rejection reasons are rejected.
 - Approvals and rejections are idempotent; rejections require a reason and do not populate approval attribution fields.
+- Injected failure while writing the decision receipt rolls the request state and approval attribution back to the submitted state.
 - Cross-company attempts fail.
 - The command receipt and request roll back together on failure.
 - A two-session command/revocation race proves that both serialize on the same policy-version row.
@@ -52,6 +54,6 @@ Trusted service-role access remains privileged and must never be exposed to a br
 
 - Apply only in disposable PostgreSQL until the full migration baseline and Supabase runtime compatibility are established.
 - Verify the exact live production policy, trigger, grants and function-owner behavior before preparing a production migration.
-- Replace the browser's direct insert with the RPC in the same release as the database change; deploying either side alone breaks request creation.
+- Replace browser-side direct request INSERT/UPDATE with the create, submit and decision RPCs in the same release as the database changes; deploying either side alone breaks the procurement workflow.
 - Provision no permission grant automatically. The company must complete the separate controlled registry-administrator bootstrap and approve an explicit grant first.
 - No production migration, grant bootstrap, environment change, merge or deployment is authorized by this proposal.
