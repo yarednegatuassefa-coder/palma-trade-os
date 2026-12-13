@@ -21,6 +21,19 @@ jobs:
       - run: npm run build
       - run: npm install --prefix corporate-site
       - run: npm run build --prefix corporate-site
+  optimization-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: services/optimization_worker/requirements.txt
+      - name: Install pinned OR-Tools runtime
+        run: python -m pip install --only-binary=:all: -r services/optimization_worker/requirements.txt
+      - name: Run replenishment worker unit tests
+        run: python -m unittest discover -s services/optimization_worker/tests -v
   postgres-finance-integration:
     runs-on: ubuntu-latest
     services:
