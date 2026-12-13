@@ -1,5 +1,6 @@
 name: Palma Control Tower CI
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
   push:
@@ -34,6 +35,10 @@ jobs:
         run: python -m pip install --only-binary=:all: -r services/optimization_worker/requirements.txt
       - name: Run replenishment worker unit tests
         run: python -m unittest discover -s services/optimization_worker/tests -v
+      - name: Exercise JSON worker entrypoint
+        run: |
+          python services/optimization_worker/worker.py < services/optimization_worker/examples/single-sku.json > /tmp/palma-optimization-result.json
+          python -c "import json; r=json.load(open('/tmp/palma-optimization-result.json')); assert r['termination_status'] == 'optimal'; assert r['read_only'] is True; assert r['recommendations']"
   postgres-finance-integration:
     runs-on: ubuntu-latest
     services:
