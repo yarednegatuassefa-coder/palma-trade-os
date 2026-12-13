@@ -6,12 +6,19 @@ INSERT INTO public.palma_permission_grants (
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   'role', 'founder_a', 'procurement.request.create', 'allow',
   1, '10000000-0000-4000-8000-000000000001'
+), (
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'role', 'founder_a', 'procurement.request.update', 'allow',
+  1, '10000000-0000-4000-8000-000000000001'
 );
 
 DO $$
 BEGIN
   IF has_table_privilege('authenticated', 'public.purchase_requests', 'INSERT') THEN
     RAISE EXCEPTION 'Authenticated users must not bypass the transactional purchase-request command';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.purchase_requests', 'UPDATE') THEN
+    RAISE EXCEPTION 'Authenticated users must not bypass the transactional purchase-request state-transition command';
   END IF;
   IF has_table_privilege('authenticated', 'public.palma_domain_command_receipts', 'SELECT')
      OR has_table_privilege('authenticated', 'public.palma_domain_command_receipts', 'INSERT') THEN
@@ -33,6 +40,8 @@ DO $$
 DECLARE
   request_id uuid;
   retry_id uuid;
+  submitted_id uuid;
+  submitted_retry_id uuid;
   request_count integer;
 BEGIN
   request_id := public.palma_create_purchase_request_authenticated(
@@ -55,6 +64,43 @@ BEGIN
     AND requested_by = '10000000-0000-4000-8000-000000000001'
     AND status = 'draft' AND approved_by IS NULL AND approved_at IS NULL;
   IF request_count <> 1 THEN RAISE EXCEPTION 'Expected exactly one unapproved draft request'; END IF;
+
+  submitted_id := public.palma_submit_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    request_id, '88888888-7777-4888-8888-888888888888'
+  );
+  submitted_retry_id := public.palma_submit_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    request_id, '88888888-7777-4888-8888-888888888888'
+  );
+  IF submitted_id IS DISTINCT FROM request_id OR submitted_retry_id IS DISTINCT FROM request_id THEN
+    RAISE EXCEPTION 'Submission or its idempotent retry did not return the original request';
+  END IF;
+  SELECT count(*) INTO request_count FROM public.purchase_requests
+  WHERE id = request_id AND status = 'submitted' AND requested_by = '10000000-0000-4000-8000-000000000001';
+  IF request_count <> 1 THEN RAISE EXCEPTION 'Request was not submitted exactly once'; END IF;
+  SELECT count(*) INTO request_count FROM public.palma_domain_command_receipts
+  WHERE company_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    AND actor_id = '10000000-0000-4000-8000-000000000001'
+    AND command_id = 'procurement.request.submit'
+    AND idempotency_key = '88888888-7777-4888-8888-888888888888'
+    AND resource_id = request_id;
+  IF request_count <> 1 THEN RAISE EXCEPTION 'Submission command receipt was not recorded exactly once'; END IF;
+
+  BEGIN
+    PERFORM public.palma_submit_purchase_request_authenticated(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '10000000-0000-4000-8000-000000000001',
+      '99999999-7777-4888-8888-888888888888',
+      '88888888-7777-4888-8888-888888888888'
+    );
+    RAISE EXCEPTION 'SUBMISSION_IDEMPOTENCY_MISMATCH_DID_NOT_FAIL';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'SUBMISSION_IDEMPOTENCY_MISMATCH_DID_NOT_FAIL' THEN RAISE; END IF;
+    IF SQLERRM <> 'Idempotency key was already used with a different purchase-request submission' THEN RAISE; END IF;
+  END;
 
   BEGIN
     PERFORM public.palma_create_purchase_request_authenticated(
