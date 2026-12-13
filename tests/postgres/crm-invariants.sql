@@ -25,7 +25,7 @@ INSERT INTO public.crm_pipeline_stages(company_id,pipeline_id,name,stage_order,p
 SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',id,'Discovery',1,20,'pipeline'
 FROM public.crm_pipelines WHERE company_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' AND name='Enterprise Sales';
 
-DO $
+DO $crm$
 DECLARE
   v_account uuid;
   v_contact uuid;
@@ -143,7 +143,7 @@ BEGIN
     IF SQLERRM<>'Explicit CRM permission denial' THEN RAISE; END IF;
   END;
   RESET ROLE;
-END $$;
+END $crm$;
 
 INSERT INTO public.crm_consent_records
   (company_id,contact_id,purpose,channel,action,lawful_basis,jurisdiction,policy_version,evidence_source,recorded_by)
@@ -152,7 +152,7 @@ SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',id,'service_updates','email','gran
 FROM public.crm_contacts WHERE company_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
   AND email_normalized='ada@example.test';
 
-DO $
+DO $crm$
 BEGIN
   BEGIN
     UPDATE public.crm_audit_events SET event_type='tampered' WHERE event_type='crm.account.created';
@@ -168,4 +168,4 @@ BEGIN
     IF SQLERRM='CRM_CONSENT_MUTATION_NOT_REJECTED' THEN RAISE; END IF;
     IF SQLERRM NOT LIKE 'CRM consent records are append-only%' THEN RAISE; END IF;
   END;
-END $$;
+END $crm$;
