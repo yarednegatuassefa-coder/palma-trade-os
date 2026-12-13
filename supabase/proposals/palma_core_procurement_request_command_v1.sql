@@ -145,10 +145,18 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public', 'auth'
-AS $$
+AS $
+DECLARE
+  v_current_policy_version integer;
 BEGIN
   IF auth.uid() IS NULL OR auth.uid() <> p_actor_id THEN
     RAISE EXCEPTION 'Authenticated actor does not match the requested procurement actor';
+  END IF;
+  SELECT v.policy_version INTO v_current_policy_version
+  FROM public.palma_company_policy_versions v
+  WHERE v.company_id = p_company_id FOR SHARE;
+  IF NOT FOUND OR v_current_policy_version <> p_policy_version THEN
+    RAISE EXCEPTION 'Company policy changed while recording the procurement command';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.purchase_requests pr
@@ -183,9 +191,9 @@ CREATE OR REPLACE FUNCTION public.palma_create_purchase_request_authenticated(
 )
 RETURNS uuid
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public', 'auth'
-AS $$
+AS $
 DECLARE
   v_payload jsonb;
   v_existing_resource uuid;
@@ -218,8 +226,10 @@ BEGIN
     RETURN v_existing_resource;
   END IF;
 
-  -- SECURITY INVOKER is deliberate: the caller's existing INSERT privilege,
-  -- purchase_requests RLS policy and decision trigger remain in force.
+  -- SECURITY DEFINER is paired with an explicit replication of the existing
+  -- purchase_requests INSERT policy in the locked prepare helper. Authenticated
+  -- direct INSERT is revoked below, so this command is the only human write path.
+  -- The existing decision trigger still enforces actor identity and draft state.
   INSERT INTO public.purchase_requests (
     company_id, requested_by, purpose, estimated_total, currency, status
   ) VALUES (
@@ -234,11 +244,10 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.palma_prepare_purchase_request_command(uuid,uuid,uuid,jsonb) FROM PUBLIC, anon, service_role;
-REVOKE ALL ON FUNCTION public.palma_record_purchase_request_command(uuid,uuid,uuid,jsonb,integer,uuid) FROM PUBLIC, anon, service_role;
+REVOKE ALL ON FUNCTION public.palma_prepare_purchase_request_command(uuid,uuid,uuid,jsonb) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.palma_record_purchase_request_command(uuid,uuid,uuid,jsonb,integer,uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE INSERT ON TABLE public.purchase_requests FROM authenticated;
 REVOKE ALL ON FUNCTION public.palma_create_purchase_request_authenticated(uuid,uuid,text,numeric,char,uuid) FROM PUBLIC, anon, service_role;
-GRANT EXECUTE ON FUNCTION public.palma_prepare_purchase_request_command(uuid,uuid,uuid,jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.palma_record_purchase_request_command(uuid,uuid,uuid,jsonb,integer,uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.palma_create_purchase_request_authenticated(uuid,uuid,text,numeric,char,uuid) TO authenticated;
 
 COMMIT;
