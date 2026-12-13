@@ -101,6 +101,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_crm_customer_360_v1.sql
       - name: Apply CRM lead and opportunity proposal to disposable PostgreSQL
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_crm_pipeline_v1.sql
+      - name: Apply CRM service, consent and campaign proposal to disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_crm_service_consent_v1.sql
       - name: Apply CRM service and consent proposal to disposable PostgreSQL
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_crm_service_consent_v1.sql
 
