@@ -123,3 +123,61 @@ export async function qualifyCrmLead(
   revalidatePath("/crm");
   return { ok: true, message: "Lead qualified. No opportunity or order was created automatically." };
 }
+
+export async function createCrmCase(
+  companyId: string,
+  _previous: CrmActionState,
+  formData: FormData,
+): Promise<CrmActionState> {
+  const subject = String(formData.get("subject") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const category = String(formData.get("category") ?? "general");
+  const priority = String(formData.get("priority") ?? "normal");
+  const accountId = String(formData.get("account_id") ?? "") || null;
+  const contactId = String(formData.get("contact_id") ?? "") || null;
+  if (subject.length < 2 || subject.length > 240 || description.length > 5000) return { ok: false, message: "Enter a valid case subject and description." };
+  if (!["low", "normal", "high", "urgent"].includes(priority)) return { ok: false, message: "Choose a valid case priority." };
+  const db = await authorizedClient(companyId);
+  if (!db) return { ok: false, message: "Your company access could not be verified. Refresh and sign in again." };
+  const { error } = await db.rpc("palma_crm_create_case", {
+    p_company_id: companyId,
+    p_idempotency_key: crypto.randomUUID(),
+    p_case_number: `CRM-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+    p_subject: subject,
+    p_account_id: accountId,
+    p_contact_id: contactId,
+    p_description: description || null,
+    p_category: category,
+    p_priority: priority,
+    p_owner_user_id: null,
+    p_sla_due_at: null,
+  });
+  if (error) return { ok: false, message: "Service case was not created. The case schema or explicit case-creation permission may not yet be released." };
+  revalidatePath("/crm");
+  return { ok: true, message: "Service case opened and audit event recorded." };
+}
+
+export async function resolveCrmCase(
+  companyId: string,
+  _previous: CrmActionState,
+  formData: FormData,
+): Promise<CrmActionState> {
+  const caseId = String(formData.get("case_id") ?? "");
+  const version = Number(formData.get("version"));
+  const resolutionCode = String(formData.get("resolution_code") ?? "").trim();
+  const resolutionNote = String(formData.get("resolution_note") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(caseId) || !Number.isInteger(version) || version < 1 || !resolutionCode) return { ok: false, message: "Case reference and resolution code are required." };
+  if (resolutionCode.length > 120 || resolutionNote.length > 2000) return { ok: false, message: "Resolution details exceed the permitted length." };
+  const db = await authorizedClient(companyId);
+  if (!db) return { ok: false, message: "Your company access could not be verified. Refresh and sign in again." };
+  const { error } = await db.rpc("palma_crm_resolve_case", {
+    p_company_id: companyId,
+    p_case_id: caseId,
+    p_expected_version: version,
+    p_resolution_code: resolutionCode,
+    p_resolution_note: resolutionNote || null,
+  });
+  if (error) return { ok: false, message: "Case was not resolved. Check its current status, version and explicit resolution permission." };
+  revalidatePath("/crm");
+  return { ok: true, message: "Case resolved and audit event recorded." };
+}
