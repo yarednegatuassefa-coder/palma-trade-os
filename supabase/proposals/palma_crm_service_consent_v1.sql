@@ -134,7 +134,7 @@ AS $$
 DECLARE v_actor uuid; v_id uuid; v_hash text; v_existing public.crm_command_receipts%ROWTYPE; v_command uuid:=gen_random_uuid();
 BEGIN
   v_actor:=public.palma_crm_assert_permission(p_company_id,'crm.case.create');
-  v_hash:=encode(digest(jsonb_build_object('case_number',trim(p_case_number),'subject',trim(p_subject),'account_id',p_account_id,'contact_id',p_contact_id,'description',p_description,'category',p_category,'priority',p_priority,'owner_user_id',p_owner_user_id,'sla_due_at',p_sla_due_at)::text,'sha256'),'hex');
+  v_hash:=encode(extensions.digest(jsonb_build_object('case_number',trim(p_case_number),'subject',trim(p_subject),'account_id',p_account_id,'contact_id',p_contact_id,'description',p_description,'category',p_category,'priority',p_priority,'owner_user_id',p_owner_user_id,'sla_due_at',p_sla_due_at)::text,'sha256'),'hex');
   INSERT INTO public.crm_command_receipts(company_id,actor_id,command_name,idempotency_key,payload_sha256)
   VALUES(p_company_id,v_actor,'crm.case.create',p_idempotency_key,v_hash) ON CONFLICT DO NOTHING;
   SELECT * INTO v_existing FROM public.crm_command_receipts WHERE company_id=p_company_id AND actor_id=v_actor AND command_name='crm.case.create' AND idempotency_key=p_idempotency_key FOR UPDATE;
