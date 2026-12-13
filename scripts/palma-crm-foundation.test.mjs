@@ -46,15 +46,14 @@ test("CRM audit history is append-only and client table writes are not granted",
   assert.doesNotMatch(sql, /GRANT (INSERT|UPDATE|DELETE) ON public\.crm_(accounts|contacts)/);
 });
 
-test("CRM row policies apply explicit deny precedence", () => {
-  for (const policy of ["crm_accounts_read", "crm_contacts_read", "crm_account_contacts_read", "crm_audit_read"]) {
-    const start = sql.indexOf(`CREATE POLICY ${policy}`);
-    assert.notEqual(start, -1, `missing ${policy}`);
-    const next = sql.indexOf("CREATE POLICY ", start + 1);
-    const body = sql.slice(start, next === -1 ? sql.length : next);
-    assert.match(body, /effect='deny'/, `${policy} must deny when an explicit deny exists`);
-    assert.match(body, /palma_permission_revocations/, `${policy} must exclude revoked grants`);
+test("CRM row policies use the shared explicit-grant reader with deny precedence", () => {
+  for (const [policy, permission] of [["crm_accounts_read","crm.account.read"],["crm_contacts_read","crm.contact.read"],["crm_account_contacts_read","crm.relationship.read"],["crm_audit_read","audit.events.read"]]) {
+    assert.ok(sql.includes(`CREATE POLICY ${policy}`), `missing ${policy}`);
+    assert.ok(sql.includes(`palma_crm_can_read(company_id,'${permission}')`), `${policy} must use the shared permission reader`);
   }
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.palma_crm_can_read/);
+  assert.match(sql, /d\.effect='deny'/);
+  assert.match(sql, /palma_permission_revocations/);
 });
 
 test("CRM pipeline model preserves tenant references and append-only stage history", () => {
