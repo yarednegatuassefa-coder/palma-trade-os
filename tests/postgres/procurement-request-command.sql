@@ -89,6 +89,7 @@ BEGIN
   IF request_id IS NULL OR retry_id IS DISTINCT FROM request_id THEN
     RAISE EXCEPTION 'Idempotent retry did not return the original request';
   END IF;
+  PERFORM set_config('palma.test_request_id', request_id::text, false);
   SELECT count(*) INTO request_count FROM public.purchase_requests
   WHERE id = request_id AND company_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
     AND requested_by = '10000000-0000-4000-8000-000000000001'
@@ -115,7 +116,7 @@ BEGIN
     PERFORM public.palma_submit_purchase_request_authenticated(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       '10000000-0000-4000-8000-000000000001',
-      '99999999-7777-4888-8888-888888888888',
+      current_setting('palma.test_request_id')::uuid,
       '88888888-7777-4888-8888-888888888888'
     );
     RAISE EXCEPTION 'SUBMISSION_IDEMPOTENCY_MISMATCH_DID_NOT_FAIL';
@@ -161,7 +162,7 @@ BEGIN
     PERFORM public.palma_decide_purchase_request_authenticated(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       '10000000-0000-4000-8000-000000000001',
-      '99999999-7777-4888-8888-888888888888',
+      current_setting('palma.test_request_id')::uuid,
       'approved', NULL, 'dddddddd-7777-4888-8888-888888888888'
     );
     RAISE EXCEPTION 'SELF_APPROVAL_DID_NOT_FAIL';
@@ -181,7 +182,7 @@ BEGIN
     PERFORM public.palma_decide_purchase_request_authenticated(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       '20000000-0000-4000-8000-000000000002',
-      '99999999-7777-4888-8888-888888888888',
+      current_setting('palma.test_request_id')::uuid,
       'approved', NULL, 'eeeeeeee-7777-4888-8888-888888888888'
     );
     RAISE EXCEPTION 'NON_FOUNDER_APPROVAL_DID_NOT_FAIL';
@@ -202,7 +203,7 @@ BEGIN
     PERFORM public.palma_decide_purchase_request_authenticated(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       '10000000-0000-4000-8000-000000000001',
-      '99999999-7777-4888-8888-888888888888',
+      current_setting('palma.test_request_id')::uuid,
       'approved', NULL, 'ffffffff-7777-4888-8888-888888888888'
     );
     RAISE EXCEPTION 'APPROVER_IDENTITY_SPOOF_DID_NOT_FAIL';
@@ -214,18 +215,18 @@ BEGIN
   approved_id := public.palma_decide_purchase_request_authenticated(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '30000000-0000-4000-8000-000000000003',
-    '99999999-7777-4888-8888-888888888888',
+    current_setting('palma.test_request_id')::uuid,
     'approved', 'Reviewed and approved within the submitted estimate.',
     'dddddddd-7777-4888-8888-888888888888'
   );
   retry_id := public.palma_decide_purchase_request_authenticated(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '30000000-0000-4000-8000-000000000003',
-    '99999999-7777-4888-8888-888888888888',
+    current_setting('palma.test_request_id')::uuid,
     'approved', 'Reviewed and approved within the submitted estimate.',
     'dddddddd-7777-4888-8888-888888888888'
   );
-  IF approved_id IS DISTINCT FROM '99999999-7777-4888-8888-888888888888'::uuid
+  IF approved_id IS DISTINCT FROM current_setting('palma.test_request_id')::uuid::uuid
      OR retry_id IS DISTINCT FROM approved_id THEN
     RAISE EXCEPTION 'Approval or its idempotent retry returned the wrong request';
   END IF;
