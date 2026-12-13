@@ -140,7 +140,14 @@ BEGIN
   RESET ROLE;
 END $$;
 
-DO $$
+INSERT INTO public.crm_consent_records
+  (company_id,contact_id,purpose,channel,action,lawful_basis,jurisdiction,policy_version,evidence_source,recorded_by)
+SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',id,'service_updates','email','granted',
+       'consent','ET','v1','customer_form','10000000-0000-4000-8000-000000000001'
+FROM public.crm_contacts WHERE company_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  AND email_normalized='ada@example.test';
+
+DO $
 BEGIN
   BEGIN
     UPDATE public.crm_audit_events SET event_type='tampered' WHERE event_type='crm.account.created';
