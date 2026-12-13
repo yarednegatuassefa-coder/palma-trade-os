@@ -145,7 +145,7 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public', 'auth'
-AS $
+AS $$
 DECLARE
   v_current_policy_version integer;
 BEGIN
@@ -193,7 +193,7 @@ RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public', 'auth'
-AS $
+AS $$
 DECLARE
   v_payload jsonb;
   v_existing_resource uuid;
