@@ -22,7 +22,7 @@ INSERT INTO public.purchase_requests (
   200.00, 'ETB', 'draft'
 );
 
-DO $
+DO $$
 BEGIN
   IF has_table_privilege('authenticated', 'public.purchase_requests', 'INSERT') THEN
     RAISE EXCEPTION 'Authenticated users must not bypass the transactional purchase-request command';
@@ -178,6 +178,6 @@ BEGIN
     IF SQLERRM = 'MISSING_SUBMISSION_PERMISSION_DID_NOT_FAIL' THEN RAISE; END IF;
     IF SQLERRM <> 'No active explicit permission grant for purchase-request submission' THEN RAISE; END IF;
   END;
-END $;
+END $$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
