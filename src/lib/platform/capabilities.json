@@ -162,6 +162,23 @@
         "Extension review and signing",
         "Marketplace lifecycle and billing hooks when commercially justified"
       ]
+    },
+    {
+      "id": "optimization-runtime",
+      "name": "Constraint optimization runtime",
+      "owner": "core",
+      "features": [
+        "Versioned, deterministic optimization model contracts and solver adapters",
+        "Google OR-Tools CP-SAT for integer and Boolean constraint models",
+        "OR-Tools routing capabilities for vehicle and delivery route problems",
+        "Linear and mixed-integer optimization through supported OR-Tools solver backends",
+        "Explicit feasibility status, objective value, best bound, optimality gap and termination reason",
+        "Hard constraints separated from weighted soft preferences",
+        "Scaled integer representations for fractional rates and monetary minor units in CP-SAT models",
+        "Input snapshot hashes, model version, solver version, parameters, time limit and reproducible run evidence",
+        "Tenant-scoped execution, resource/time limits, cancellation and isolated worker execution",
+        "Recommendation-only output; domain commands and approvals remain authoritative"
+      ]
     }
   ],
   "businessCapabilities": [
@@ -368,6 +385,22 @@
         "Investment mandate and restriction tracking",
         "Periodic investment review and evidence"
       ]
+    },
+    {
+      "id": "inventory-replenishment-optimization",
+      "name": "Procurement and inventory replenishment optimization",
+      "owner": "erp",
+      "features": [
+        "Demand and consumption history with explicit forecast assumptions",
+        "On-hand, reserved, on-order, in-transit and safety-stock position by SKU and location",
+        "Supplier lead times, minimum order quantities, pack sizes and order calendars",
+        "Warehouse capacity, shelf-life, expiry and storage constraints where applicable",
+        "Budget envelopes, supplier commitments and related-transaction controls",
+        "Multi-SKU, multi-location replenishment quantities and recommended order timing",
+        "Objective trade-offs across stockout risk, holding cost, order cost and service level",
+        "Feasibility diagnostics, binding constraints, alternative scenarios and sensitivity analysis",
+        "Human review and authorized procurement command hand-off; never create or approve a purchase order directly"
+      ]
     }
   ],
   "experiences": [
@@ -456,7 +489,8 @@
         "accounts-receivable",
         "accounting-ledger",
         "logistics",
-        "commerce-channels"
+        "commerce-channels",
+        "inventory-replenishment-optimization"
       ],
       "features": [
         "Import and export documentation",
