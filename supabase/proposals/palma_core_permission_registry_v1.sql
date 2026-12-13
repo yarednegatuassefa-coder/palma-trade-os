@@ -32,6 +32,16 @@ INSERT INTO public.palma_permission_catalog (permission_id, risk, approval_mode)
 ('documents.delete','high','none'),
 ('commercial.evidence.record','medium','none'),
 ('commercial.evidence.delete','high','none'),
+('procurement.purchase_order.approve','critical','maker_checker'),
+('procurement.goods_receipt.create','medium','none'),
+('procurement.goods_receipt.post','critical','maker_checker'),
+('procurement.supplier.create','medium','none'),
+('procurement.supplier.verify','high','maker_checker'),
+('procurement.supplier_invoice.create','high','none'),
+('procurement.supplier_invoice.submit','high','none'),
+('procurement.supplier_invoice.match','critical','maker_checker'),
+('procurement.purchase_authority.manage','critical','none'),
+('procurement.commitment_group.manage','high','none'),
 ('audit.events.read','low','none');
 
 CREATE TABLE public.palma_company_policy_versions (
