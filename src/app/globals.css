@@ -251,3 +251,5 @@ input,select,textarea{border-radius:9px}
 
 .crm-lead-panel{margin-top:16px}.crm-lead-form{max-width:720px}.crm-lead-actions{display:grid;gap:7px;justify-items:end;min-width:220px}.crm-qualify-form{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.crm-qualify-form input{width:170px;max-width:45vw;border:1px solid #dce2d9;border-radius:5px;padding:7px;font:10px 'DM Sans',sans-serif}.crm-qualify-form button{border:0;border-radius:5px;padding:7px 9px;background:#e7eee5;color:#315b42;font-size:10px;font-weight:700;cursor:pointer}.crm-qualify-form button:disabled{opacity:.5}.crm-qualify-form .crm-feedback{flex-basis:100%}.crm-lead-note{font-size:10px;color:#839084;line-height:1.5;margin:12px 0 0}
 @media(max-width:560px){.crm-lead-actions{min-width:0}.crm-qualify-form input{width:140px}}
+
+.crm-case-panel{margin-top:16px}.crm-case-panel .crm-form{max-width:760px}.crm-case-panel .crm-form input,.crm-case-panel .crm-form select{width:100%}.crm-case-panel .crm-record-list article{align-items:flex-start}.crm-case-panel .crm-lead-actions{max-width:300px}
