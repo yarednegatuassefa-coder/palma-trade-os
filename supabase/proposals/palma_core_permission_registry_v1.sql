@@ -31,7 +31,21 @@ INSERT INTO public.palma_permission_catalog (permission_id, risk, approval_mode)
 ('documents.delete','high','none'),
 ('commercial.evidence.record','medium','none'),
 ('commercial.evidence.delete','high','none'),
-('audit.events.read','low','none');
+('audit.events.read','low','none'),
+('crm.account.read','low','none'),
+('crm.account.create','medium','none'),
+('crm.account.update','high','none'),
+('crm.contact.read','low','none'),
+('crm.contact.create','medium','none'),
+('crm.contact.update','high','none'),
+('crm.relationship.manage','high','none'),
+('crm.lead.manage','medium','none'),
+('crm.opportunity.manage','high','none'),
+('crm.activity.manage','medium','none'),
+('crm.consent.manage','critical','maker_checker'),
+('crm.case.manage','high','none'),
+('crm.customer.merge','critical','maker_checker'),
+('crm.campaign.send','critical','maker_checker');
 
 CREATE TABLE public.palma_company_policy_versions (
   company_id uuid PRIMARY KEY REFERENCES public.companies(id) ON DELETE CASCADE,
