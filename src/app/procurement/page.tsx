@@ -31,6 +31,7 @@ export default function ProcurementPage(){
  const [supplierOpen,setSupplierOpen]=useState(false);
  const [quoteOpen,setQuoteOpen]=useState(false);
  const requestIdempotencyKey=useRef<string|null>(null);
+ const requestSubmitKeys=useRef<Map<string,string>>(new Map());
 
  const load=useCallback(async(selected?:string)=>{
   setLoading(true);setError("");setCompanyId("");setSuppliers([]);setProducts([]);setRequests([]);setOrders([]);setQuotes([]);
@@ -70,7 +71,7 @@ export default function ProcurementPage(){
  }
  async function submitRequest(id:string){
   if(busy)return;setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {data:updated,error:updateError}=await db.from("purchase_requests").update({status:"submitted"}).eq("id",id).eq("company_id",companyId).eq("requested_by",userId).eq("status","draft").select("id").maybeSingle();if(updateError)throw updateError;if(!updated)throw new Error("No matching draft request was updated. Refresh and verify its current status.");setNotice("Request submitted for Founder A review. No order has been placed.");await load(companyId);}
+  try{const db=createClient();const key=requestSubmitKeys.current.get(id)??crypto.randomUUID();requestSubmitKeys.current.set(id,key);const {data:updated,error:updateError}=await db.rpc("palma_submit_purchase_request_authenticated",{p_company_id:companyId,p_actor_id:userId,p_request_id:id,p_idempotency_key:key});if(updateError)throw updateError;if(!updated)throw new Error("The submission command returned no request identifier.");requestSubmitKeys.current.delete(id);setNotice("Request submitted for Founder A review. No order has been placed.");await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Request could not be submitted.");}
   finally{setBusy(false);}
  }
