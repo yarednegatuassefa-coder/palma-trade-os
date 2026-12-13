@@ -6,13 +6,13 @@ def sample_request():
     return {
         "schema_version":1,"company_id":"company-demo","snapshot_version":"snapshot-001",
         "planning_horizon_periods":2,"budget_minor":1000,"existing_commitments_minor":0,
-        "purchasing_authority_remaining_minor":1000,"max_solver_seconds":5,
+        "purchasing_authority_remaining_minor":1000,"max_solver_seconds":5,"warehouse_capacity_units_by_location_period":{"LOC-1":[100,100]},
         "items":[{
             "sku_id":"SKU-1","location_id":"LOC-1","opening_stock_units":0,
             "demand_units":[5,0],"safety_stock_units":[0,0],
             "holding_cost_minor_per_unit_period":0,
             "suppliers":[{
-                "supplier_id":"SUP-1","unit_cost_minor":2,"pack_size_units":5,
+                "supplier_id":"SUP-1","eligible_for_sourcing":True,"unit_cost_minor":2,"pack_size_units":5,
                 "minimum_order_units":5,"maximum_order_units":20,"lead_time_periods":0,
                 "fixed_order_cost_minor":0,"capacity_units_by_order_period":[20,20]
             }]
@@ -61,6 +61,16 @@ class ReplenishmentWorkerTests(unittest.TestCase):
         with self.assertRaises(InputError): validate_request(req)
     def test_rejects_bad_period_dimensions(self):
         req=sample_request(); req["items"][0]["demand_units"]=[5]
+        with self.assertRaises(InputError): validate_request(req)
+
+    def test_shared_warehouse_capacity_is_a_hard_constraint(self):
+        req=sample_request()
+        req["warehouse_capacity_units_by_location_period"]["LOC-1"]=[4,100]
+        result=solve_replenishment(req)
+        self.assertEqual(result["termination_status"],"infeasible")
+    def test_unverified_supplier_is_rejected(self):
+        req=sample_request()
+        req["items"][0]["suppliers"][0]["eligible_for_sourcing"]=False
         with self.assertRaises(InputError): validate_request(req)
     def test_no_order_when_stock_covers_demand(self):
         req=sample_request(); req["items"][0]["opening_stock_units"]=10
