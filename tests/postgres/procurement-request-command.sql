@@ -116,7 +116,7 @@ BEGIN
     PERFORM public.palma_submit_purchase_request_authenticated(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       '10000000-0000-4000-8000-000000000001',
-      current_setting('palma.test_request_id')::uuid,
+      '99999999-7777-4888-8888-888888888888',
       '88888888-7777-4888-8888-888888888888'
     );
     RAISE EXCEPTION 'SUBMISSION_IDEMPOTENCY_MISMATCH_DID_NOT_FAIL';
