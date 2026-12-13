@@ -70,3 +70,56 @@ export async function createCrmContact(
   revalidatePath("/crm");
   return { ok: true, message: "Contact created and audit event recorded." };
 }
+
+export async function createCrmLead(
+  companyId: string,
+  _previous: CrmActionState,
+  formData: FormData,
+): Promise<CrmActionState> {
+  const fullName = String(formData.get("full_name") ?? "").trim();
+  const organisationName = String(formData.get("organisation_name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const source = String(formData.get("source") ?? "manual");
+  if (fullName.length < 2 || fullName.length > 240) return { ok: false, message: "Enter a lead name between 2 and 240 characters." };
+  if (email.length > 320 || phone.length > 80 || organisationName.length > 240) return { ok: false, message: "One or more lead fields are too long." };
+  if (!["manual", "web_form", "referral", "event", "import", "integration"].includes(source)) return { ok: false, message: "Choose a valid lead source." };
+  const db = await authorizedClient(companyId);
+  if (!db) return { ok: false, message: "Your company access could not be verified. Refresh and sign in again." };
+  const { error } = await db.rpc("palma_crm_create_lead", {
+    p_company_id: companyId,
+    p_idempotency_key: crypto.randomUUID(),
+    p_full_name: fullName,
+    p_organisation_name: organisationName || null,
+    p_email: email || null,
+    p_phone: phone || null,
+    p_source: source,
+    p_owner_user_id: null,
+  });
+  if (error) return { ok: false, message: "Lead was not created. The CRM pipeline schema or explicit lead-creation permission may not yet be released." };
+  revalidatePath("/crm");
+  return { ok: true, message: "Lead captured and audit event recorded." };
+}
+
+export async function qualifyCrmLead(
+  companyId: string,
+  _previous: CrmActionState,
+  formData: FormData,
+): Promise<CrmActionState> {
+  const leadId = String(formData.get("lead_id") ?? "");
+  const version = Number(formData.get("version"));
+  const notes = String(formData.get("qualification_notes") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(leadId) || !Number.isInteger(version) || version < 1) return { ok: false, message: "Lead reference is invalid. Refresh the list." };
+  if (notes.length > 2000) return { ok: false, message: "Qualification notes must be 2,000 characters or fewer." };
+  const db = await authorizedClient(companyId);
+  if (!db) return { ok: false, message: "Your company access could not be verified. Refresh and sign in again." };
+  const { error } = await db.rpc("palma_crm_qualify_lead", {
+    p_company_id: companyId,
+    p_lead_id: leadId,
+    p_expected_version: version,
+    p_qualification_notes: notes || null,
+  });
+  if (error) return { ok: false, message: "Lead was not qualified. Check its current status, version and explicit qualification permission." };
+  revalidatePath("/crm");
+  return { ok: true, message: "Lead qualified. No opportunity or order was created automatically." };
+}
