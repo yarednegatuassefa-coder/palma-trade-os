@@ -60,7 +60,8 @@ INSERT INTO public.palma_permission_catalog (permission_id, risk, approval_mode)
 ('crm.lead.read','low','none'),
 ('crm.opportunity.read','low','none'),
 ('crm.activity.read','low','none'),
-('crm.pipeline.manage','high','maker_checker');
+('crm.pipeline.manage','high','maker_checker'),
+('crm.pipeline.read','low','none');
 
 CREATE TABLE public.palma_company_policy_versions (
   company_id uuid PRIMARY KEY REFERENCES public.companies(id) ON DELETE CASCADE,
