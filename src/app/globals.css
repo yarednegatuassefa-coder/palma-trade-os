@@ -253,3 +253,4 @@ input,select,textarea{border-radius:9px}
 @media(max-width:560px){.crm-lead-actions{min-width:0}.crm-qualify-form input{width:140px}}
 
 .crm-case-panel{margin-top:16px}.crm-case-panel .crm-form{max-width:760px}.crm-case-panel .crm-form input,.crm-case-panel .crm-form select{width:100%}.crm-case-panel .crm-record-list article{align-items:flex-start}.crm-case-panel .crm-lead-actions{max-width:300px}
+.crm-primary-check{display:flex!important;align-items:center;gap:10px}.crm-primary-check input{width:16px!important;height:16px}.crm-lead-panel .crm-form-row{align-items:end}
