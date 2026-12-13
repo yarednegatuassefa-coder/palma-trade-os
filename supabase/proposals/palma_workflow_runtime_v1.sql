@@ -320,6 +320,20 @@ BEGIN
   FROM public.palma_workflow_instances
   WHERE id = p_workflow_id AND company_id = v_company_id
   FOR UPDATE;
+
+  -- Recheck after acquiring the aggregate lock: concurrent duplicate submissions
+  -- must return the first committed receipt rather than fail on the new version.
+  SELECT * INTO v_existing FROM public.palma_workflow_command_receipts
+  WHERE company_id = v_company_id AND actor_id = v_actor AND idempotency_key = p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.workflow_id <> p_workflow_id OR v_existing.command_type <> p_command_type
+       OR v_existing.command_payload <> jsonb_build_object('expectedVersion',p_expected_version,'taskId',p_task_id,'payload',p_payload) THEN
+      RAISE EXCEPTION 'Idempotency key reused with a different command payload';
+    END IF;
+    RETURN v_existing.result;
+  END IF;
+
+  IF p_expected_version IS NULL OR p_expected_version < 0 THEN RAISE EXCEPTION 'Invalid expected workflow version'; END IF;
   IF v_version <> p_expected_version THEN RAISE EXCEPTION 'Workflow version conflict: expected %, current %', p_expected_version, v_version; END IF;
   IF v_status IN ('completed','rejected','cancelled','failed') THEN RAISE EXCEPTION 'Workflow is terminal'; END IF;
 
