@@ -10,6 +10,10 @@ INSERT INTO public.palma_permission_grants (
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   'role', 'founder_a', 'procurement.request.update', 'allow',
   1, '10000000-0000-4000-8000-000000000001'
+), (
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'role', 'founder_a', 'procurement.request.approve', 'allow',
+  1, '10000000-0000-4000-8000-000000000001'
 );
 
 INSERT INTO public.purchase_requests (
@@ -49,6 +53,14 @@ BEGIN
   IF has_function_privilege('service_role',
     'public.palma_submit_purchase_request_authenticated(uuid,uuid,uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Service role must not impersonate the human submission command';
+  END IF;
+  IF NOT has_function_privilege('authenticated',
+    'public.palma_decide_purchase_request_authenticated(uuid,uuid,uuid,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated callers must execute the transactional decision command';
+  END IF;
+  IF has_function_privilege('service_role',
+    'public.palma_decide_purchase_request_authenticated(uuid,uuid,uuid,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Service role must not impersonate the human decision command';
   END IF;
 END $$;
 
@@ -141,7 +153,105 @@ END $$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
 
-DO $$
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+DO $
+BEGIN
+  BEGIN
+    PERFORM public.palma_decide_purchase_request_authenticated(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '10000000-0000-4000-8000-000000000001',
+      '99999999-7777-4888-8888-888888888888',
+      'approved', NULL, 'dddddddd-7777-4888-8888-888888888888'
+    );
+    RAISE EXCEPTION 'SELF_APPROVAL_DID_NOT_FAIL';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'SELF_APPROVAL_DID_NOT_FAIL' THEN RAISE; END IF;
+    IF SQLERRM <> 'The purchase-request maker cannot approve or reject their own request' THEN RAISE; END IF;
+  END;
+END $;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
+DO $
+BEGIN
+  BEGIN
+    PERFORM public.palma_decide_purchase_request_authenticated(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '20000000-0000-4000-8000-000000000002',
+      '99999999-7777-4888-8888-888888888888',
+      'approved', NULL, 'eeeeeeee-7777-4888-8888-888888888888'
+    );
+    RAISE EXCEPTION 'NON_FOUNDER_APPROVAL_DID_NOT_FAIL';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'NON_FOUNDER_APPROVAL_DID_NOT_FAIL' THEN RAISE; END IF;
+    IF SQLERRM <> 'Only an active Founder A may decide a purchase request' THEN RAISE; END IF;
+  END;
+END $;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '30000000-0000-4000-8000-000000000003';
+DO $
+DECLARE approved_id uuid; retry_id uuid; mismatch_failed boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.palma_decide_purchase_request_authenticated(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '10000000-0000-4000-8000-000000000001',
+      '99999999-7777-4888-8888-888888888888',
+      'approved', NULL, 'ffffffff-7777-4888-8888-888888888888'
+    );
+    RAISE EXCEPTION 'APPROVER_IDENTITY_SPOOF_DID_NOT_FAIL';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'APPROVER_IDENTITY_SPOOF_DID_NOT_FAIL' THEN RAISE; END IF;
+    IF SQLERRM <> 'Authenticated actor does not match the requested procurement approver' THEN RAISE; END IF;
+  END;
+
+  approved_id := public.palma_decide_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '30000000-0000-4000-8000-000000000003',
+    '99999999-7777-4888-8888-888888888888',
+    'approved', 'Reviewed and approved within the submitted estimate.',
+    'dddddddd-7777-4888-8888-888888888888'
+  );
+  retry_id := public.palma_decide_purchase_request_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '30000000-0000-4000-8000-000000000003',
+    '99999999-7777-4888-8888-888888888888',
+    'approved', 'Reviewed and approved within the submitted estimate.',
+    'dddddddd-7777-4888-8888-888888888888'
+  );
+  IF approved_id IS DISTINCT FROM '99999999-7777-4888-8888-888888888888'::uuid
+     OR retry_id IS DISTINCT FROM approved_id THEN
+    RAISE EXCEPTION 'Approval or its idempotent retry returned the wrong request';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.purchase_requests
+    WHERE id = approved_id AND status = 'approved'
+      AND approved_by = '30000000-0000-4000-8000-000000000003'
+      AND approved_at IS NOT NULL
+      AND approval_notes = 'Reviewed and approved within the submitted estimate.'
+  ) THEN RAISE EXCEPTION 'Approved request is missing correct independent decision evidence'; END IF;
+END $;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+
+DO $
+DECLARE receipt_count integer;
+BEGIN
+  SELECT count(*) INTO receipt_count FROM public.palma_domain_command_receipts
+  WHERE company_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    AND actor_id = '30000000-0000-4000-8000-000000000003'
+    AND command_id = 'procurement.request.approve'
+    AND idempotency_key = 'dddddddd-7777-4888-8888-888888888888';
+  IF receipt_count <> 1 THEN RAISE EXCEPTION 'Approval command receipt was not recorded exactly once'; END IF;
+END $;
+
+DO $
 DECLARE receipt_count integer;
 BEGIN
   SELECT count(*) INTO receipt_count FROM public.palma_domain_command_receipts
