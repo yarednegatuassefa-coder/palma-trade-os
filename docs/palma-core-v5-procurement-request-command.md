@@ -4,7 +4,7 @@
 
 ## Purpose and scope
 
-The first business command is deliberately narrow: create one unapproved, reversible purchase-request draft. It does not submit, approve, issue a purchase order, reserve stock, create a payable, post a journal or move money.
+The first procurement vertical now contains two narrow commands: create an unapproved, reversible purchase-request draft, then submit that request for Founder A review. Submission is a state transition only; it does not approve spending, issue a purchase order, reserve stock, create a payable, post a journal or move money.
 
 The canonical resource remains `public.purchase_requests`. The command does not create a second procurement system of record.
 
@@ -16,13 +16,13 @@ The canonical resource remains `public.purchase_requests`. The command does not 
 4. It obtains a shared row lock on that company's `palma_company_policy_versions` row. Permission grant application/revocation takes an exclusive lock on the same row. Therefore a command and a revocation serialize: either the command commits under the old grant before revocation, or it observes the revocation and is denied.
 5. It checks active explicit `procurement.request.create` grants for the user and their exact company role. Applicable explicit deny wins. Missing registry state, missing grants, expired grants and revoked grants deny.
 6. An advisory transaction lock scopes idempotency to company, actor, command and key. Reusing a key with the same payload returns the original request; reusing it with a different payload fails.
-7. The command inserts a draft request and an immutable command receipt in the same transaction. The existing purchase-request decision trigger still checks actor identity and draft/unapproved state. Any failure rolls back both writes.
+7. The create command inserts a draft request and an immutable command receipt in the same transaction. The submit command locks the request row, verifies the original requester and explicit `procurement.request.update` grant, transitions only `draft -> submitted`, and writes its immutable receipt atomically. Direct authenticated UPDATE is revoked. The existing purchase-request decision trigger remains active. Any failure rolls back the state transition and receipt together.
 
 ## Database enforcement boundary
 
 The current production INSERT policy is role-based and permits the five roles listed above. A direct browser insert would bypass the new explicit permission registry. The proposal therefore revokes direct `INSERT` on `purchase_requests` from `authenticated` and exposes one narrow authenticated RPC.
 
-The RPC is SECURITY DEFINER with a fixed search path. Its prepare helper explicitly reproduces the captured active-membership and role predicate before it performs the insert; it also checks the explicit permission grant and holds the company policy-version lock until transaction completion. The existing table RLS remains enabled for other operations, and existing SELECT/UPDATE/DELETE permissions are not changed by this proposal. Because the command function executes with its owner privileges, the INSERT RLS policy itself is not the enforcement layer for this one write; the command's database-side membership/role check is. This is intentional and must remain covered by parity tests whenever the original RLS policy changes.
+The create RPC is SECURITY DEFINER with a fixed search path. Its prepare helper explicitly reproduces the captured active-membership and role predicate before it performs the insert; it also checks the explicit permission grant and holds the company policy-version lock until transaction completion. The submit RPC similarly verifies the original requester and explicit update grant before changing state. Direct authenticated INSERT and UPDATE are revoked; the narrow command functions are the only human write paths for these operations. Existing table RLS remains enabled for reads and other database roles. Because the command functions execute with owner privileges, the INSERT/UPDATE RLS policies themselves are not the enforcement layer for these two writes; their exact required predicates are enforced inside the database commands and must remain covered by parity tests whenever the original policies change.
 
 Trusted service-role access remains privileged and must never be exposed to a browser. The human command RPC is not executable by `service_role`.
 
@@ -40,6 +40,8 @@ Trusted service-role access remains privileged and must never be exposed to a br
 - The request is created as `draft`, with the authenticated actor as `requested_by`, and no approval identity/timestamp.
 - The original request ID is returned for an identical retry.
 - Reusing an idempotency key with a changed payload is rejected.
+- Draft-to-submitted transition requires an explicit update grant, only the original requester may submit, and the transition is idempotent.
+- Direct authenticated UPDATE is revoked; no browser-side status mutation remains.
 - Cross-company attempts fail.
 - The command receipt and request roll back together on failure.
 - A two-session command/revocation race proves that both serialize on the same policy-version row.
