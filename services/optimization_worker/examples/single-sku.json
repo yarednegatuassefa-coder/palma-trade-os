@@ -42,7 +42,8 @@
             500
           ]
         }
-      ]
+      ],
+      "storage_capacity_units_per_stock_unit": 1
     }
   ]
 }
