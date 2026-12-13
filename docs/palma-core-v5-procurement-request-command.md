@@ -4,7 +4,7 @@
 
 ## Purpose and scope
 
-The first procurement vertical now contains two narrow commands: create an unapproved, reversible purchase-request draft, then submit that request for Founder A review. Submission is a state transition only; it does not approve spending, issue a purchase order, reserve stock, create a payable, post a journal or move money.
+The procurement vertical now contains three narrow commands: create an unapproved draft, submit it for review, then approve or reject it through an independent Founder A decision. Submission is not approval; approval is not a purchase order or spending execution.
 
 The canonical resource remains `public.purchase_requests`. The command does not create a second procurement system of record.
 
@@ -16,7 +16,7 @@ The canonical resource remains `public.purchase_requests`. The command does not 
 4. It obtains a shared row lock on that company's `palma_company_policy_versions` row. Permission grant application/revocation takes an exclusive lock on the same row. Therefore a command and a revocation serialize: either the command commits under the old grant before revocation, or it observes the revocation and is denied.
 5. It checks active explicit `procurement.request.create` grants for the user and their exact company role. Applicable explicit deny wins. Missing registry state, missing grants, expired grants and revoked grants deny.
 6. An advisory transaction lock scopes idempotency to company, actor, command and key. Reusing a key with the same payload returns the original request; reusing it with a different payload fails.
-7. The create command inserts a draft request and an immutable command receipt in the same transaction. The submit command locks the request row, verifies the original requester and explicit `procurement.request.update` grant, transitions only `draft -> submitted`, and writes its immutable receipt atomically. Direct authenticated UPDATE is revoked. The existing purchase-request decision trigger remains active. Any failure rolls back the state transition and receipt together.
+7. The create command inserts a draft request and an immutable command receipt in the same transaction. The submit command locks the request row, verifies the original requester and explicit `procurement.request.update` grant, transitions only `draft -> submitted`, and writes its immutable receipt atomically. The decision command requires the authenticated actor to be an active Founder A, an explicit `procurement.request.approve` grant, a submitted request, and an approver distinct from the requester. It serializes against permission revocation using the exclusive company policy-version lock, then writes the decision and immutable receipt atomically. Rejections require a reason; `approved_by` and `approved_at` are populated only for approvals. Direct authenticated UPDATE is revoked. Any failure rolls back the state transition and receipt together.
 
 ## Database enforcement boundary
 
@@ -42,6 +42,8 @@ Trusted service-role access remains privileged and must never be exposed to a br
 - Reusing an idempotency key with a changed payload is rejected.
 - Draft-to-submitted transition requires an explicit update grant, only the original requester may submit, and the transition is idempotent.
 - Direct authenticated UPDATE is revoked; no browser-side status mutation remains.
+- Only a distinct active Founder A with an explicit approval grant may decide a submitted request.
+- Approvals and rejections are idempotent; rejections require a reason and do not populate approval attribution fields.
 - Cross-company attempts fail.
 - The command receipt and request roll back together on failure.
 - A two-session command/revocation race proves that both serialize on the same policy-version row.
