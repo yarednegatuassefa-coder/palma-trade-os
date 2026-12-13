@@ -17,15 +17,19 @@ export default async function CrmPage() {
 
   const companyId = resolution.principal.memberships[0].company_id;
   const db = await createClient();
-  const [accountsResult, contactsResult] = await Promise.all([
+  const [accountsResult, contactsResult, leadsResult] = await Promise.all([
     db.from("crm_accounts").select("id,display_name,account_type,lifecycle_status,created_at").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
     db.from("crm_contacts").select("id,full_name,email,phone,job_title").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
+    db.from("crm_leads").select("id,full_name,organisation_name,email,phone,source,status,version").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
   ]);
   const schemaReady = !accountsResult.error && !contactsResult.error;
+  const pipelineReady = !leadsResult.error;
   return <CrmWorkspace
     companyId={companyId}
     accounts={accountsResult.data ?? []}
     contacts={contactsResult.data ?? []}
+    leads={leadsResult.data ?? []}
     schemaReady={schemaReady}
+    pipelineReady={pipelineReady}
   />;
 }
