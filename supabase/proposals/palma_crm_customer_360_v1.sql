@@ -320,7 +320,7 @@ USING (
     SELECT 1 FROM public.palma_permission_grants g
     JOIN public.company_memberships m ON m.company_id=g.company_id AND m.user_id=auth.uid() AND m.active
     WHERE g.company_id=crm_account_contacts.company_id
-      AND g.permission_id='crm.relationship.manage'
+      AND g.permission_id='crm.relationship.read'
       AND ((g.subject_type='user' AND g.subject_user_id=auth.uid()) OR (g.subject_type='role' AND g.subject_role=m.role))
       AND g.effect='allow'
       AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id=g.grant_id AND r.company_id=g.company_id)
