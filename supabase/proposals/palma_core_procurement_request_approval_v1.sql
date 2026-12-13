@@ -149,6 +149,8 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Company permission registry is not initialised';
   END IF;
+  -- Evaluate grant validity after any wait for a concurrent revocation.
+  v_now := clock_timestamp();
 
   IF EXISTS (
     SELECT 1 FROM public.palma_permission_grants g
