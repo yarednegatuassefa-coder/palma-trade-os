@@ -12,7 +12,7 @@ python -m venv .venv
 # Linux/macOS: source .venv/bin/activate
 python -m pip install -r services/optimization_worker/requirements.txt
 python -m unittest discover -s services/optimization_worker/tests -v
-python services/optimization_worker/worker.py < request.json
+python services/optimization_worker/worker.py < services/optimization_worker/examples/single-sku.json
 ```
 
 The worker accepts one JSON request on stdin and writes one JSON result to stdout. Validation errors go to stderr and return exit code 2.
