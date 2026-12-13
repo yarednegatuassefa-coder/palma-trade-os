@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { createCrmAccount, createCrmContact, createCrmLead, qualifyCrmLead, type CrmActionState } from "./actions";
+import { createCrmAccount, createCrmContact, createCrmLead, qualifyCrmLead, createCrmCase, resolveCrmCase, type CrmActionState } from "./actions";
 
 const initial: CrmActionState = { ok: false, message: "" };
 
@@ -25,27 +25,47 @@ function LeadQualification({
   </form>;
 }
 
+function CaseResolutionForm({
+  companyId, caseId, version,
+}: { companyId: string; caseId: string; version: number }) {
+  const action = resolveCrmCase.bind(null, companyId);
+  const [state, formAction, pending] = useActionState(action, initial);
+  return <form action={formAction} className="crm-qualify-form">
+    <input type="hidden" name="case_id" value={caseId} />
+    <input type="hidden" name="version" value={version} />
+    <input name="resolution_code" required maxLength={120} placeholder="Resolution code" aria-label="Resolution code" />
+    <button disabled={pending}>{pending ? "…" : "Resolve"}</button>
+    <Feedback state={state} />
+  </form>;
+}
+
 export function CrmWorkspace({
   companyId,
   accounts,
   contacts,
   leads,
+  cases,
   schemaReady,
   pipelineReady,
+  serviceReady,
 }: {
   companyId: string;
   accounts: Array<{ id: string; display_name: string; account_type: string; lifecycle_status: string; created_at: string }>;
   contacts: Array<{ id: string; full_name: string; email: string | null; phone: string | null; job_title: string | null }>;
   leads: Array<{ id: string; full_name: string; organisation_name: string | null; email: string | null; phone: string | null; source: string; status: string; version: number }>;
+  cases: Array<{ id: string; case_number: string; subject: string; priority: string; status: string; version: number; created_at: string }>;
   schemaReady: boolean;
   pipelineReady: boolean;
+  serviceReady: boolean;
 }) {
   const accountAction = createCrmAccount.bind(null, companyId);
   const contactAction = createCrmContact.bind(null, companyId);
   const leadAction = createCrmLead.bind(null, companyId);
+  const caseAction = createCrmCase.bind(null, companyId);
   const [accountState, accountFormAction, accountPending] = useActionState(accountAction, initial);
   const [contactState, contactFormAction, contactPending] = useActionState(contactAction, initial);
   const [leadState, leadFormAction, leadPending] = useActionState(leadAction, initial);
+  const [caseState, caseFormAction, casePending] = useActionState(caseAction, initial);
 
   return <main className="crm-shell">
     <header className="crm-header">
@@ -112,6 +132,21 @@ export function CrmWorkspace({
         {leads.length ? leads.map(lead => <article key={lead.id}><div><b>{lead.full_name}</b><small>{lead.organisation_name || "Individual prospect"} · {lead.status} · {lead.source}</small></div><div className="crm-lead-actions"><time>v{lead.version}</time>{["new", "working"].includes(lead.status) && <LeadQualification companyId={companyId} leadId={lead.id} version={lead.version} />}</div></article>) : <p className="crm-empty">No leads available in this company scope.</p>}
       </div>
       <p className="crm-lead-note">Qualification is a separately permissioned command. A qualified lead does not automatically create an opportunity, quotation or order.</p>
+    </section>
+    <section className="crm-panel crm-lead-panel">
+      <div className="crm-section-head"><div><p className="crm-eyebrow">SERVICE / 01</p><h2>Customer service cases</h2></div><span>{cases.length} cases</span></div>
+      {!serviceReady && <p className="crm-empty">Service-case database proposal is not yet released.</p>}
+      <form action={caseFormAction} className="crm-form crm-lead-form">
+        <label>Case subject<input name="subject" minLength={2} maxLength={240} required placeholder="Customer issue or request" /></label>
+        <div className="crm-form-row"><label>Related account<select name="account_id" defaultValue=""><option value="">No account selected</option>{accounts.map(account => <option key={account.id} value={account.id}>{account.display_name}</option>)}</select></label><label>Related contact<select name="contact_id" defaultValue=""><option value="">No contact selected</option>{contacts.map(contact => <option key={contact.id} value={contact.id}>{contact.full_name}</option>)}</select></label></div>
+        <div className="crm-form-row"><label>Priority<select name="priority" defaultValue="normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label><label>Category<input name="category" maxLength={80} defaultValue="general" /></label></div>
+        <label>Description<input name="description" maxLength={5000} placeholder="Issue details and customer expectation" /></label>
+        <button disabled={casePending || !serviceReady}>{casePending ? "Opening…" : "Open service case"}</button>
+        <Feedback state={caseState} />
+      </form>
+      <div className="crm-record-list">
+        {cases.length ? cases.map(item => <article key={item.id}><div><b>{item.case_number} · {item.subject}</b><small>{item.priority} · {item.status}</small></div><div className="crm-lead-actions"><time>v{item.version}</time>{!["resolved","closed"].includes(item.status) && <CaseResolutionForm companyId={companyId} caseId={item.id} version={item.version} />}</div></article>) : <p className="crm-empty">No service cases available in this company scope.</p>}
+      </div>
     </section>
     <section className="crm-roadmap">
       <p className="crm-eyebrow">BOUNDED CONTEXTS</p><h2>CRM is not the transaction ledger.</h2>
