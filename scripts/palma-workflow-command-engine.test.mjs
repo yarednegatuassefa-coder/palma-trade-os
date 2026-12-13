@@ -4,7 +4,7 @@ import { evaluatePalmaWorkflowCommand, isPalmaWorkflowTerminal } from "../src/li
 
 const base = () => ({
   id: "workflow-1", companyId: "company-1", ownerId: "maker-1",
-  status: "draft", version: 0, processedCommands: [], deadlineAt: "2026-12-13T12:00:00.000Z",
+  status: "draft", version: 0, commandReceipts: [], deadlineAt: "2026-12-13T12:00:00.000Z",
   escalationDueAt: "2026-12-13T11:00:00.000Z",
   tasks: [{ id: "task-1", status: "open", assigneeId: null, approvalRequired: true }]
 });
@@ -51,7 +51,7 @@ test("independent approval completes only a pending approval", () => {
 });
 
 test("idempotent replay returns the original state without a second event", () => {
-  const state = { ...base(), status: "running", processedCommands: ["workflow-command-0001"] };
+  const state = { ...base(), status: "running", commandReceipts: [{ key: "workflow-command-0001", fingerprint: JSON.stringify({ type: "claim_task", expectedVersion: 0, taskId: "task-1", escalateTo: null, actorId: "worker-1" }) }] };
   const result = evaluatePalmaWorkflowCommand({ instance: state, command: command("claim_task", { taskId: "task-1" }), actorId: "worker-1", now });
   assert.equal(result.replayed, true);
   assert.equal(result.event, null);
