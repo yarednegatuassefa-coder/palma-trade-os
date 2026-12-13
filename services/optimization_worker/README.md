@@ -27,7 +27,7 @@ The worker accepts one JSON request on stdin and writes one JSON result to stdou
 
 ## Model scope
 
-v1 models fixed demand, integer stock units, supplier pack sizes/MOQs, supplier capacity by order period, pre-verified sourcing eligibility, shared warehouse capacity by location/period, lead times, purchase/fixed-order costs, holding costs, approved budget and remaining purchasing-authority envelope. Transfers, expiry, probabilistic demand, tax, FX conversion and shared warehouse capacity are not yet modelled.
+v1 models fixed demand, integer stock units, supplier pack sizes/MOQs, supplier capacity by order period, pre-verified sourcing eligibility, shared warehouse capacity by location/period using each SKU's integer storage-capacity conversion factor, lead times, purchase/fixed-order costs, holding costs, approved budget and remaining purchasing-authority envelope. Transfers, expiry, probabilistic demand, tax, FX conversion and shared warehouse capacity are not yet modelled.
 
 ## Result semantics
 
