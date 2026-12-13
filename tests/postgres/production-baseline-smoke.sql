@@ -26,13 +26,15 @@ END $$;
 
 INSERT INTO auth.users (id) VALUES
   ('10000000-0000-4000-8000-000000000001'),
-  ('20000000-0000-4000-8000-000000000002');
+  ('20000000-0000-4000-8000-000000000002'),
+  ('30000000-0000-4000-8000-000000000003');
 INSERT INTO public.companies (id, legal_name) VALUES
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'PALMA Replay Tenant A'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'PALMA Replay Tenant B');
 INSERT INTO public.company_memberships (company_id, user_id, role, active) VALUES
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '10000000-0000-4000-8000-000000000001', 'founder_a', true),
-  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '20000000-0000-4000-8000-000000000002', 'founder_a', true);
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '20000000-0000-4000-8000-000000000002', 'founder_a', true),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30000000-0000-4000-8000-000000000003', 'founder_a', true);
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';

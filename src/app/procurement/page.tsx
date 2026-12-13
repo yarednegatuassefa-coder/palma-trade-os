@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
 
 type Membership={company_id:string;role:string};
@@ -30,6 +30,9 @@ export default function ProcurementPage(){
  const [requestOpen,setRequestOpen]=useState(false);
  const [supplierOpen,setSupplierOpen]=useState(false);
  const [quoteOpen,setQuoteOpen]=useState(false);
+ const requestIdempotencyKey=useRef<string|null>(null);
+ const requestSubmitKeys=useRef<Map<string,string>>(new Map());
+ const requestDecisionKeys=useRef<Map<string,string>>(new Map());
 
  const load=useCallback(async(selected?:string)=>{
   setLoading(true);setError("");setCompanyId("");setSuppliers([]);setProducts([]);setRequests([]);setOrders([]);setQuotes([]);
@@ -63,14 +66,30 @@ export default function ProcurementPage(){
   if(purpose.length<8||purpose.length>1000){setError("Purpose must be between 8 and 1,000 characters.");return;}
   if(!decimal(amount)){setError("Enter a positive ETB estimate with no more than two decimal places.");return;}
   setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {error:insertError}=await db.from("purchase_requests").insert({company_id:companyId,requested_by:userId,purpose,estimated_total:amount,currency:"ETB",status:"draft"});if(insertError)throw insertError;setNotice("Draft purchase request saved. It creates no purchase commitment.");formElement.reset();setRequestOpen(false);await load(companyId);}
+  try{const db=createClient();requestIdempotencyKey.current??=crypto.randomUUID();const {data:createdRequestId,error:insertError}=await db.rpc("palma_create_purchase_request_authenticated",{p_company_id:companyId,p_actor_id:userId,p_purpose:purpose,p_estimated_total:amount,p_currency:"ETB",p_idempotency_key:requestIdempotencyKey.current});if(insertError)throw insertError;if(!createdRequestId)throw new Error("The procurement command returned no request identifier.");requestIdempotencyKey.current=null;setNotice("Draft purchase request saved. It creates no purchase commitment.");formElement.reset();setRequestOpen(false);await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Purchase request was not saved.");}
   finally{setBusy(false);}
  }
  async function submitRequest(id:string){
   if(busy)return;setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {data:updated,error:updateError}=await db.from("purchase_requests").update({status:"submitted"}).eq("id",id).eq("company_id",companyId).eq("requested_by",userId).eq("status","draft").select("id").maybeSingle();if(updateError)throw updateError;if(!updated)throw new Error("No matching draft request was updated. Refresh and verify its current status.");setNotice("Request submitted for Founder A review. No order has been placed.");await load(companyId);}
+  try{const db=createClient();const key=requestSubmitKeys.current.get(id)??crypto.randomUUID();requestSubmitKeys.current.set(id,key);const {data:updated,error:updateError}=await db.rpc("palma_submit_purchase_request_authenticated",{p_company_id:companyId,p_actor_id:userId,p_request_id:id,p_idempotency_key:key});if(updateError)throw updateError;if(!updated)throw new Error("The submission command returned no request identifier.");requestSubmitKeys.current.delete(id);setNotice("Request submitted for Founder A review. No order has been placed.");await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Request could not be submitted.");}
+  finally{setBusy(false);}
+ }
+ async function decideRequest(id:string,decision:"approved"|"rejected"){
+  if(busy)return;let reason="";
+  if(decision==="rejected"){
+   const supplied=window.prompt("Reason for rejecting this purchase request (required):");
+   if(supplied===null)return;reason=supplied.trim();
+   if(!reason){setError("A reason is required to reject a purchase request.");return;}
+  }
+  setBusy(true);setError("");setNotice("");
+  try{
+   const db=createClient();const keyName=id+":"+decision;const key=requestDecisionKeys.current.get(keyName)??crypto.randomUUID();requestDecisionKeys.current.set(keyName,key);
+   const {data:decidedId,error:decisionError}=await db.rpc("palma_decide_purchase_request_authenticated",{p_company_id:companyId,p_actor_id:userId,p_request_id:id,p_decision:decision,p_reason:reason||null,p_idempotency_key:key});
+   if(decisionError)throw decisionError;if(!decidedId)throw new Error("The decision command returned no request identifier.");
+   requestDecisionKeys.current.delete(keyName);setNotice(decision==="approved"?"Purchase request approved. No purchase order has been created.":"Purchase request rejected with a recorded reason.");await load(companyId);
+  }catch(err){setError(err instanceof Error?err.message:"Purchase request decision failed.");}
   finally{setBusy(false);}
  }
  async function createSupplier(e:FormEvent<HTMLFormElement>){
@@ -102,7 +121,7 @@ export default function ProcurementPage(){
   <section className="module-kpis"><div><small>Purchase requests</small><b>{requests.length}</b></div><div><small>Supplier prospects</small><b>{suppliers.length}</b></div><div><small>Supplier quotes</small><b>{quotes.length}</b></div><div><small>Purchase orders</small><b>{orders.length}</b></div></section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PROCUREMENT / 01</p><h2>Purchase requests</h2><p>Draft → submitted → Founder A decision. Submission is not an order or spending approval.</p></div><button onClick={()=>setRequestOpen(x=>!x)}>New request +</button></div>
    {requestOpen&&<form className="module-form" onSubmit={createRequest}><label>Purpose / business justification<textarea name="purpose" required minLength={8} maxLength={1000} rows={3}/></label><label>Estimated total (ETB)<input name="estimated_total" inputMode="decimal" placeholder="0.00" required/></label><div className="module-form-actions"><button disabled={busy}>{busy?"Saving…":"Save draft request"}</button><button type="button" className="module-secondary" onClick={()=>setRequestOpen(false)}>Cancel</button></div></form>}
-   {requests.length?<div className="module-table-wrap"><table><thead><tr><th>Created</th><th>Purpose</th><th>Estimate</th><th>Status</th><th>Action</th></tr></thead><tbody>{requests.map(r=><tr key={r.id}><td>{new Date(r.created_at).toLocaleDateString()}</td><td>{r.purpose}</td><td>{money(r.estimated_total)}</td><td><span className="module-status">{r.status.replaceAll("_"," ")}</span></td><td>{r.status==="draft"&&r.requested_by===userId?<button className="module-inline" disabled={busy} onClick={()=>void submitRequest(r.id)}>Submit for review</button>:<span className="module-muted">—</span>}</td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase requests yet. Create a draft with a clear business purpose and estimate.</div>}
+   {requests.length?<div className="module-table-wrap"><table><thead><tr><th>Created</th><th>Purpose</th><th>Estimate</th><th>Status</th><th>Action</th></tr></thead><tbody>{requests.map(r=><tr key={r.id}><td>{new Date(r.created_at).toLocaleDateString()}</td><td>{r.purpose}</td><td>{money(r.estimated_total)}</td><td><span className="module-status">{r.status.replaceAll("_"," ")}</span></td><td>{r.status==="draft"&&r.requested_by===userId?<button className="module-inline" disabled={busy} onClick={()=>void submitRequest(r.id)}>Submit for review</button>:r.status==="submitted"&&r.requested_by!==userId&&memberships.some(m=>m.company_id===companyId&&m.role==="founder_a")?<div className="module-button-row"><button className="module-inline" disabled={busy} onClick={()=>void decideRequest(r.id,"approved")}>Approve</button><button className="module-inline module-secondary" disabled={busy} onClick={()=>void decideRequest(r.id,"rejected")}>Reject</button></div>:<span className="module-muted">—</span>}</td></tr>)}</tbody></table></div>:<div className="module-empty">No purchase requests yet. Create a draft with a clear business purpose and estimate.</div>}
   </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PROCUREMENT / 02</p><h2>Suppliers and quotations</h2><p>Prospects and written quotations are evidence records. Verification remains a separate human control.</p></div><div className="module-button-row"><button className="module-secondary" onClick={()=>setSupplierOpen(x=>!x)}>Add supplier</button><button onClick={()=>setQuoteOpen(x=>!x)} disabled={!suppliers.length||!products.length}>Record quote +</button></div></div>
    {supplierOpen&&<form className="module-form module-form-grid" onSubmit={createSupplier}><label>Legal / registered name<input name="legal_name" required/></label><label>Trading name<input name="trading_name"/></label><label>TIN (if verified)<input name="tin"/></label><label>Phone<input name="phone"/></label><label className="module-span">Address<input name="address"/></label><div className="module-form-actions module-span"><button disabled={busy}>Save supplier prospect</button><button type="button" className="module-secondary" onClick={()=>setSupplierOpen(false)}>Cancel</button></div></form>}

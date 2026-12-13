@@ -36,6 +36,16 @@
     "approvalActor": null
   },
   {
+    "id": "procurement.request.approve",
+    "description": "Independently approve or reject a submitted purchase request.",
+    "resource": "purchase_requests",
+    "databaseOperations": [],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
     "id": "procurement.request.delete",
     "description": "Delete a purchase request where database policy permits.",
     "resource": "purchase_requests",
@@ -262,6 +272,122 @@
       "SELECT"
     ],
     "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.purchase_order.approve",
+    "description": "Independently approve a purchase order after request, line and authority checks.",
+    "resource": "purchase_orders",
+    "databaseOperations": [],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "procurement.goods_receipt.create",
+    "description": "Create a draft goods receipt against an eligible purchase order.",
+    "resource": "goods_receipts",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.goods_receipt.post",
+    "description": "Post accepted goods-receipt quantities into the inventory movement ledger.",
+    "resource": "goods_receipts",
+    "databaseOperations": [],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "procurement.supplier.create",
+    "description": "Create a company-scoped supplier master record.",
+    "resource": "suppliers",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "medium",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.supplier.verify",
+    "description": "Independently verify supplier identity and supporting evidence.",
+    "resource": "suppliers",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "procurement.supplier_invoice.create",
+    "description": "Create a draft supplier invoice and its lines.",
+    "resource": "supplier_invoices",
+    "databaseOperations": [
+      "INSERT"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.supplier_invoice.submit",
+    "description": "Submit and lock a supplier invoice for matching.",
+    "resource": "supplier_invoices",
+    "databaseOperations": [
+      "UPDATE"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.supplier_invoice.match",
+    "description": "Run an independent three-way match and create immutable exception or finance proposals.",
+    "resource": "supplier_invoice_match_runs",
+    "databaseOperations": [],
+    "risk": "critical",
+    "approval": "maker_checker",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": "approver"
+  },
+  {
+    "id": "procurement.purchase_authority.manage",
+    "description": "Create or amend company purchasing authority envelopes.",
+    "resource": "purchase_authority_envelopes",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "critical",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "procurement.commitment_group.manage",
+    "description": "Create or amend related-transaction commitment groups.",
+    "resource": "purchase_commitment_groups",
+    "databaseOperations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "risk": "high",
     "approval": "none",
     "implementationStatus": "catalog_only_no_role_grants",
     "approvalActor": null

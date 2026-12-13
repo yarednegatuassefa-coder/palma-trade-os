@@ -11,13 +11,13 @@ It must not infer permissions from job titles, membership roles, UI visibility o
 ## 2. Runtime contract implemented
 
 - `createPalmaGrantSnapshot()` validates a complete server-loaded snapshot against the canonical permission catalogue.
-- Snapshots are scoped to exactly one company and one policy version.
+- Snapshots are scoped to exactly one company and its current monotonically increasing policy version. The evaluator does not pin that live counter to the initial value of 1.
 - Each grant has a stable ID, company, subject, permission, effect, active state, grant version and creation audit fields.
 - Validity windows use canonical UTC timestamps and must have a positive duration.
 - Revoked grants carry a revocation timestamp; an active grant cannot carry one.
 - Duplicate grant IDs and duplicate subject/permission pairs fail closed.
 - Unknown fields, permissions, roles, malformed timestamps and cross-company rows fail closed.
-- The evaluator accepts a validated snapshot, checks its company and policy version, and rejects snapshots older than 30 seconds or timestamped in the future.
+- The evaluator accepts any positive, structurally valid company policy version; the version is monotonic and advances after each approved registry change. It checks exact company scope and rejects snapshots older than 30 seconds or timestamped in the future. The permission-catalogue/engine release version is a separate software concern and must not be confused with a company's live policy version.
 - Explicit deny overrides applicable allow grants.
 
 The snapshot validator checks structure and consistency. It does **not** authenticate the database or caller. Only trusted server-side repository code may supply snapshot data. Never accept a browser-provided snapshot, grant array or approval object.

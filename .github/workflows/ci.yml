@@ -94,6 +94,30 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_permission_registry_v1.sql
       - name: Verify registry approval, revocation and privilege invariants
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/permission-registry-invariants.sql
+      - name: Apply authenticated actor-binding boundary to disposable registry
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_permission_registry_v2_actor_binding.sql
+      - name: Apply proposal-only procurement command to disposable registry
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_procurement_request_command_v1.sql
+      - name: Apply proposal-only purchase-request submission command
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_procurement_request_submit_v1.sql
+      - name: Apply proposal-only purchase-request approval command
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_procurement_request_approval_v1.sql
+      - name: Verify registry actor identity cannot be spoofed
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/permission-registry-actor-binding.sql
+      - name: Exercise concurrent permission application in two PostgreSQL sessions
+        run: bash scripts/test-permission-registry-concurrency.sh
+      - name: Exercise competing approvals in two PostgreSQL sessions
+        run: bash scripts/test-permission-registry-approval-race.sh
+      - name: Exercise competing proposals at the same policy version
+        run: bash scripts/test-permission-registry-competing-proposals.sh
+      - name: Verify permission-registry rollback atomicity under injected failure
+        run: bash scripts/test-permission-registry-rollback.sh
+      - name: Verify transactional purchase-request command and idempotency
+        run: bash scripts/test-procurement-request-command.sh
+      - name: Verify procurement command and permission-revocation serialization
+        run: bash scripts/test-procurement-request-revocation-race.sh
+      - name: Verify approval command and permission-revocation serialization
+        run: bash scripts/test-procurement-approval-revocation-race.sh
       - name: Export disposable registry snapshot for contract validation
         run: psql -At -c "SELECT public.palma_get_permission_snapshot('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')" > /tmp/palma-permission-snapshot.json
       - name: Validate database snapshot with PALMA Core TypeScript contract

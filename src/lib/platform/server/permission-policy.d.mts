@@ -30,7 +30,7 @@ export interface PalmaPermissionDecision {
   companyId?: string;
   role?: string;
 }
-export const PALMA_POLICY_VERSION: number;
+export const PALMA_INITIAL_POLICY_VERSION: number;
 export const PALMA_GRANT_SNAPSHOT_MAX_AGE_MS: number;
 export function evaluatePalmaPermission(input: {
   principal: PalmaPermissionPrincipal;
