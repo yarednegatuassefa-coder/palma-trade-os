@@ -127,14 +127,6 @@ The module registry's evidence statement must be updated when status changes. A 
 7. Test optimal, infeasible, time-limited/feasible, no-demand, stale-input, capacity-bound, MOQ/pack-size, budget-bound, cross-tenant and integer-scaling cases. Compare tiny instances against brute-force enumeration.
 
 
-2. Connect agent/tool gateway with versioned contracts, scoped credentials, idempotency and structured results.
-3. Governance policy engine with risk tiers, approval binding, segregation of duties and immutable action evidence.
-4. Workflow execution for approvals, asynchronous jobs, retries, timeouts and compensation.
-5. Audit/event ledger and governance workbench.
-6. Private document and evidence service.
-7. Connect API, webhook and adapter framework.
-8. Observability, backup/restore and operational controls.
-
 ### Stage D — Expand applications
 1. PALMA CRM: customer/account/contact foundation, lead and opportunity pipeline, activities, proposals, service cases and customer lifecycle.
 2. PALMA Commerce: authoritative pricing, quotations, sales orders, fulfilment, returns and commerce channels, integrated with CRM through typed contracts.
