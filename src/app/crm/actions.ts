@@ -181,3 +181,30 @@ export async function resolveCrmCase(
   revalidatePath("/crm");
   return { ok: true, message: "Case resolved and audit event recorded." };
 }
+
+export async function linkCrmContact(
+  companyId: string,
+  _previous: CrmActionState,
+  formData: FormData,
+): Promise<CrmActionState> {
+  const accountId = String(formData.get("account_id") ?? "");
+  const contactId = String(formData.get("contact_id") ?? "");
+  const relationshipRole = String(formData.get("relationship_role") ?? "").trim();
+  const isPrimary = formData.get("is_primary") === "on";
+  if (!/^[0-9a-f-]{36}$/i.test(accountId) || !/^[0-9a-f-]{36}$/i.test(contactId) || relationshipRole.length > 120) {
+    return { ok: false, message: "Choose a valid account and contact." };
+  }
+  const db = await authorizedClient(companyId);
+  if (!db) return { ok: false, message: "Your company access could not be verified. Refresh and sign in again." };
+  const { error } = await db.rpc("palma_crm_link_contact", {
+    p_company_id: companyId,
+    p_idempotency_key: crypto.randomUUID(),
+    p_account_id: accountId,
+    p_contact_id: contactId,
+    p_relationship_role: relationshipRole || null,
+    p_is_primary: isPrimary,
+  });
+  if (error) return { ok: false, message: "Relationship was not saved. Verify the explicit relationship-management permission and company scope." };
+  revalidatePath("/crm");
+  return { ok: true, message: "Contact linked to customer account." };
+}
