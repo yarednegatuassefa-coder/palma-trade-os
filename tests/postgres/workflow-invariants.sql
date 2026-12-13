@@ -165,9 +165,9 @@ BEGIN
   END IF;
 END $$;
 
-SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
+SET request.jwt.claim.sub = '40000000-0000-4000-8000-000000000004';
 SET ROLE authenticated;
-DO $$
+DO $
 DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count FROM public.palma_workflow_instances;
