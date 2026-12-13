@@ -10,6 +10,9 @@ INSERT INTO public.palma_permission_grants (
 
 DO $$
 BEGIN
+  IF has_table_privilege('authenticated', 'public.purchase_requests', 'INSERT') THEN
+    RAISE EXCEPTION 'Authenticated users must not bypass the transactional purchase-request command';
+  END IF;
   IF has_table_privilege('authenticated', 'public.palma_domain_command_receipts', 'SELECT')
      OR has_table_privilege('authenticated', 'public.palma_domain_command_receipts', 'INSERT') THEN
     RAISE EXCEPTION 'Authenticated callers must not directly access command receipts';
