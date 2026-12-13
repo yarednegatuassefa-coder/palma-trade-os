@@ -109,14 +109,30 @@
     "name": "PALMA Commerce",
     "layer": "business",
     "status": "planned",
-    "purpose": "Sales, customer operations, purchasing channels, distribution and commerce execution.",
+    "purpose": "Digital commerce channels, commercial offers, pricing, orders and fulfilment, integrated with PALMA CRM.",
     "capabilities": [
-      "CRM and opportunity pipeline",
-      "Quotations, orders and fulfilment",
-      "Customer and supplier portals",
+      "Commercial pricing and quotation execution",
+      "Sales orders and fulfilment",
+      "Returns, refunds and channel operations",
       "B2B and online commerce channels"
     ],
     "currentEvidence": "Supplier and procurement foundations exist inside ERP; a complete order-to-cash or commerce channel is not implemented.",
+    "route": null
+  },
+  {
+    "id": "crm",
+    "name": "PALMA CRM",
+    "layer": "business",
+    "status": "planned",
+    "purpose": "Customer relationship management, account intelligence, lead-to-opportunity workflows, sales engagement and customer service.",
+    "capabilities": [
+      "Customer, account and contact 360°",
+      "Lead, opportunity and pipeline management",
+      "Sales activities, proposals and follow-up",
+      "Marketing campaigns, segmentation and consent",
+      "Customer service, cases and retention"
+    ],
+    "currentEvidence": "CRM is newly established as a first-class PALMA OS domain in the architecture and capability catalogue. No CRM database schema, transactional command layer, user workspace or production workflow is implemented yet.",
     "route": null
   },
   {
