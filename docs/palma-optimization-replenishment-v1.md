@@ -121,7 +121,7 @@ A solver result is never an approval token. A model cannot call privileged mutat
 - POST /optimization/runs/{run_id}/cancel — request cancellation where the worker supports it.
 - POST /procurement/replenishment-proposals — separate governed domain command referencing the optimization run; this endpoint revalidates all live invariants.
 
-The solver worker receives a normalized snapshot, not arbitrary SQL access. The runtime enforces per-tenant concurrency, CPU/memory/time limits, queue quotas, cancellation and safe failure isolation.
+The solver worker receives a normalized snapshot, not arbitrary SQL access. It must run as an isolated worker/process rather than executing unbounded solver searches inside a latency-sensitive Next.js request handler. The runtime enforces per-tenant concurrency, CPU/memory/time limits, queue quotas, cancellation and safe failure isolation. The application submits durable jobs and polls/streams status through an authenticated run resource; worker retries must be idempotent and must never repeat a business mutation because the solver has no mutation capability.
 
 ## 8. Validation and test matrix
 
