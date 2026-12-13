@@ -234,7 +234,7 @@ BEGIN
   IF p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 12 AND 160 THEN
     RAISE EXCEPTION 'Invalid idempotency key';
   END IF;
-  IF jsonb_typeof(p_tasks) <> 'array' OR jsonb_array_length(p_tasks) < 1 OR jsonb_array_length(p_tasks) > 100 THEN
+  IF p_tasks IS NULL OR jsonb_typeof(p_tasks) <> 'array' OR jsonb_array_length(p_tasks) < 1 OR jsonb_array_length(p_tasks) > 100 THEN
     RAISE EXCEPTION 'Workflow requires between 1 and 100 tasks';
   END IF;
   v_payload := jsonb_build_object(
