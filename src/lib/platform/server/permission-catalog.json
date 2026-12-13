@@ -628,5 +628,41 @@
     "approval": "none",
     "implementationStatus": "catalog_only_no_role_grants",
     "approvalActor": null
+  },
+  {
+    "id": "crm.case.read",
+    "description": "Read customer service cases",
+    "resource": "crm_cases",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.consent.read",
+    "description": "Read consent and communication preference history",
+    "resource": "crm_consent_records",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "high",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
+  },
+  {
+    "id": "crm.campaign.read",
+    "description": "Read marketing campaign definitions and audience evidence",
+    "resource": "crm_campaigns",
+    "databaseOperations": [
+      "SELECT"
+    ],
+    "risk": "low",
+    "approval": "none",
+    "implementationStatus": "catalog_only_no_role_grants",
+    "approvalActor": null
   }
 ]
