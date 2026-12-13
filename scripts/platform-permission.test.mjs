@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluatePalmaPermission, listPalmaPermissions, PALMA_POLICY_VERSION } from "../src/lib/platform/server/permission-policy.mjs";
+import { evaluatePalmaPermission, listPalmaPermissions, PALMA_INITIAL_POLICY_VERSION } from "../src/lib/platform/server/permission-policy.mjs";
 import { createPalmaGrantSnapshot } from "../src/lib/platform/server/grant-snapshot.mjs";
 
 const userId = "user-1";
@@ -24,7 +24,7 @@ const grant = (overrides = {}) => ({
 const snapshot = (grants = [grant()], overrides = {}) => {
   const result = createPalmaGrantSnapshot({
     companyId: companyA,
-    policyVersion: PALMA_POLICY_VERSION,
+    policyVersion: PALMA_INITIAL_POLICY_VERSION,
     loadedAt: now,
     grants,
     ...overrides,
@@ -94,7 +94,9 @@ test("permission engine denies unknown permissions and unavailable or malformed 
   assert.equal(evaluate({ permissionId: "root.all" }).code, "UNKNOWN_PERMISSION");
   assert.equal(evaluate({ grantSnapshot: null }).code, "POLICY_UNAVAILABLE");
   assert.equal(evaluate({ grantSnapshot: { ...snapshot(), grantCount: 99 } }).code, "POLICY_MALFORMED");
-  assert.equal(evaluate({ grantSnapshot: { ...snapshot(), policyVersion: 99 } }).code, "POLICY_VERSION_MISMATCH");
+  assert.equal(evaluate({ grantSnapshot: { ...snapshot(), policyVersion: 0 } }).code, "POLICY_MALFORMED");
+  assert.equal(evaluate({ grantSnapshot: snapshot([grant()], { policyVersion: 2 }) }).allowed, true);
+  assert.equal(evaluate({ grantSnapshot: snapshot([grant()], { policyVersion: 99 }) }).allowed, true);
   assert.equal(evaluate({ grantSnapshot: { ...snapshot(), companyId: companyB } }).code, "POLICY_SCOPE_MISMATCH");
   assert.equal(evaluate({ grantSnapshot: snapshot([grant()], { loadedAt: "2026-12-13T11:59:29.000Z" }) }).code, "POLICY_SNAPSHOT_STALE");
   assert.equal(evaluate({ grantSnapshot: snapshot([grant()], { loadedAt: "2026-12-13T12:00:01.000Z" }) }).code, "POLICY_SNAPSHOT_FROM_FUTURE");
@@ -167,4 +169,10 @@ test("grant snapshot rejects records whose creation or revocation occurs after s
     ...base,
     grants: [grant({ active: false, revokedAt: "2026-12-13T12:00:01.000Z" })],
   }).code, "REVOCATION_AFTER_SNAPSHOT");
+});
+
+test("permission engine accepts monotonically advanced company policy versions", () => {
+  for (const policyVersion of [2, 3, 17, 999]) {
+    assert.equal(evaluate({ grantSnapshot: snapshot([grant()], { policyVersion }) }).allowed, true);
+  }
 });
