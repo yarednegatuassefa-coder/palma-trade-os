@@ -38,13 +38,13 @@ test("task claim and completion are restricted to the assigned actor", () => {
 
 test("maker cannot approve or reject their own request", () => {
   const state = { ...base(), status: "awaiting_approval", version: 2, approval: { requestedBy: "maker-1", status: "pending" } };
-  const result = evaluatePalmaWorkflowCommand({ instance: state, command: command("approve"), actorId: "maker-1", now });
+  const result = evaluatePalmaWorkflowCommand({ instance: state, command: command("approve", { expectedVersion: 2 }), actorId: "maker-1", now });
   assert.equal(result.code, "MAKER_CHECKER_CONFLICT");
 });
 
 test("independent approval completes only a pending approval", () => {
   const state = { ...base(), status: "awaiting_approval", version: 2, approval: { requestedBy: "maker-1", status: "pending" } };
-  const result = evaluatePalmaWorkflowCommand({ instance: state, command: command("approve"), actorId: "checker-1", now });
+  const result = evaluatePalmaWorkflowCommand({ instance: state, command: command("approve", { expectedVersion: 2 }), actorId: "checker-1", now });
   assert.equal(result.nextState.status, "completed");
   assert.equal(result.nextState.approval.decidedBy, "checker-1");
   assert.equal(isPalmaWorkflowTerminal(result.nextState.status), true);
