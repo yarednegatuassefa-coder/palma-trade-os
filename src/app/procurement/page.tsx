@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
 
 type Membership={company_id:string;role:string};
@@ -30,6 +30,7 @@ export default function ProcurementPage(){
  const [requestOpen,setRequestOpen]=useState(false);
  const [supplierOpen,setSupplierOpen]=useState(false);
  const [quoteOpen,setQuoteOpen]=useState(false);
+ const requestIdempotencyKey=useRef<string|null>(null);
 
  const load=useCallback(async(selected?:string)=>{
   setLoading(true);setError("");setCompanyId("");setSuppliers([]);setProducts([]);setRequests([]);setOrders([]);setQuotes([]);
@@ -63,7 +64,7 @@ export default function ProcurementPage(){
   if(purpose.length<8||purpose.length>1000){setError("Purpose must be between 8 and 1,000 characters.");return;}
   if(!decimal(amount)){setError("Enter a positive ETB estimate with no more than two decimal places.");return;}
   setBusy(true);setError("");setNotice("");
-  try{const db=createClient();const {error:insertError}=await db.from("purchase_requests").insert({company_id:companyId,requested_by:userId,purpose,estimated_total:amount,currency:"ETB",status:"draft"});if(insertError)throw insertError;setNotice("Draft purchase request saved. It creates no purchase commitment.");formElement.reset();setRequestOpen(false);await load(companyId);}
+  try{const db=createClient();requestIdempotencyKey.current??=crypto.randomUUID();const {data:createdRequestId,error:insertError}=await db.rpc("palma_create_purchase_request_authenticated",{p_company_id:companyId,p_actor_id:userId,p_purpose:purpose,p_estimated_total:amount,p_currency:"ETB",p_idempotency_key:requestIdempotencyKey.current});if(insertError)throw insertError;if(!createdRequestId)throw new Error("The procurement command returned no request identifier.");requestIdempotencyKey.current=null;setNotice("Draft purchase request saved. It creates no purchase commitment.");formElement.reset();setRequestOpen(false);await load(companyId);}
   catch(err){setError(err instanceof Error?err.message:"Purchase request was not saved.");}
   finally{setBusy(false);}
  }
