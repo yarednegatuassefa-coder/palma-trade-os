@@ -13,6 +13,7 @@ INSERT INTO public.palma_permission_catalog (permission_id, risk, approval_mode)
 ('company.profile.read','low','none'),
 ('procurement.request.create','medium','none'),
 ('procurement.request.update','medium','none'),
+('procurement.request.approve','high','none'),
 ('procurement.request.delete','high','none'),
 ('procurement.purchase_order.create','high','none'),
 ('procurement.purchase_order.update','high','none'),
