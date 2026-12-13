@@ -1,6 +1,7 @@
 """Bounded, read-only PALMA replenishment optimizer."""
 from __future__ import annotations
 import hashlib, json, math, sys
+from importlib.metadata import version as package_version
 from typing import Any
 from ortools.sat.python import cp_model
 
@@ -59,12 +60,13 @@ def validate_request(payload: Any) -> dict[str, Any]:
         name = f"items[{ix}]"
         if not isinstance(item, dict):
             raise InputError(f"{name} must be an object")
-        _keys(item, {"sku_id","location_id","opening_stock_units","demand_units","safety_stock_units","holding_cost_minor_per_unit_period","suppliers"}, name)
+        _keys(item, {"sku_id","location_id","opening_stock_units","storage_capacity_units_per_stock_unit","demand_units","safety_stock_units","holding_cost_minor_per_unit_period","suppliers"}, name)
         sku, location = _text(item["sku_id"], f"{name}.sku_id"), _text(item["location_id"], f"{name}.location_id")
         if (sku, location) in seen:
             raise InputError(f"duplicate SKU/location pair: {sku}/{location}")
         seen.add((sku, location))
         _integer(item["opening_stock_units"], f"{name}.opening_stock_units", 0, 1_000_000)
+        _integer(item["storage_capacity_units_per_stock_unit"], f"{name}.storage_capacity_units_per_stock_unit", 1, 1_000_000)
         _integer(item["holding_cost_minor_per_unit_period"], f"{name}.holding_cost_minor_per_unit_period", 0, 1_000)
         if not isinstance(item["suppliers"], list):
             raise InputError(f"{name}.suppliers must be an array")
@@ -145,7 +147,7 @@ def solve_replenishment(payload: dict[str, Any]) -> dict[str, Any]:
     model.Add(sum(spend_terms) <= available_budget)
     for location, capacities in request["warehouse_capacity_units_by_location_period"].items():
         for t, capacity in enumerate(capacities):
-            model.Add(sum(inventory_vars[(i,t)] for i,item in enumerate(request["items"]) if item["location_id"] == location) <= capacity)
+            model.Add(sum(inventory_vars[(i,t)] * item["storage_capacity_units_per_stock_unit"] for i,item in enumerate(request["items"]) if item["location_id"] == location) <= capacity)
     for i, item in enumerate(request["items"]):
         for t in range(horizon):
             arrivals = [packs * supplier["pack_size_units"] for (ii,_,op),(packs,_,supplier) in order_vars.items() if ii == i and op + supplier["lead_time_periods"] == t]
@@ -162,7 +164,7 @@ def solve_replenishment(payload: dict[str, Any]) -> dict[str, Any]:
     status = solver.Solve(model)
     status_name = solver.StatusName(status).lower()
     status_map = {"optimal":"optimal","feasible":"feasible","infeasible":"infeasible","model_invalid":"model_invalid","unknown":"unknown"}
-    result = {"schema_version":1,"run_model":MODEL_ID,"model_version":MODEL_VERSION,"company_id":request["company_id"],"snapshot_version":request["snapshot_version"],"input_snapshot_hash":snapshot_hash,"solver":"Google OR-Tools CP-SAT","solver_version":__import__("ortools").__version__,"termination_status":status_map.get(status_name,"error"),"recommendations":[],"objective_value_minor":None,"best_bound_minor":None,"optimality_gap":None,"diagnostics":[],"read_only":True}
+    result = {"schema_version":1,"run_model":MODEL_ID,"model_version":MODEL_VERSION,"company_id":request["company_id"],"snapshot_version":request["snapshot_version"],"input_snapshot_hash":snapshot_hash,"solver":"Google OR-Tools CP-SAT","solver_version":package_version("ortools"),"termination_status":status_map.get(status_name,"error"),"recommendations":[],"objective_value_minor":None,"best_bound_minor":None,"optimality_gap":None,"diagnostics":[],"read_only":True}
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         objective = solver.ObjectiveValue()
         rounded = round(objective)
