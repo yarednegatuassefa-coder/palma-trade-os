@@ -15,9 +15,14 @@ export function evaluatePalmaWorkflowCommand({ instance, command, actorId, now }
   if (!Number.isInteger(instance.version) || instance.version < 0) return denied("INVALID_INSTANCE_VERSION");
   if (!Number.isInteger(command.expectedVersion) || command.expectedVersion !== instance.version) return denied("VERSION_CONFLICT");
   if (typeof command.idempotencyKey !== "string" || command.idempotencyKey.trim().length < 12) return denied("INVALID_IDEMPOTENCY_KEY");
-  if (!Array.isArray(instance.processedCommands)) return denied("INVALID_IDEMPOTENCY_STATE");
-
-  if (instance.processedCommands.includes(command.idempotencyKey)) {
+  if (!Array.isArray(instance.commandReceipts)) return denied("INVALID_IDEMPOTENCY_STATE");
+  const fingerprint = JSON.stringify({
+    type: command.type, expectedVersion: command.expectedVersion, taskId: command.taskId ?? null,
+    escalateTo: command.escalateTo ?? null, actorId
+  });
+  const priorReceipt = instance.commandReceipts.find((receipt) => receipt?.key === command.idempotencyKey);
+  if (priorReceipt) {
+    if (priorReceipt.fingerprint !== fingerprint) return denied("IDEMPOTENCY_KEY_REUSED");
     return Object.freeze({ allowed: true, code: "IDEMPOTENT_REPLAY", replayed: true, nextState: copy(instance), event: null });
   }
   if (TERMINAL.has(instance.status)) return denied("WORKFLOW_TERMINAL");
@@ -53,10 +58,10 @@ export function evaluatePalmaWorkflowCommand({ instance, command, actorId, now }
       if (instance.status !== "running" || !task || task.status !== "claimed") return denied("TASK_NOT_COMPLETABLE");
       if (task.assigneeId !== actorId) return denied("TASK_ASSIGNEE_MISMATCH");
       task.status = "completed";
-      task.completedAt = event.occurredAt;
+      task.completedAt = event.occurredAt;\n      task.completedBy = actorId;
       break;
     case "submit_for_approval":
-      if (instance.status !== "running" || !task || task.status !== "completed" || task.approvalRequired !== true) return denied("APPROVAL_NOT_REQUIRED_OR_READY");
+      if (instance.status !== "running" || !task || task.status !== "completed" || task.approvalRequired !== true || task.completedBy !== actorId) return denied("APPROVAL_NOT_REQUIRED_OR_READY");
       next.status = "awaiting_approval";
       next.approval = { requestedBy: actorId, requestedAt: event.occurredAt, status: "pending" };
       break;
@@ -96,7 +101,7 @@ export function evaluatePalmaWorkflowCommand({ instance, command, actorId, now }
 
   next.version = instance.version + 1;
   next.updatedAt = event.occurredAt;
-  next.processedCommands.push(command.idempotencyKey);
+  next.commandReceipts.push({ key: command.idempotencyKey, fingerprint, acceptedAt: event.occurredAt });
   return Object.freeze({ allowed: true, code: "COMMAND_ACCEPTED", replayed: false, nextState: next, event });
 }
 
