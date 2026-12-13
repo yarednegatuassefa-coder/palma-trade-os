@@ -61,7 +61,9 @@ CREATE TABLE public.crm_consent_records (
   evidence_reference text,
   recorded_by uuid NOT NULL REFERENCES auth.users(id),
   recorded_at timestamptz NOT NULL DEFAULT now(),
-  FOREIGN KEY (contact_id,company_id) REFERENCES public.crm_contacts(id,company_id)
+  UNIQUE (id,company_id),
+  FOREIGN KEY (contact_id,company_id) REFERENCES public.crm_contacts(id,company_id),
+  CHECK (length(trim(lawful_basis))>0 AND length(trim(jurisdiction))>0 AND length(trim(policy_version))>0 AND length(trim(evidence_source))>0)
 );
 CREATE INDEX crm_consent_current_lookup_idx
   ON public.crm_consent_records(company_id,contact_id,purpose,channel,recorded_at DESC);
@@ -91,7 +93,7 @@ CREATE TABLE public.crm_campaign_audience (
   evaluated_at timestamptz,
   FOREIGN KEY (campaign_id,company_id) REFERENCES public.crm_campaigns(id,company_id),
   FOREIGN KEY (contact_id,company_id) REFERENCES public.crm_contacts(id,company_id),
-  FOREIGN KEY (consent_record_id) REFERENCES public.crm_consent_records(id),
+  FOREIGN KEY (consent_record_id,company_id) REFERENCES public.crm_consent_records(id,company_id),
   UNIQUE (company_id,campaign_id,contact_id)
 );
 
@@ -180,6 +182,8 @@ CREATE OR REPLACE FUNCTION public.palma_crm_reject_consent_mutation()
 RETURNS trigger LANGUAGE plpgsql SET search_path TO 'pg_catalog','public' AS $$
 BEGIN RAISE EXCEPTION 'CRM consent records are append-only; record a new withdrawal or preference event'; END; $$;
 CREATE TRIGGER crm_consent_records_immutable BEFORE UPDATE OR DELETE ON public.crm_consent_records
+FOR EACH ROW EXECUTE FUNCTION public.palma_crm_reject_consent_mutation();
+CREATE TRIGGER crm_case_events_immutable BEFORE UPDATE OR DELETE ON public.crm_case_events
 FOR EACH ROW EXECUTE FUNCTION public.palma_crm_reject_consent_mutation();
 REVOKE ALL ON FUNCTION public.palma_crm_reject_consent_mutation() FROM PUBLIC,anon,authenticated;
 
