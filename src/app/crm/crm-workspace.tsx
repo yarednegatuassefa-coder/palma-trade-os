@@ -11,6 +11,20 @@ function Feedback({ state }: { state: CrmActionState }) {
   return <p className={state.ok ? "crm-feedback crm-success" : "crm-feedback crm-error"} role="status">{state.message}</p>;
 }
 
+function LeadQualification({
+  companyId, leadId, version,
+}: { companyId: string; leadId: string; version: number }) {
+  const action = qualifyCrmLead.bind(null, companyId);
+  const [state, formAction, pending] = useActionState(action, initial);
+  return <form action={formAction} className="crm-qualify-form">
+    <input type="hidden" name="lead_id" value={leadId} />
+    <input type="hidden" name="version" value={version} />
+    <input name="qualification_notes" maxLength={2000} placeholder="Qualification evidence (optional)" aria-label="Qualification evidence" />
+    <button disabled={pending}>{pending ? "…" : "Qualify"}</button>
+    <Feedback state={state} />
+  </form>;
+}
+
 export function CrmWorkspace({
   companyId,
   accounts,
@@ -95,7 +109,7 @@ export function CrmWorkspace({
         <Feedback state={leadState} />
       </form>
       <div className="crm-record-list">
-        {leads.length ? leads.map(lead => <article key={lead.id}><div><b>{lead.full_name}</b><small>{lead.organisation_name || "Individual prospect"} · {lead.status} · {lead.source}</small></div><time>v{lead.version}</time></article>) : <p className="crm-empty">No leads available in this company scope.</p>}
+        {leads.length ? leads.map(lead => <article key={lead.id}><div><b>{lead.full_name}</b><small>{lead.organisation_name || "Individual prospect"} · {lead.status} · {lead.source}</small></div><div className="crm-lead-actions"><time>v{lead.version}</time>{["new", "working"].includes(lead.status) && <LeadQualification companyId={companyId} leadId={lead.id} version={lead.version} />}</div></article>) : <p className="crm-empty">No leads available in this company scope.</p>}
       </div>
       <p className="crm-lead-note">Qualification is a separately permissioned command. A qualified lead does not automatically create an opportunity, quotation or order.</p>
     </section>
