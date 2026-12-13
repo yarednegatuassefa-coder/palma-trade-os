@@ -1,6 +1,6 @@
 # PALMA OS — Master Capability Map v1
 
-**Purpose:** Define the breadth of PALMA OS without multiplying the canonical product divisions.
+**Purpose:** Define the breadth of PALMA OS while preserving clear first-class product boundaries.
 **Machine-readable source:** `src/lib/platform/capabilities.json`
 **Canonical divisions:** `src/lib/platform/modules.json`
 
@@ -9,12 +9,12 @@
 PALMA OS has three product layers and two cross-cutting experience/solution dimensions:
 
 1. **Shared platform layer:** PALMA Core, Connect, Workflow, Governance, Documents and AI.
-2. **Business application layer:** PALMA ERP, Finance, Commerce and People.
+2. **Business application layer:** PALMA ERP, Finance, Commerce, CRM and People.
 3. **Intelligence layer:** PALMA Intelligence and Analytics.
 4. **Experience and ecosystem dimension:** customer, supplier, employee, partner, management and developer experiences.
 5. **Industry solution dimension:** reusable configurations and capability bundles for target industries.
 
-Experiences and industry packs are not additional core divisions. They are composed from the 12 canonical divisions.
+Experiences and industry packs are not additional product divisions. They are composed from the 13 first-class PALMA divisions.
 
 ## 2. Shared platform service catalogue
 
@@ -52,11 +52,20 @@ Experiences and industry packs are not additional core divisions. They are compo
 
 **Ledger rule:** one authoritative general ledger per legal entity and accounting basis. Finance may be independently deployable in the future, but it must not create a competing ledger alongside ERP.
 
+### PALMA CRM
+- Customer, organisation, account and contact 360° records.
+- Lead capture, qualification, assignment, deduplication and conversion.
+- Opportunity pipelines, stages, value, probability and close-date tracking.
+- Sales activities, meetings, tasks, follow-ups and interaction history.
+- Proposal engagement linked to Commerce's authoritative pricing and quotation records.
+- Segmentation, campaign engagement, consent/preferences, attribution and retention.
+- Customer service cases, complaints, SLAs and escalation history.
+
 ### PALMA Commerce
-- CRM, customer and opportunity management.
-- Sales quotations, orders, pricing and fulfilment.
+- Authoritative price lists, discounts, commercial terms and priced quotations.
+- Sales orders, amendments, fulfilment, delivery, returns and refunds.
 - B2B, online and assisted commerce channels.
-- Customer accounts, returns and after-sales operations.
+- Order execution and hand-off to PALMA Finance.
 
 ### PALMA People
 - Employee and contractor records.
@@ -113,7 +122,7 @@ These are platform-wide requirements, not new divisions. They must be implemente
 
 ## 7. Delivery status and evidence rules
 
-The capability catalogue defines **scope**, not delivery status. The 12-division registry remains the authoritative source for division-level status.
+The capability catalogue defines **scope**, not delivery status. The 13-division registry remains the authoritative source for division-level status.
 
 When implementation begins, each feature must additionally be tracked as one of:
 - **Planned:** no usable implementation.

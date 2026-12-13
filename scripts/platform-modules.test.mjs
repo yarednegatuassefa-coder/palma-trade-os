@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const modules = JSON.parse(readFileSync(new URL("../src/lib/platform/modules.json", import.meta.url), "utf8"));
-const expected = ["core", "erp", "finance", "intelligence", "ai", "workflow", "documents", "commerce", "people", "connect", "governance", "analytics"];
+const expected = ["core", "erp", "finance", "intelligence", "ai", "workflow", "documents", "commerce", "crm", "people", "connect", "governance", "analytics"];
 
 test("PALMA OS registry contains every agreed division exactly once", () => {
   assert.deepEqual(modules.map((entry) => entry.id).sort(), [...expected].sort());
@@ -44,7 +44,7 @@ test("PALMA capability catalogue has valid owners and non-empty feature definiti
 });
 
 test("PALMA OS capability catalogue does not create extra canonical divisions", () => {
-  assert.equal(modules.length, 12);
+  assert.equal(modules.length, 13);
   assert.equal(catalogue.industryPacks.length, 6);
   assert.equal(catalogue.experiences.length, 6);
 });

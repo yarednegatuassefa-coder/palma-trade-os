@@ -192,16 +192,18 @@
       ]
     },
     {
-      "id": "sales-crm",
-      "name": "Sales and customer relationship management",
-      "owner": "commerce",
+      "id": "customer-relationship-management",
+      "name": "Customer relationship management",
+      "owner": "crm",
       "features": [
-        "Lead and opportunity pipeline",
-        "Customer and account master",
-        "Quotations and pricing rules",
-        "Sales orders and order fulfilment",
-        "Returns, refunds and credit notes",
-        "Customer activity and retention"
+        "Customer, organisation, account and contact 360° profiles",
+        "Lead capture, qualification, assignment and deduplication",
+        "Opportunity pipelines, stages, value and close-date tracking",
+        "Sales activities, meetings, tasks, follow-ups and interaction timeline",
+        "Proposal and quotation engagement linked to Commerce pricing authority",
+        "Customer segmentation, lifecycle and retention signals",
+        "Marketing campaigns, attribution and consent/preferences",
+        "Customer service cases, complaints, SLAs and escalation history"
       ]
     },
     {
@@ -368,6 +370,19 @@
         "Investment mandate and restriction tracking",
         "Periodic investment review and evidence"
       ]
+    },
+    {
+      "id": "commerce-sales",
+      "name": "Commercial offers, order management and fulfilment",
+      "owner": "commerce",
+      "features": [
+        "Authoritative price lists, discounts and commercial terms",
+        "Priced quotations and quote revisions",
+        "Sales orders, amendments and order state transitions",
+        "Fulfilment, delivery, returns and refunds",
+        "B2B storefronts, assisted sales and online channels",
+        "Order-to-cash hand-off to PALMA Finance"
+      ]
     }
   ],
   "experiences": [
@@ -451,7 +466,8 @@
       "composes": [
         "procurement",
         "inventory",
-        "sales-crm",
+        "customer-relationship-management",
+        "commerce-sales",
         "accounts-payable",
         "accounts-receivable",
         "accounting-ledger",
@@ -489,7 +505,8 @@
       "id": "hospitality",
       "name": "Hospitality and food service",
       "composes": [
-        "sales-crm",
+        "customer-relationship-management",
+        "commerce-sales",
         "inventory",
         "procurement",
         "people-hr",
@@ -529,7 +546,8 @@
       "id": "professional-services",
       "name": "Professional and technology services",
       "composes": [
-        "sales-crm",
+        "customer-relationship-management",
+        "commerce-sales",
         "projects",
         "people-hr",
         "contracts",
