@@ -156,7 +156,7 @@ RESET request.jwt.claim.sub;
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
-DO $
+DO $$
 BEGIN
   BEGIN
     PERFORM public.palma_decide_purchase_request_authenticated(
@@ -170,13 +170,13 @@ BEGIN
     IF SQLERRM = 'SELF_APPROVAL_DID_NOT_FAIL' THEN RAISE; END IF;
     IF SQLERRM <> 'The purchase-request maker cannot approve or reject their own request' THEN RAISE; END IF;
   END;
-END $;
+END $$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
-DO $
+DO $$
 BEGIN
   BEGIN
     PERFORM public.palma_decide_purchase_request_authenticated(
@@ -190,13 +190,13 @@ BEGIN
     IF SQLERRM = 'NON_FOUNDER_APPROVAL_DID_NOT_FAIL' THEN RAISE; END IF;
     IF SQLERRM <> 'Only an active Founder A may decide a purchase request' THEN RAISE; END IF;
   END;
-END $;
+END $$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '30000000-0000-4000-8000-000000000003';
-DO $
+DO $$
 DECLARE approved_id uuid; retry_id uuid; mismatch_failed boolean := false;
 BEGIN
   BEGIN
@@ -226,7 +226,7 @@ BEGIN
     'approved', 'Reviewed and approved within the submitted estimate.',
     'dddddddd-7777-4888-8888-888888888888'
   );
-  IF approved_id IS DISTINCT FROM current_setting('palma.test_request_id')::uuid::uuid
+  IF approved_id IS DISTINCT FROM current_setting('palma.test_request_id')::uuid
      OR retry_id IS DISTINCT FROM approved_id THEN
     RAISE EXCEPTION 'Approval or its idempotent retry returned the wrong request';
   END IF;
@@ -237,11 +237,11 @@ BEGIN
       AND approved_at IS NOT NULL
       AND approval_notes = 'Reviewed and approved within the submitted estimate.'
   ) THEN RAISE EXCEPTION 'Approved request is missing correct independent decision evidence'; END IF;
-END $;
+END $$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
 
-DO $
+DO $$
 DECLARE receipt_count integer;
 BEGIN
   SELECT count(*) INTO receipt_count FROM public.palma_domain_command_receipts
@@ -250,9 +250,9 @@ BEGIN
     AND command_id = 'procurement.request.approve'
     AND idempotency_key = 'dddddddd-7777-4888-8888-888888888888';
   IF receipt_count <> 1 THEN RAISE EXCEPTION 'Approval command receipt was not recorded exactly once'; END IF;
-END $;
+END $$;
 
-DO $
+DO $$
 DECLARE receipt_count integer;
 BEGIN
   SELECT count(*) INTO receipt_count FROM public.palma_domain_command_receipts
