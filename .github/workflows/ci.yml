@@ -98,6 +98,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_permission_registry_v2_actor_binding.sql
       - name: Apply proposal-only procurement command to disposable registry
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_procurement_request_command_v1.sql
+      - name: Apply proposal-only purchase-request submission command
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_core_procurement_request_submit_v1.sql
       - name: Verify registry actor identity cannot be spoofed
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/permission-registry-actor-binding.sql
       - name: Exercise concurrent permission application in two PostgreSQL sessions
