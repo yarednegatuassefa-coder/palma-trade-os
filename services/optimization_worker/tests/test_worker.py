@@ -8,7 +8,7 @@ def sample_request():
         "planning_horizon_periods":2,"budget_minor":1000,"existing_commitments_minor":0,
         "purchasing_authority_remaining_minor":1000,"max_solver_seconds":5,"warehouse_capacity_units_by_location_period":{"LOC-1":[100,100]},
         "items":[{
-            "sku_id":"SKU-1","location_id":"LOC-1","opening_stock_units":0,
+            "sku_id":"SKU-1","location_id":"LOC-1","opening_stock_units":0,"storage_capacity_units_per_stock_unit":1,
             "demand_units":[5,0],"safety_stock_units":[0,0],
             "holding_cost_minor_per_unit_period":0,
             "suppliers":[{
@@ -93,6 +93,13 @@ class ReplenishmentWorkerTests(unittest.TestCase):
     def test_shared_warehouse_capacity_is_a_hard_constraint(self):
         req=sample_request()
         req["warehouse_capacity_units_by_location_period"]["LOC-1"]=[4,100]
+        result=solve_replenishment(req)
+        self.assertEqual(result["termination_status"],"infeasible")
+
+    def test_storage_volume_conversion_is_used_for_shared_capacity(self):
+        req=sample_request()
+        req["items"][0]["storage_capacity_units_per_stock_unit"]=2
+        req["warehouse_capacity_units_by_location_period"]["LOC-1"]=[9,100]
         result=solve_replenishment(req)
         self.assertEqual(result["termination_status"],"infeasible")
     def test_unverified_supplier_is_rejected(self):
