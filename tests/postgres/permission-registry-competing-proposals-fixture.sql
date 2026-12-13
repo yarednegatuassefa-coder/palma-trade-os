@@ -6,14 +6,14 @@ INSERT INTO public.palma_permission_change_proposals (
 (
   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-  'grant', 'role', 'finance', 'finance.journal.read',
+  'grant', 'role', 'finance', 'finance.journal.approve',
   'allow', 'Competing proposal A at same expected policy version',
   '10000000-0000-4000-8000-000000000001', 5
 ),
 (
   'ffffffff-ffff-4fff-8fff-ffffffffffff',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-  'grant', 'role', 'operations', 'procurement.request.read',
+  'grant', 'role', 'operations', 'documents.record',
   'allow', 'Competing proposal B at same expected policy version',
   '10000000-0000-4000-8000-000000000001', 5
 );
