@@ -18,7 +18,13 @@ WHERE permission_id IN (
   'crm.consent.read','crm.campaign.read'
 );
 
-DO $$
+INSERT INTO public.crm_pipelines(company_id,name,is_default,created_by)
+VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Enterprise Sales',true,'10000000-0000-4000-8000-000000000001');
+INSERT INTO public.crm_pipeline_stages(company_id,pipeline_id,name,stage_order,probability,forecast_category)
+SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',id,'Discovery',1,20,'pipeline'
+FROM public.crm_pipelines WHERE company_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' AND name='Enterprise Sales';
+
+DO $
 DECLARE
   v_account uuid;
   v_contact uuid;
@@ -74,12 +80,10 @@ BEGIN
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',v_lead,1,'Budget and decision-maker confirmed'
   );
 
-  INSERT INTO public.crm_pipelines(company_id,name,is_default,created_by)
-  VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Enterprise Sales',true,'10000000-0000-4000-8000-000000000001')
-  RETURNING id INTO v_pipeline;
-  INSERT INTO public.crm_pipeline_stages(company_id,pipeline_id,name,stage_order,probability,forecast_category)
-  VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',v_pipeline,'Discovery',1,20,'pipeline')
-  RETURNING id INTO v_stage;
+  SELECT id INTO v_pipeline FROM public.crm_pipelines
+   WHERE company_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' AND name='Enterprise Sales';
+  SELECT id INTO v_stage FROM public.crm_pipeline_stages
+   WHERE company_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' AND pipeline_id=v_pipeline AND name='Discovery';
 
   v_opportunity:=public.palma_crm_create_opportunity(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','crm-opportunity-idem-0001',
