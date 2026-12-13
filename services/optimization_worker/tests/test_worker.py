@@ -45,6 +45,29 @@ class ReplenishmentWorkerTests(unittest.TestCase):
                 if best is None or objective < best:
                     best=objective
         self.assertEqual(solver_result["objective_value_minor"],best)
+    def test_selects_lowest_cost_eligible_supplier(self):
+        req=sample_request()
+        expensive=copy.deepcopy(req["items"][0]["suppliers"][0])
+        expensive["supplier_id"]="SUP-2"
+        expensive["unit_cost_minor"]=9
+        req["items"][0]["suppliers"].append(expensive)
+        result=solve_replenishment(req)
+        self.assertEqual(result["termination_status"],"optimal")
+        self.assertEqual({row["supplier_id"] for row in result["recommendations"]},{"SUP-1"})
+
+    def test_shared_warehouse_capacity_aggregates_multiple_skus(self):
+        req=sample_request()
+        second=copy.deepcopy(req["items"][0])
+        second["sku_id"]="SKU-2"
+        second["opening_stock_units"]=4
+        req["items"][0]["opening_stock_units"]=4
+        req["items"][0]["demand_units"]=[0,0]
+        second["demand_units"]=[0,0]
+        req["items"].append(second)
+        req["warehouse_capacity_units_by_location_period"]["LOC-1"]=[7,7]
+        result=solve_replenishment(req)
+        self.assertEqual(result["termination_status"],"infeasible")
+
     def test_infeasible_when_lead_time_misses_horizon(self):
         req=sample_request(); req["items"][0]["suppliers"][0]["lead_time_periods"]=2
         result=solve_replenishment(req)
