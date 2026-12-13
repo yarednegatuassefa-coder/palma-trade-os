@@ -141,7 +141,7 @@ END $$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
 
-DO $
+DO $$
 DECLARE receipt_count integer;
 BEGIN
   SELECT count(*) INTO receipt_count FROM public.palma_domain_command_receipts
@@ -150,7 +150,7 @@ BEGIN
     AND command_id = 'procurement.request.submit'
     AND idempotency_key = '88888888-7777-4888-8888-888888888888';
   IF receipt_count <> 1 THEN RAISE EXCEPTION 'Submission command receipt was not recorded exactly once'; END IF;
-END $;
+END $$;
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
