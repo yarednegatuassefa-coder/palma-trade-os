@@ -58,7 +58,8 @@ export function evaluatePalmaWorkflowCommand({ instance, command, actorId, now }
       if (instance.status !== "running" || !task || task.status !== "claimed") return denied("TASK_NOT_COMPLETABLE");
       if (task.assigneeId !== actorId) return denied("TASK_ASSIGNEE_MISMATCH");
       task.status = "completed";
-      task.completedAt = event.occurredAt;\n      task.completedBy = actorId;
+      task.completedAt = event.occurredAt;
+      task.completedBy = actorId;
       break;
     case "submit_for_approval":
       if (instance.status !== "running" || !task || task.status !== "completed" || task.approvalRequired !== true || task.completedBy !== actorId) return denied("APPROVAL_NOT_REQUIRED_OR_READY");
