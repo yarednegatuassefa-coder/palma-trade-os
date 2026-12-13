@@ -212,7 +212,7 @@ AS $$
 DECLARE v_actor uuid; v_id uuid; v_hash text; v_existing public.crm_command_receipts%ROWTYPE; v_command uuid:=gen_random_uuid();
 BEGIN
   v_actor:=public.palma_crm_assert_permission(p_company_id,'crm.lead.create');
-  v_hash:=encode(digest(jsonb_build_object('full_name',trim(p_full_name),'organisation_name',nullif(trim(p_organisation_name),''),'email',nullif(trim(p_email),''),'phone',nullif(trim(p_phone),''),'source',p_source,'owner_user_id',p_owner_user_id)::text,'sha256'),'hex');
+  v_hash:=encode(extensions.digest(jsonb_build_object('full_name',trim(p_full_name),'organisation_name',nullif(trim(p_organisation_name),''),'email',nullif(trim(p_email),''),'phone',nullif(trim(p_phone),''),'source',p_source,'owner_user_id',p_owner_user_id)::text,'sha256'),'hex');
   INSERT INTO public.crm_command_receipts(company_id,actor_id,command_name,idempotency_key,payload_sha256)
   VALUES(p_company_id,v_actor,'crm.lead.create',p_idempotency_key,v_hash) ON CONFLICT DO NOTHING;
   SELECT * INTO v_existing FROM public.crm_command_receipts WHERE company_id=p_company_id AND actor_id=v_actor AND command_name='crm.lead.create' AND idempotency_key=p_idempotency_key FOR UPDATE;
@@ -254,7 +254,7 @@ AS $$
 DECLARE v_actor uuid; v_id uuid; v_hash text; v_existing public.crm_command_receipts%ROWTYPE; v_command uuid:=gen_random_uuid(); v_probability numeric; v_forecast text;
 BEGIN
   v_actor:=public.palma_crm_assert_permission(p_company_id,'crm.opportunity.create');
-  v_hash:=encode(digest(jsonb_build_object('pipeline_id',p_pipeline_id,'stage_id',p_stage_id,'account_id',p_account_id,'title',trim(p_title),'expected_value',p_expected_value,'currency',upper(p_currency),'primary_contact_id',p_primary_contact_id,'lead_id',p_lead_id,'target_close_date',p_target_close_date,'owner_user_id',p_owner_user_id)::text,'sha256'),'hex');
+  v_hash:=encode(extensions.digest(jsonb_build_object('pipeline_id',p_pipeline_id,'stage_id',p_stage_id,'account_id',p_account_id,'title',trim(p_title),'expected_value',p_expected_value,'currency',upper(p_currency),'primary_contact_id',p_primary_contact_id,'lead_id',p_lead_id,'target_close_date',p_target_close_date,'owner_user_id',p_owner_user_id)::text,'sha256'),'hex');
   INSERT INTO public.crm_command_receipts(company_id,actor_id,command_name,idempotency_key,payload_sha256)
   VALUES(p_company_id,v_actor,'crm.opportunity.create',p_idempotency_key,v_hash) ON CONFLICT DO NOTHING;
   SELECT * INTO v_existing FROM public.crm_command_receipts WHERE company_id=p_company_id AND actor_id=v_actor AND command_name='crm.opportunity.create' AND idempotency_key=p_idempotency_key FOR UPDATE;
@@ -286,7 +286,7 @@ AS $$
 DECLARE v_actor uuid; v_id uuid; v_hash text; v_existing public.crm_command_receipts%ROWTYPE; v_command uuid:=gen_random_uuid();
 BEGIN
   v_actor:=public.palma_crm_assert_permission(p_company_id,'crm.activity.create');
-  v_hash:=encode(digest(jsonb_build_object('activity_type',p_activity_type,'subject',trim(p_subject),'account_id',p_account_id,'contact_id',p_contact_id,'lead_id',p_lead_id,'opportunity_id',p_opportunity_id,'body',p_body,'due_at',p_due_at,'owner_user_id',p_owner_user_id)::text,'sha256'),'hex');
+  v_hash:=encode(extensions.digest(jsonb_build_object('activity_type',p_activity_type,'subject',trim(p_subject),'account_id',p_account_id,'contact_id',p_contact_id,'lead_id',p_lead_id,'opportunity_id',p_opportunity_id,'body',p_body,'due_at',p_due_at,'owner_user_id',p_owner_user_id)::text,'sha256'),'hex');
   INSERT INTO public.crm_command_receipts(company_id,actor_id,command_name,idempotency_key,payload_sha256)
   VALUES(p_company_id,v_actor,'crm.activity.create',p_idempotency_key,v_hash) ON CONFLICT DO NOTHING;
   SELECT * INTO v_existing FROM public.crm_command_receipts WHERE company_id=p_company_id AND actor_id=v_actor AND command_name='crm.activity.create' AND idempotency_key=p_idempotency_key FOR UPDATE;
