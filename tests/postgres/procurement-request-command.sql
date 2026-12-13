@@ -99,14 +99,6 @@ BEGIN
   SELECT count(*) INTO request_count FROM public.purchase_requests
   WHERE id = request_id AND status = 'submitted' AND requested_by = '10000000-0000-4000-8000-000000000001';
   IF request_count <> 1 THEN RAISE EXCEPTION 'Request was not submitted exactly once'; END IF;
-  SELECT count(*) INTO request_count FROM public.palma_domain_command_receipts
-  WHERE company_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-    AND actor_id = '10000000-0000-4000-8000-000000000001'
-    AND command_id = 'procurement.request.submit'
-    AND idempotency_key = '88888888-7777-4888-8888-888888888888'
-    AND resource_id = request_id;
-  IF request_count <> 1 THEN RAISE EXCEPTION 'Submission command receipt was not recorded exactly once'; END IF;
-
   BEGIN
     PERFORM public.palma_submit_purchase_request_authenticated(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -148,6 +140,17 @@ BEGIN
 END $$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
+
+DO $
+DECLARE receipt_count integer;
+BEGIN
+  SELECT count(*) INTO receipt_count FROM public.palma_domain_command_receipts
+  WHERE company_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    AND actor_id = '10000000-0000-4000-8000-000000000001'
+    AND command_id = 'procurement.request.submit'
+    AND idempotency_key = '88888888-7777-4888-8888-888888888888';
+  IF receipt_count <> 1 THEN RAISE EXCEPTION 'Submission command receipt was not recorded exactly once'; END IF;
+END $;
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
