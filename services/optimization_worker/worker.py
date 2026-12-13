@@ -82,7 +82,7 @@ def validate_request(payload: Any) -> dict[str, Any]:
             sn = f"{name}.suppliers[{sx}]"
             if not isinstance(supplier, dict):
                 raise InputError(f"{sn} must be an object")
-            _keys(supplier, {"supplier_id","unit_cost_minor","pack_size_units","minimum_order_units","maximum_order_units","lead_time_periods","fixed_order_cost_minor","capacity_units_by_order_period"}, sn)
+            _keys(supplier, {"supplier_id","eligible_for_sourcing","unit_cost_minor","pack_size_units","minimum_order_units","maximum_order_units","lead_time_periods","fixed_order_cost_minor","capacity_units_by_order_period"}, sn)
             sid = _text(supplier["supplier_id"], f"{sn}.supplier_id")
             if sid in supplier_ids:
                 raise InputError(f"{sn} duplicates supplier_id")
