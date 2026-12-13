@@ -40,8 +40,8 @@ BEGIN
     IF OLD.status <> 'submitted' THEN
       RAISE EXCEPTION 'Only a submitted purchase request may be approved or rejected';
     END IF;
-    IF auth.uid() IS NULL OR NEW.approved_by IS DISTINCT FROM auth.uid() THEN
-      RAISE EXCEPTION 'Decision actor must match the authenticated approver';
+    IF auth.uid() IS NULL THEN
+      RAISE EXCEPTION 'An authenticated decision maker is required';
     END IF;
     IF NOT EXISTS (
       SELECT 1 FROM public.company_memberships m
