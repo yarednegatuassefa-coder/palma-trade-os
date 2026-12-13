@@ -14,3 +14,37 @@ footer>div{align-items:center}
 @media(max-width:900px){.header .brand img{width:160px}}
 @media(max-width:640px){.header .brand img{width:148px;max-width:42vw}footer .foot-brand{max-width:320px}}
 @media(prefers-reduced-motion:reduce){.logo-sheen::after{animation:none;display:none}html{scroll-behavior:auto}}
+
+
+/* PALMA corporate identity redesign — high-contrast Ethiopian enterprise presentation. */
+.palma-corporate{--palma-deep:#102c22;--palma-green:#1f4936;--palma-gold:#c7aa70;--palma-paper:#f2f0e8;background:var(--palma-paper);color:#1c2b23}
+.palma-corporate .header{position:sticky;top:0;z-index:20;min-height:86px;padding:14px clamp(20px,5vw,76px);background:rgba(16,44,34,.97);border-bottom:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px)}
+.palma-corporate .brand img{width:172px;filter:brightness(0) invert(1)}
+.palma-corporate .header nav a{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#e4e9e2}
+.palma-corporate .header nav a:hover{color:var(--palma-gold)}
+.palma-corporate .language{border:1px solid rgba(255,255,255,.22);padding:8px 11px}
+.palma-corporate .language button{color:#e7e8df}
+.palma-corporate .hero{position:relative;min-height:690px;padding:clamp(72px,10vw,140px) clamp(20px,8vw,120px);background:linear-gradient(112deg,#102c22 0%,#1b4332 60%,#2a563d 100%);overflow:hidden}
+.palma-corporate .hero:before{content:"";position:absolute;inset:0 0 0 48%;opacity:.2;background:radial-gradient(circle,#d1b77b 0 1px,transparent 1.8px);background-size:25px 25px;mask-image:linear-gradient(90deg,transparent,black)}
+.palma-corporate .hero-inner{position:relative;z-index:2;max-width:760px}
+.palma-corporate .eyebrow{color:#d5bd88;font-size:9px;letter-spacing:.19em}
+.palma-corporate .palma-hero-index{display:block;margin-bottom:13px;color:#a8c0ad;font:700 9px/1.2 monospace;letter-spacing:.2em}
+.palma-corporate .hero h1{max-width:760px;margin:22px 0;font:clamp(54px,7.5vw,104px)/.94 Georgia,serif;font-weight:400;letter-spacing:-.06em;color:#f4f1e7}
+.palma-corporate .hero .intro{max-width:600px;color:#d1d9d0;font-size:15px;line-height:1.9}
+.palma-corporate .gold-button{background:var(--palma-gold);color:#172d23;border-radius:0;padding:16px 22px;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.palma-corporate .outline-button{border:1px solid rgba(255,255,255,.42);border-radius:0;color:#fff;padding:16px 22px;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.palma-corporate .hero-foot{color:#b7c5b8;font-size:9px;letter-spacing:.2em}
+.palma-corporate .orbit{opacity:.68;transform:scale(1.12);right:clamp(20px,5vw,80px)}
+.palma-corporate .section{padding:clamp(72px,9vw,128px) clamp(20px,8vw,120px)}
+.palma-corporate .section h2{max-width:850px;font:clamp(40px,5.5vw,72px)/1 Georgia,serif;font-weight:400;letter-spacing:-.05em}
+.palma-corporate .section .lead{max-width:720px;font-size:14px;line-height:1.9;color:#68766c}
+.palma-corporate .principles{gap:1px;background:#d8ddd2;border:1px solid #d8ddd2}
+.palma-corporate .principles article{background:#fff;padding:30px}
+.palma-corporate .principles article small,.palma-corporate .cap-grid article small,.palma-corporate .division-grid article small{color:#9b8050;font:700 9px monospace;letter-spacing:.16em}
+.palma-corporate .principles h3,.palma-corporate .cap-grid h3,.palma-corporate .division-grid h3{font-family:Georgia,serif;font-weight:400;letter-spacing:-.02em}
+.palma-corporate .cap-grid article{border:1px solid rgba(255,255,255,.15);padding:26px;background:rgba(255,255,255,.035)}
+.palma-corporate .cap-grid article:hover{background:rgba(199,170,112,.12)}
+.palma-corporate .division-grid article{border:1px solid #dfe2d8;background:#fff;padding:24px}
+.palma-corporate .division-grid article span{color:#927448;font-size:8px;letter-spacing:.16em}
+@media(max-width:800px){.palma-corporate .hero{min-height:0;padding-block:76px}.palma-corporate .orbit{opacity:.22;right:-120px;top:30%}.palma-corporate .header{flex-wrap:wrap;gap:12px}.palma-corporate .header nav{order:3;width:100%;overflow:auto}.palma-corporate .header nav a{white-space:nowrap}}
+@media(max-width:560px){.palma-corporate .hero h1{font-size:clamp(48px,13vw,68px)}.palma-corporate .section{padding:64px 20px}.palma-corporate .principles,.palma-corporate .cap-grid,.palma-corporate .division-grid{grid-template-columns:1fr}}
