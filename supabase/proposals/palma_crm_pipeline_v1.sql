@@ -185,9 +185,9 @@ ALTER TABLE public.crm_opportunity_stage_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_activities ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY crm_pipelines_read ON public.crm_pipelines FOR SELECT TO authenticated
-USING (public.palma_crm_can_read(company_id,'crm.pipeline.manage'));
+USING (public.palma_crm_can_read(company_id,'crm.pipeline.read'));
 CREATE POLICY crm_pipeline_stages_read ON public.crm_pipeline_stages FOR SELECT TO authenticated
-USING (public.palma_crm_can_read(company_id,'crm.pipeline.manage'));
+USING (public.palma_crm_can_read(company_id,'crm.pipeline.read'));
 CREATE POLICY crm_leads_read ON public.crm_leads FOR SELECT TO authenticated
 USING (public.palma_crm_can_read(company_id,'crm.lead.read'));
 CREATE POLICY crm_opportunities_read ON public.crm_opportunities FOR SELECT TO authenticated
@@ -260,6 +260,7 @@ BEGIN
   SELECT * INTO v_existing FROM public.crm_command_receipts WHERE company_id=p_company_id AND actor_id=v_actor AND command_name='crm.opportunity.create' AND idempotency_key=p_idempotency_key FOR UPDATE;
   IF v_existing.payload_sha256<>v_hash THEN RAISE EXCEPTION 'Idempotency key reused with different payload'; END IF;
   IF v_existing.result_id IS NOT NULL THEN RETURN v_existing.result_id; END IF;
+  IF p_owner_user_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.company_memberships WHERE company_id=p_company_id AND user_id=p_owner_user_id AND active) THEN RAISE EXCEPTION 'Opportunity owner must be an active company member'; END IF;
   SELECT probability,forecast_category INTO v_probability,v_forecast FROM public.crm_pipeline_stages
    WHERE id=p_stage_id AND pipeline_id=p_pipeline_id AND company_id=p_company_id AND active;
   IF NOT FOUND THEN RAISE EXCEPTION 'Selected stage is not active in the selected company pipeline'; END IF;
@@ -291,6 +292,7 @@ BEGIN
   SELECT * INTO v_existing FROM public.crm_command_receipts WHERE company_id=p_company_id AND actor_id=v_actor AND command_name='crm.activity.create' AND idempotency_key=p_idempotency_key FOR UPDATE;
   IF v_existing.payload_sha256<>v_hash THEN RAISE EXCEPTION 'Idempotency key reused with different payload'; END IF;
   IF v_existing.result_id IS NOT NULL THEN RETURN v_existing.result_id; END IF;
+  IF p_owner_user_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.company_memberships WHERE company_id=p_company_id AND user_id=p_owner_user_id AND active) THEN RAISE EXCEPTION 'Activity owner must be an active company member'; END IF;
   INSERT INTO public.crm_activities(company_id,activity_type,subject,body,account_id,contact_id,lead_id,opportunity_id,due_at,owner_user_id,created_by)
   VALUES(p_company_id,p_activity_type,trim(p_subject),p_body,p_account_id,p_contact_id,p_lead_id,p_opportunity_id,p_due_at,p_owner_user_id,v_actor)
   RETURNING id INTO v_id;
