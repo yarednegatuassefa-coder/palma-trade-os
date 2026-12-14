@@ -26,6 +26,6 @@ Use only guidance relevant to the task. Project-specific requirements take prece
 - Home is the authoritative source for PAES standards, schemas and validator: https://github.com/yarednegatuassefa-coder/home
 - Keep application source, tests, migrations and deployment configuration in this repository. Do not copy application source into Home.
 - Maintain `.palma/paes.json` as this repository's machine-readable compliance declaration.
-- The `PAES compliance profile` CI job downloads the validator from immutable Home merge commit `cc08a962a7dd6e77156cbd163d88ab4417e811dd`. Review any pin change as a supply-chain and governance change.
+- The `PAES compliance profile` CI job runs the vendored validator in `scripts/paes/validate.mjs`. Its immutable Home source commit and Git blob SHA are recorded in `docs/paes/upstream-validator.md`; review any update as a supply-chain and governance change.
 - A passing profile validator proves only declared structure and artifact presence. It does not prove document quality, security/privacy review completion, test execution, human approval or release readiness.
 - For high-risk changes, follow `docs/paes/review-policy.md` and record change-specific review evidence. Never infer production authorization from CI or PR merge.
