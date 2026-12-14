@@ -23,7 +23,7 @@ Make portfolio engineering requirements measurable in this application repositor
 - No application source code is moved to Home.
 - No production database, migration, data import, environment variable or deployment is changed by this adoption.
 - No new external service or paid dependency is introduced.
-- The validator is pinned to Home merge commit `cc08a962a7dd6e77156cbd163d88ab4417e811dd`; do not change the pin without reviewing the upstream validator change.
+- The validator is vendored from Home merge commit `cc08a962a7dd6e77156cbd163d88ab4417e811dd`; its upstream Git blob SHA and update procedure are recorded in `docs/paes/upstream-validator.md`. Do not change the vendored copy without reviewing the upstream validator change.
 - A passing profile check means structural declarations and artifact references passed. It is not a product quality, security, privacy or release certification.
 
 ## Rollout gates
