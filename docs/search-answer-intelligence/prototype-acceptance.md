@@ -1,6 +1,6 @@
 # PSAI Interactive Prototype — Acceptance Record
 
-**Prototype:** prototypes/search-answer-intelligence/index.html  
+**Prototype:** public/prototypes/search-answer-intelligence/index.html  
 **Specification:** 0.1  
 **Status:** Awaiting owner review  
 **Data:** Synthetic illustrative data only
