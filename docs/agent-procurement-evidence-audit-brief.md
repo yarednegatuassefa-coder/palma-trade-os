@@ -53,3 +53,12 @@ Remove the audit import, UI panel, pure module, tests and task documentation. Th
 - Added the audit tests to `npm run test:procurement`.
 - No supplier, quotation, request, order, accounting, inventory, membership or production data was modified. No schema/RLS migration, model/provider, agent runtime, purchase recommendation, approval or deployment was added.
 - Verification is pending CI on the feature branch.
+
+
+## Verification report
+- **Latest verified commit:** \`0b88317fc30a6b61513771686befdb3cd452c075\`, PR #79.
+- **CI:** all three GitHub Actions jobs passed: \`verify\`, \`postgres-finance-integration\`, and \`postgres-production-baseline-reconstruction\`; Vercel preview comment check passed.
+- **Verify job:** \`npm run lint\`, \`npm run typecheck\`, \`npm test\`, main application build, corporate-site dependency install and build all passed.
+- **Database integration:** disposable PostgreSQL finance invariants and production-baseline reconstruction, two-tenant RLS, permission registry, procurement command, concurrency, rollback and approval serialization tests passed.
+- **Not verified:** No real supplier quote was reviewed; no production database or store/business data was accessed; no owner procurement decision or store acceptance was performed.
+- **Release status:** PR only, open and unmerged. No production migration or deployment.
