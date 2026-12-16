@@ -14,6 +14,11 @@ type OrderRow={id:string;order_number:string;order_date:string;expected_date:str
 type QuoteRow={id:string;supplier_id:string;product_id:string;quoted_unit_cost:string|number;currency:string;minimum_order_qty:string|number|null;lead_time_days:number|null;quote_valid_until:string|null;delivery_cost:string|number;source_document:string|null;verified:boolean;created_at:string};
 const money=(v:string|number)=>new Intl.NumberFormat("en-ET",{style:"currency",currency:"ETB",maximumFractionDigits:2}).format(Number(v)||0);
 const decimal=(v:string)=>/^\d{1,12}(?:\.\d{1,2})?$/.test(v.trim())&&Number(v)>0;
+const addisToday=()=>{
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Addis_Ababa",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const part=(type:string)=>parts.find(item=>item.type===type)?.value||"";
+ return `${part("year")}-${part("month")}-${part("day")}`;
+};
 
 export default function ProcurementPage(){
  const [userId,setUserId]=useState("");
