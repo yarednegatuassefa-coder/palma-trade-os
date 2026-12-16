@@ -84,6 +84,10 @@ The importer can read localStorage only from the browser/device where the author
 
 See [supplier-call transcription and quotation drafts](docs/supplier-call-transcription.md). The current branch adds offline validation only; it does not record or upload audio, call Google, persist transcripts, or create procurement records.
 
+## Procurement evidence audit
+
+The Procurement workspace now includes a deterministic, read-only audit of the currently loaded supplier quotations. It flags missing or expired evidence, unverified quotes, prospect suppliers, missing MOQ/lead time/source references, unsupported currencies and invalid amounts. It does not verify suppliers, rank offers, recommend a purchase or authorize spending. See [Supplier quotation evidence audit](docs/procurement-evidence-audit.md).
+
 ## Authenticated procurement and accounting modules
 
 - `/procurement` reads tenant-scoped purchase requests, supplier prospects, supplier quotations and purchase-order headers.
