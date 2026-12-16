@@ -1,0 +1,34 @@
+# Supplier quotation evidence audit
+
+**Status:** Deterministic, read-only analysis of the quotations currently loaded by the authenticated Procurement workspace. It is not a supplier verification, commercial recommendation or purchase approval.
+
+## What it checks
+
+- Supplier reference exists in the currently loaded company-scoped supplier register.
+- Supplier remains in the known `prospect` state.
+- Product appears in the currently loaded active product catalogue.
+- Quote is marked verified by an authorized human.
+- Validity date is present, a real calendar date and not earlier than the Addis Ababa as-of date.
+- Source reference is recorded.
+- MOQ is a positive numeric quantity.
+- Lead time is a positive whole number of days.
+- Currency is ETB.
+- Quoted unit cost is positive and delivery cost is non-negative.
+
+## Interpretation
+
+- **Blocker:** invalid or expired quote data, unsupported currency, invalid cost, or supplier reference missing from the loaded register. Do not rely on the affected quote for a purchase decision until a human resolves the evidence.
+- **Review:** unverified quote, prospect supplier, missing source reference, missing MOQ/lead time/validity, or product absent from the loaded active catalogue. An authorized reviewer must inspect the source.
+- **No gaps found:** only means that the audited fields are present and pass these deterministic checks. It does not prove supplier identity, quotation authenticity, price competitiveness, demand, product compliance, tax treatment or purchase suitability.
+
+## Data and authority boundaries
+
+- The function is pure and deterministic. It does not call a model, provider, API or database.
+- The UI supplies only the records already loaded through the signed-in Supabase session and existing company RLS.
+- The audit does not persist results, alter supplier/quote status, rank suppliers, calculate a landed cost, recommend a purchase, approve a request, create a PO or authorize spending.
+- It does not see records excluded by the current UI query. Its scope is the currently loaded quotation list.
+- Tests use synthetic fixtures only.
+
+## Verification
+
+Run `npm run test:procurement`, `npm run typecheck`, `npm run lint` and `npm run build`. The full `npm test` suite also includes the procurement audit tests.
