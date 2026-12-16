@@ -32,3 +32,7 @@
 ## Verification
 
 Run `npm run test:procurement`, `npm run typecheck`, `npm run lint` and `npm run build`. The full `npm test` suite also includes the procurement audit tests.
+
+
+## CI evidence
+The audit module, UI typecheck, synthetic procurement test suite, lint and production build passed on PR #79 commit \`0b88317fc30a6b61513771686ecdb3cd452c075\`. Disposable PostgreSQL finance integration and production-baseline reconstruction jobs also passed. This verifies code/build contracts only; it does not verify any real supplier, quotation or purchase decision.
