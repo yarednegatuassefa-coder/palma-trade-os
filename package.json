@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:finance": "node --test src/lib/finance/ledger.test.mjs",
-    "test:procurement": "node --test src/lib/finance/procurement.test.mjs",
+    "test:procurement": "node --test src/lib/finance/procurement.test.mjs src/lib/finance/procurement-evidence-audit.test.mjs",
     "test": "npm run test:finance && npm run test:procurement && npm run test:fieldwork && npm run test:regulatory && npm run test:monitor && npm run test:supplier-call && npm run test:platform && npm run test:principal && npm run test:permission && npm run test:grant-repository && npm run test:permission-catalog-sync",
     "test:fieldwork": "node --test src/lib/fieldwork/mapper.test.mjs",
     "test:regulatory": "node --test src/lib/regulatory/registry.test.mjs",
