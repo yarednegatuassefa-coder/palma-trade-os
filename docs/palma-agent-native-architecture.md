@@ -121,6 +121,8 @@ Record model/provider, prompt and tool versions, policy decision, approval ident
 3. **Governance policy engine:** risk tiers, policy evaluation, approval binding, segregation of duties and immutable action evidence.
 4. **Workflow execution:** approval orchestration, asynchronous jobs, retries, timeouts and compensation.
 5. **First ERP agent tools:** read supplier/item/stock data; draft requisitions; compare quotations; submit for approval. No autonomous payment or journal posting.
+
+Before exposing a capability through PALMA Connect, implement and test deterministic read-only domain analysis that can also serve human operators. The first procurement slice is the supplier quotation evidence audit (`src/lib/finance/procurement-evidence-audit.mjs`): it flags data-quality gaps from already-authorized, company-scoped records, but it does not verify, rank, recommend or authorize. This is a human-facing domain primitive, not an agent endpoint or model integration.
 6. **AI model gateway:** provider adapters, model routing, cost controls and evaluations.
 7. **Expansion:** additional Finance, Commerce and People tools only after each domain has production-grade transaction services.
 
