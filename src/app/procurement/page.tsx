@@ -113,6 +113,7 @@ export default function ProcurementPage(){
 
  const supplierName=(id:string)=>suppliers.find(x=>x.id===id)?.trading_name||suppliers.find(x=>x.id===id)?.legal_name||"Unknown supplier";
  const productName=(id:string)=>products.find(x=>x.id===id)?.name||"Unknown product";
+ const quoteAudit=auditSupplierQuotes({quotes,suppliers,products,asOfDate:addisToday()});
  if(loading)return <main className="module-shell"><section className="module-card"><p className="eyebrow">PALMA / PROCUREMENT</p><h1>Loading company procurement records…</h1></section></main>;
  if(error&&!companyId)return <main className="module-shell"><section className="module-card"><h1>Procurement workspace unavailable</h1><p>{error}</p><a href="/login">Sign in</a></section></main>;
  return <main className="module-shell">
@@ -133,16 +134,14 @@ export default function ProcurementPage(){
    {quotes.length?<div className="module-table-wrap"><table><thead><tr><th>Supplier</th><th>Product</th><th>Unit cost</th><th>MOQ</th><th>Lead time</th><th>Validity</th><th>Verification</th></tr></thead><tbody>{quotes.map(q=><tr key={q.id}><td>{supplierName(q.supplier_id)}</td><td>{productName(q.product_id)}</td><td>{money(q.quoted_unit_cost)}</td><td>{q.minimum_order_qty??"—"}</td><td>{q.lead_time_days??"—"}</td><td>{q.quote_valid_until||"—"}</td><td><span className="module-status">{q.verified?"Verified":"Unverified"}</span></td></tr>)}</tbody></table></div>:<div className="module-empty">No supplier quotations recorded.</div>}
    <div className="module-boundary">
     <b>Supplier evidence audit · read-only</b>
-    <p>Checks the currently loaded quotations as of {addisToday(){'}' }. It identifies missing or expired evidence fields; it does not verify suppliers, rank offers, recommend a purchase or authorize spending.</p>
-    {(() => { const audit = auditSupplierQuotes({ quotes, suppliers, products, asOfDate: addisToday() }); return <>
-     <div className="module-kpis">
-      <div><small>Quotes assessed</small><b>{audit.quoteCount}</b></div>
-      <div><small>Quotes with gaps</small><b>{audit.affectedQuoteCount}</b></div>
-      <div><small>Blocking gaps</small><b>{audit.blockingCount}</b></div>
-      <div><small>Review items</small><b>{audit.reviewCount}</b></div>
+    <p>Checks the currently loaded quotations as of {addisToday()}. It identifies missing or expired evidence fields; it does not verify suppliers, rank offers, recommend a purchase or authorize spending.</p>
+    <div className="module-kpis">
+      <div><small>Quotes assessed</small><b>{quoteAudit.quoteCount}</b></div>
+      <div><small>Quotes with gaps</small><b>{quoteAudit.affectedQuoteCount}</b></div>
+      <div><small>Blocking gaps</small><b>{quoteAudit.blockingCount}</b></div>
+      <div><small>Review items</small><b>{quoteAudit.reviewCount}</b></div>
      </div>
-     {audit.issues.length ? <div className="module-table-wrap"><table><thead><tr><th>Supplier</th><th>Product</th><th>Evidence gap</th><th>Severity</th></tr></thead><tbody>{audit.issues.slice(0,25).map(issue=><tr key={issue.quoteId+":"+issue.code}><td>{supplierName(issue.supplierId)}</td><td>{productName(issue.productId)}</td><td>{issue.message}</td><td><span className="module-status">{issue.severity}</span></td></tr>)}</tbody></table>{audit.issues.length>25&&<p className="module-hint">Showing 25 of {audit.issueCount} evidence gaps.</p>}</div> : <div className="module-empty">{audit.quoteCount?"No field-level gaps found in the loaded quotations. Human verification is still required.":"No quotations are available to audit yet."}</div>}
-    </>; })()}
+     {quoteAudit.issues.length ? <div className="module-table-wrap"><table><thead><tr><th>Supplier</th><th>Product</th><th>Evidence gap</th><th>Severity</th></tr></thead><tbody>{quoteAudit.issues.slice(0,25).map(issue=><tr key={issue.quoteId+":"+issue.code}><td>{supplierName(issue.supplierId)}</td><td>{productName(issue.productId)}</td><td>{issue.message}</td><td><span className="module-status">{issue.severity}</span></td></tr>)}</tbody></table>{quoteAudit.issues.length>25&&<p className="module-hint">Showing 25 of {quoteAudit.issueCount} evidence gaps.</p>}</div> : <div className="module-empty">{quoteAudit.quoteCount?"No field-level gaps found in the loaded quotations. Human verification is still required.":"No quotations are available to audit yet."}</div>}
    </div>
   </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PROCUREMENT / 03</p><h2>Purchase orders</h2><p>Existing order headers are visible, but order-line persistence and receiving are not yet implemented.</p></div></div>
