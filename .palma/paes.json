@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "standardVersion": "1.0.0",
+  "project": {
+    "id": "palma-trade-os",
+    "name": "Palma Trade OS",
+    "repository": "yarednegatuassefa-coder/palma-trade-os",
+    "owner": "Palma Tech Solutions, Trading & Ventures P.L.C.",
+    "type": "application",
+    "riskTier": "high"
+  },
+  "controls": [
+    {
+      "id": "lifecycle.discovery",
+      "disposition": "required",
+      "artifact": "README.md"
+    },
+    {
+      "id": "lifecycle.specification",
+      "disposition": "required",
+      "artifact": "docs/enterprise-product-blueprint.md"
+    },
+    {
+      "id": "lifecycle.prototype",
+      "disposition": "not-applicable",
+      "reason": "Repository-wide governance adoption is not a user-facing feature; prototype requirements are assessed per feature."
+    },
+    {
+      "id": "lifecycle.engineering-plan",
+      "disposition": "required",
+      "artifact": "docs/paes/implementation-plan.md"
+    },
+    {
+      "id": "lifecycle.verification",
+      "disposition": "required",
+      "artifact": "docs/paes/verification-plan.md"
+    },
+    {
+      "id": "lifecycle.release-readiness",
+      "disposition": "required",
+      "artifact": "docs/paes/release-readiness.md"
+    },
+    {
+      "id": "governance.agent-instructions",
+      "disposition": "required",
+      "artifact": "AGENTS.md"
+    },
+    {
+      "id": "governance.review-policy",
+      "disposition": "required",
+      "artifact": "docs/paes/review-policy.md"
+    },
+    {
+      "id": "governance.release-controls",
+      "disposition": "required",
+      "artifact": ".github/workflows/ci.yml"
+    }
+  ],
+  "exceptions": []
+}

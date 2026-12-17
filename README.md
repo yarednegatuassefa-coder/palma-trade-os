@@ -99,3 +99,8 @@ The production schema still lacks purchase-order lines, goods-receipt headers/li
 ## Production migration inventory
 
 See [the production migration inventory](docs/production-migration-inventory.md). The listed migrations have already been applied to the current production project; do not reapply them. The original pre-migration schema baseline still needs to be reconstructed and validated before this repository can provision a fresh Supabase project from zero.
+## Portfolio engineering compliance
+
+This repository adopts PAES-001 and PAES-002 from the central [Home governance repository](https://github.com/yarednegatuassefa-coder/home). The machine-readable declaration is `.palma/paes.json`; the Home-derived, provenance-recorded validator runs as a dedicated job in [CI](.github/workflows/ci.yml).
+
+See [implementation plan](docs/paes/implementation-plan.md), [verification plan](docs/paes/verification-plan.md), [review policy](docs/paes/review-policy.md) and [release readiness gates](docs/paes/release-readiness.md). A green profile check is structural evidence only—not a security certification or production release approval.

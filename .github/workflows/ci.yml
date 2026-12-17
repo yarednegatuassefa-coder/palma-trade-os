@@ -122,3 +122,17 @@ jobs:
       - name: Validate database snapshot with PALMA Core TypeScript contract
         run: node scripts/validate-permission-snapshot.mjs /tmp/palma-permission-snapshot.json
 
+  paes-compliance:
+    name: PAES compliance profile
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check vendored validator syntax
+        run: node --check scripts/paes/validate.mjs
+      - name: Validate repository PAES profile
+        run: node scripts/paes/validate.mjs --root "$GITHUB_WORKSPACE" --manifest .palma/paes.json
