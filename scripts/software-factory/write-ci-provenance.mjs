@@ -26,20 +26,24 @@ function buildProvenance(env, generatedAt = new Date().toISOString()) {
   };
 }
 
+function safeCell(value) {
+  return String(value).replace(/[|\r\n\x00-\x1f]/g, " ").replace(/`/g, "\\`");
+}
+
 function renderSummary(record) {
   return [
     "## CI provenance",
     "",
     "| Field | Value |",
     "|---|---|",
-    "| Repository | " + record.repository + " |",
-    "| Commit | \`" + record.commit_sha + "\` |",
-    "| Ref | " + record.ref + " |",
-    "| Workflow | " + record.workflow + " |",
-    "| Event | " + record.event_name + " |",
-    "| Verify job | " + record.job_status + " |",
-    "| Run | " + record.run_url + " |",
-    "| Generated (UTC) | " + record.generated_at_utc + " |",
+    "| Repository | " + safeCell(record.repository) + " |",
+    "| Commit | `" + safeCell(record.commit_sha) + "` |",
+    "| Ref | " + safeCell(record.ref) + " |",
+    "| Workflow | " + safeCell(record.workflow) + " |",
+    "| Event | " + safeCell(record.event_name) + " |",
+    "| Verify job | " + safeCell(record.job_status) + " |",
+    "| Run | " + safeCell(record.run_url) + " |",
+    "| Generated (UTC) | " + safeCell(record.generated_at_utc) + " |",
     "",
     "This record contains GitHub Actions provenance only; it contains no application/customer telemetry or secret values.",
     ""
