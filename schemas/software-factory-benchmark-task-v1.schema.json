@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:palma:schemas:software-factory-benchmark-task-v1",
+  "title": "PALMA Coding-Agent Benchmark Task v1 (agent-visible)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "task_id",
+    "title",
+    "category",
+    "instruction",
+    "non_goals",
+    "environment",
+    "scope",
+    "execution",
+    "evaluator_profile_id",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^PALMA-[A-Z0-9-]{3,40}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 120
+    },
+    "category": {
+      "enum": [
+        "erp_workflow",
+        "financial_integrity",
+        "database_tenant_isolation",
+        "security_regression",
+        "frontend_accessibility",
+        "regulatory_documentation",
+        "testing_defect_repair"
+      ]
+    },
+    "instruction": {
+      "type": "string",
+      "minLength": 30,
+      "maxLength": 8000
+    },
+    "non_goals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 500
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runtime",
+        "runtime_version",
+        "package_manager",
+        "install_command",
+        "base_commit"
+      ],
+      "properties": {
+        "runtime": {
+          "enum": [
+            "node",
+            "python",
+            "go",
+            "java",
+            "other"
+          ]
+        },
+        "runtime_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "package_manager": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "install_command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "base_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed_paths",
+        "forbidden_paths",
+        "max_changed_files"
+      ],
+      "properties": {
+        "allowed_paths": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "forbidden_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "max_changed_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timeout_minutes",
+        "network_policy",
+        "agent_permissions",
+        "visible_checks"
+      ],
+      "properties": {
+        "timeout_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        },
+        "network_policy": {
+          "const": "disabled"
+        },
+        "agent_permissions": {
+          "enum": [
+            "read_write_workspace_only"
+          ]
+        },
+        "visible_checks": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "lint",
+              "typecheck",
+              "build"
+            ]
+          }
+        }
+      }
+    },
+    "evaluator_profile_id": {
+      "type": "string",
+      "pattern": "^EVAL-[A-Z0-9-]{3,40}$"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classification",
+        "fixture_provenance"
+      ],
+      "properties": {
+        "classification": {
+          "enum": [
+            "synthetic",
+            "public"
+          ]
+        },
+        "fixture_provenance": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+        }
+      }
+    }
+  }
+}
