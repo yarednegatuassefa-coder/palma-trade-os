@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
-import { auditSupplierQuotes } from "../../lib/finance/procurement-evidence-audit.mjs";
+import { auditSupplierQuotes, summarizeSupplierQuotePrices } from "../../lib/finance/procurement-evidence-audit.mjs";
 
 type Membership={company_id:string;role:string};
 type Supplier={id:string;legal_name:string;trading_name:string|null;status:string};
@@ -119,6 +119,7 @@ export default function ProcurementPage(){
  const supplierName=(id:string)=>suppliers.find(x=>x.id===id)?.trading_name||suppliers.find(x=>x.id===id)?.legal_name||"Unknown supplier";
  const productName=(id:string)=>products.find(x=>x.id===id)?.name||"Unknown product";
  const quoteAudit=auditSupplierQuotes({quotes,suppliers,products,asOfDate:addisToday()});
+ const quoteComparison=summarizeSupplierQuotePrices({quotes,asOfDate:addisToday()});
  if(loading)return <main className="module-shell"><section className="module-card"><p className="eyebrow">PALMA / PROCUREMENT</p><h1>Loading company procurement records…</h1></section></main>;
  if(error&&!companyId)return <main className="module-shell"><section className="module-card"><h1>Procurement workspace unavailable</h1><p>{error}</p><a href="/login">Sign in</a></section></main>;
  return <main className="module-shell">
@@ -147,6 +148,12 @@ export default function ProcurementPage(){
       <div><small>Review items</small><b>{quoteAudit.reviewCount}</b></div>
      </div>
      {quoteAudit.issues.length ? <div className="module-table-wrap"><table><thead><tr><th>Supplier</th><th>Product</th><th>Evidence gap</th><th>Severity</th></tr></thead><tbody>{quoteAudit.issues.slice(0,25).map(issue=><tr key={issue.quoteId+":"+issue.code}><td>{supplierName(issue.supplierId)}</td><td>{productName(issue.productId)}</td><td>{issue.message}</td><td><span className="module-status">{issue.severity}</span></td></tr>)}</tbody></table>{quoteAudit.issues.length>25&&<p className="module-hint">Showing 25 of {quoteAudit.issueCount} evidence gaps.</p>}</div> : <div className="module-empty">{quoteAudit.quoteCount?"No field-level gaps found in the loaded quotations. Human verification is still required.":"No quotations are available to audit yet."}</div>}
+   </div>
+   <div className="module-boundary">
+    <b>Quoted unit-price dispersion · read-only</b>
+    <p>Compares the newest current ETB quotation per supplier for each product. Expired, undated, non-ETB and invalid-price records are excluded. Unverified quotations remain visible in the comparison and are counted separately. This is descriptive price evidence, not a supplier ranking or purchase recommendation.</p>
+    {quoteComparison.groups.length ? <div className="module-table-wrap"><table><thead><tr><th>Product</th><th>Suppliers</th><th>Current quotes</th><th>ETB / unit range</th><th>Spread</th><th>Unverified</th></tr></thead><tbody>{quoteComparison.groups.map(group=><tr key={group.productId}><td>{productName(group.productId)}</td><td>{group.supplierCount}</td><td>{group.comparableQuoteCount}</td><td>{group.minimumUnitPriceMinor===null?"—":money(Number(group.minimumUnitPriceMinor)/100)+" – "+money(Number(group.maximumUnitPriceMinor)/100)}</td><td>{group.comparisonReady?money(Number(group.spreadMinor)/100)+" · "+group.spreadPercent:"Insufficient suppliers"}</td><td>{group.unverifiedCount}</td></tr>)}</tbody></table></div> : <div className="module-empty">No product-linked quotations are available for comparison.</div>}
+    <p className="module-hint">{quoteComparison.comparableProductCount} product groups have quotes from at least two distinct suppliers. The comparison uses only the currently loaded company-scoped records as of {addisToday()}.</p>
    </div>
   </section>
   <section className="module-section"><div className="module-section-head"><div><p className="eyebrow">PROCUREMENT / 03</p><h2>Purchase orders</h2><p>Existing order headers are visible, but order-line persistence and receiving are not yet implemented.</p></div></div>

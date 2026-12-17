@@ -94,3 +94,98 @@ test("rejects malformed collection and as-of date inputs", () => {
   assert.throws(() => auditSupplierQuotes({ quotes: {}, suppliers, products, asOfDate }), /must be arrays/);
   assert.throws(() => auditSupplierQuotes({ quotes: [], suppliers, products, asOfDate: "2026-02-30" }), /valid YYYY-MM-DD/);
 });
+
+import { summarizeSupplierQuotePrices } from "./procurement-evidence-audit.mjs";
+
+const priceQuote = (overrides = {}) => ({
+  id: "quote-1",
+  supplier_id: "supplier-1",
+  product_id: "product-1",
+  quoted_unit_cost: "125.50",
+  currency: "ETB",
+  quote_valid_until: "2026-12-31",
+  created_at: "2026-12-10T10:00:00.000Z",
+  verified: true,
+  ...overrides,
+});
+
+test("price comparison reports exact ETB range across distinct suppliers without ranking", () => {
+  const result = summarizeSupplierQuotePrices({
+    quotes: [
+      priceQuote({ id: "quote-a", supplier_id: "supplier-a", quoted_unit_cost: "125.50" }),
+      priceQuote({ id: "quote-b", supplier_id: "supplier-b", quoted_unit_cost: "130.00", verified: false }),
+    ],
+    asOfDate,
+  });
+  const group = result.groups[0];
+  assert.equal(result.comparableProductCount, 1);
+  assert.equal(group.comparisonReady, true);
+  assert.equal(group.supplierCount, 2);
+  assert.equal(group.minimumUnitPriceMinor, "12550");
+  assert.equal(group.maximumUnitPriceMinor, "13000");
+  assert.equal(group.spreadMinor, "450");
+  assert.equal(group.spreadPercent, "3.59%");
+  assert.equal(group.unverifiedCount, 1);
+  assert.equal(group.supplierRankingProduced, false);
+  assert.equal(group.purchaseRecommendationMade, false);
+});
+
+test("only the newest current quote per supplier enters the comparison", () => {
+  const result = summarizeSupplierQuotePrices({
+    quotes: [
+      priceQuote({ id: "old", supplier_id: "supplier-a", quoted_unit_cost: "100.00", created_at: "2026-12-01T10:00:00.000Z" }),
+      priceQuote({ id: "new", supplier_id: "supplier-a", quoted_unit_cost: "110.00", created_at: "2026-12-12T10:00:00.000Z" }),
+      priceQuote({ id: "other", supplier_id: "supplier-b", quoted_unit_cost: "120.00" }),
+    ],
+    asOfDate,
+  });
+  const group = result.groups[0];
+  assert.equal(group.eligibleQuoteCount, 3);
+  assert.equal(group.comparableQuoteCount, 2);
+  assert.equal(group.supersededQuoteCount, 1);
+  assert.equal(group.minimumUnitPriceMinor, "11000");
+  assert.equal(group.maximumUnitPriceMinor, "12000");
+});
+
+test("expired, undated, unsupported-currency and malformed-price quotes are excluded", () => {
+  const result = summarizeSupplierQuotePrices({
+    quotes: [
+      priceQuote({ id: "expired", supplier_id: "supplier-a", quote_valid_until: "2026-12-16" }),
+      priceQuote({ id: "undated", supplier_id: "supplier-b", quote_valid_until: null }),
+      priceQuote({ id: "fx", supplier_id: "supplier-c", currency: "USD" }),
+      priceQuote({ id: "bad-price", supplier_id: "supplier-d", quoted_unit_cost: "1,250.00" }),
+    ],
+    asOfDate,
+  });
+  const group = result.groups[0];
+  assert.equal(group.recordedQuoteCount, 4);
+  assert.equal(group.eligibleQuoteCount, 0);
+  assert.equal(group.excludedQuoteCount, 4);
+  assert.equal(group.comparisonReady, false);
+  assert.equal(group.minimumUnitPriceMinor, null);
+});
+
+test("validity through the as-of date is current and one supplier is not a comparison", () => {
+  const result = summarizeSupplierQuotePrices({
+    quotes: [priceQuote({ quote_valid_until: asOfDate })],
+    asOfDate,
+  });
+  assert.equal(result.comparableProductCount, 0);
+  assert.equal(result.groups[0].eligibleQuoteCount, 1);
+  assert.equal(result.groups[0].supplierCount, 1);
+  assert.equal(result.groups[0].comparisonReady, false);
+});
+
+test("comparison groups are deterministic and malformed inputs are rejected", () => {
+  const result = summarizeSupplierQuotePrices({
+    quotes: [
+      priceQuote({ product_id: "z-product", supplier_id: "supplier-z" }),
+      priceQuote({ product_id: "a-product", supplier_id: "supplier-a" }),
+    ],
+    asOfDate,
+  });
+  assert.deepEqual(result.groups.map((group) => group.productId), ["a-product", "z-product"]);
+  assert.throws(() => summarizeSupplierQuotePrices({ quotes: {}, asOfDate }), /must be an array/);
+  assert.throws(() => summarizeSupplierQuotePrices({ quotes: [], asOfDate: "2026-02-30" }), /valid YYYY-MM-DD/);
+});
+

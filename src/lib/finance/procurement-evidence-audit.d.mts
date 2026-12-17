@@ -10,6 +10,7 @@ export interface AuditQuote {
   delivery_cost?: string | number | null;
   source_document?: string | null;
   verified?: boolean;
+  created_at?: string;
 }
 export interface AuditSupplier {
   id: string;
@@ -46,3 +47,35 @@ export function auditSupplierQuotes(options: {
   products?: AuditProduct[];
   asOfDate: string;
 }): SupplierQuoteAudit;
+
+export interface SupplierQuotePriceRange {
+  productId: string;
+  recordedQuoteCount: number;
+  eligibleQuoteCount: number;
+  comparableQuoteCount: number;
+  supplierCount: number;
+  supersededQuoteCount: number;
+  excludedQuoteCount: number;
+  unverifiedCount: number;
+  minimumUnitPriceMinor: string | null;
+  maximumUnitPriceMinor: string | null;
+  spreadMinor: string;
+  spreadBasisPoints: string;
+  spreadPercent: string;
+  comparisonReady: boolean;
+  currency: "ETB";
+  requiresHumanReview: true;
+  supplierRankingProduced: false;
+  purchaseRecommendationMade: false;
+}
+export interface SupplierQuotePriceSummary {
+  asOfDate: string;
+  productCount: number;
+  comparableProductCount: number;
+  groups: readonly SupplierQuotePriceRange[];
+}
+export function summarizeSupplierQuotePrices(options: {
+  quotes?: AuditQuote[];
+  asOfDate: string;
+}): SupplierQuotePriceSummary;
+

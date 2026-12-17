@@ -108,3 +108,124 @@ export function auditSupplierQuotes({ quotes = [], suppliers = [], products = []
     purchaseAuthorized: false,
   });
 }
+
+const etbMinor = (value) => {
+  const raw = typeof value === "number" && Number.isFinite(value)
+    ? String(value)
+    : typeof value === "string" ? value.trim() : "";
+  const match = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(raw);
+  if (!match) return null;
+  const fraction = (match[2] ?? "").padEnd(2, "0");
+  const amount = BigInt(match[1]) * 100n + BigInt(fraction || "0");
+  return amount > 0n ? amount : null;
+};
+
+const percentFromBasisPoints = (basisPoints) => {
+  const whole = basisPoints / 100n;
+  const fraction = String(basisPoints % 100n).padStart(2, "0");
+  return whole.toString() + "." + fraction + "%";
+};
+
+/**
+ * Describes the current ETB unit-price range for each product.
+ * It uses only current, valid quotations and keeps the newest current quote
+ * per supplier. It does not rank suppliers or recommend a purchase.
+ */
+export function summarizeSupplierQuotePrices({ quotes = [], asOfDate } = {}) {
+  if (!Array.isArray(quotes)) throw new TypeError("quotes must be an array");
+  if (!validDate(asOfDate)) throw new TypeError("asOfDate must be a valid YYYY-MM-DD date");
+
+  const groups = new Map();
+  for (const quote of quotes) {
+    const productId = typeof quote?.product_id === "string" ? quote.product_id : "";
+    if (!productId) continue;
+    if (!groups.has(productId)) {
+      groups.set(productId, {
+        productId,
+        recordedQuoteCount: 0,
+        eligible: [],
+        excludedQuoteCount: 0,
+      });
+    }
+    const group = groups.get(productId);
+    group.recordedQuoteCount += 1;
+
+    const priceMinor = etbMinor(quote?.quoted_unit_cost);
+    const validUntil = typeof quote?.quote_valid_until === "string" ? quote.quote_valid_until : "";
+    if (
+      typeof quote?.supplier_id !== "string" ||
+      !quote.supplier_id ||
+      quote?.currency !== "ETB" ||
+      priceMinor === null ||
+      !validDate(validUntil) ||
+      validUntil < asOfDate
+    ) {
+      group.excludedQuoteCount += 1;
+      continue;
+    }
+
+    group.eligible.push({
+      supplierId: quote.supplier_id,
+      quoteId: String(quote?.id ?? ""),
+      createdAt: typeof quote?.created_at === "string" ? quote.created_at : "",
+      priceMinor,
+      verified: quote?.verified === true,
+    });
+  }
+
+  const results = [...groups.values()].sort((a, b) => a.productId.localeCompare(b.productId)).map((group) => {
+    const latestBySupplier = new Map();
+    for (const quote of group.eligible) {
+      const previous = latestBySupplier.get(quote.supplierId);
+      if (
+        !previous ||
+        quote.createdAt > previous.createdAt ||
+        (quote.createdAt === previous.createdAt && quote.quoteId > previous.quoteId)
+      ) {
+        latestBySupplier.set(quote.supplierId, quote);
+      }
+    }
+
+    const selected = [...latestBySupplier.values()];
+    const prices = selected.map((quote) => quote.priceMinor);
+    let minimum = null;
+    let maximum = null;
+    for (const price of prices) {
+      if (minimum === null || price < minimum) minimum = price;
+      if (maximum === null || price > maximum) maximum = price;
+    }
+    const spread = minimum === null || maximum === null ? 0n : maximum - minimum;
+    const spreadBasisPoints = minimum === null
+      ? 0n
+      : (spread * 10000n + minimum / 2n) / minimum;
+
+    return Object.freeze({
+      productId: group.productId,
+      recordedQuoteCount: group.recordedQuoteCount,
+      eligibleQuoteCount: group.eligible.length,
+      comparableQuoteCount: selected.length,
+      supplierCount: selected.length,
+      supersededQuoteCount: group.eligible.length - selected.length,
+      excludedQuoteCount: group.excludedQuoteCount,
+      unverifiedCount: selected.filter((quote) => !quote.verified).length,
+      minimumUnitPriceMinor: minimum?.toString() ?? null,
+      maximumUnitPriceMinor: maximum?.toString() ?? null,
+      spreadMinor: spread.toString(),
+      spreadBasisPoints: spreadBasisPoints.toString(),
+      spreadPercent: percentFromBasisPoints(spreadBasisPoints),
+      comparisonReady: selected.length >= 2,
+      currency: "ETB",
+      requiresHumanReview: true,
+      supplierRankingProduced: false,
+      purchaseRecommendationMade: false,
+    });
+  });
+
+  return Object.freeze({
+    asOfDate,
+    productCount: results.length,
+    comparableProductCount: results.filter((item) => item.comparisonReady).length,
+    groups: Object.freeze(results),
+  });
+}
+
