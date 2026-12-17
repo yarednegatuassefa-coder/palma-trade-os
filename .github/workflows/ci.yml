@@ -95,8 +95,12 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211145000_palma_atomic_goods_receipt_creation_v1.sql
       - name: Apply atomic supplier invoice intake workflow
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211150000_palma_atomic_supplier_invoice_creation_v1.sql
+      - name: Apply configurable effective-dated purchasing authority policies
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211170000_palma_configurable_purchase_authority_v1.sql
       - name: Verify initiative aggregation and delegated authority caps
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-authority-envelope-invariants.sql
+      - name: Verify policy versioning, Founder A activation and immutable approval snapshots
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-authority-policy-invariants.sql
       - name: Verify concurrent initiative and monthly authority limits
         run: bash tests/postgres/purchase-authority-concurrency.sh
       - name: Verify PO totals, partial receipts and immutable stock posting
