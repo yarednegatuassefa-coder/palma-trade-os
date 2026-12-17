@@ -26,7 +26,7 @@
 - Requires an active membership in the requested company, resolved by `resolvePalmaCompanyContext`.
 - Company-scoped queries use the caller's RLS-bound Supabase session.
 - Unauthenticated: HTTP 401, `UNAUTHENTICATED`.
-- Membership absent: HTTP 403, `COMPANY_ACCESS_DENIED`.
+- No active membership or no membership for the requested company: HTTP 403, `COMPANY_ACCESS_DENIED`.
 - Identity/membership lookup unavailable: HTTP 503, `IDENTITY_UNAVAILABLE`.
 
 ### Data contract
