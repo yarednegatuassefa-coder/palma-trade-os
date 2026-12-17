@@ -22,3 +22,9 @@ The 630-style library is for requested videos and moving scenes—not a default 
 ## Scope and approvals
 
 Use only guidance relevant to the task. Project-specific requirements take precedence over shared portfolio guidance. Skill availability does not authorize dependencies, paid services, external accounts, production access, data transfer, migrations, publication or deployment. Record verification evidence and unresolved risks in the project's existing durable records.
+
+
+## Portfolio agentic engineering lifecycle
+- Follow [PAES-001 — Portfolio Agentic Engineering Lifecycle](https://github.com/yarednegatuassefa-coder/home/blob/main/standards/agentic-engineering-lifecycle.md) for substantial new products, major features, redesigns and cross-cutting changes.
+- Use the shared templates for project specifications, prototype acceptance, bounded engineering milestones and release readiness: [Home templates](https://github.com/yarednegatuassefa-coder/home/tree/main/templates).
+- Preserve this repository's domain-specific instructions and production safeguards. PAES-001 supplements them; it does not authorize production access, migrations, merge or deployment.
