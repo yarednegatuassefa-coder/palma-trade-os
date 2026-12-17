@@ -52,9 +52,17 @@ export async function GET(
     return errorResponse(400, "INVALID_COMPANY_ID", "A valid company identifier is required.");
   }
 
-  const resolution = await resolvePalmaCompanyContext(companyId);
-  if (resolution.status === "unauthenticated" || resolution.status === "no-active-membership") {
+  let resolution;
+  try {
+    resolution = await resolvePalmaCompanyContext(companyId);
+  } catch {
+    return errorResponse(503, "IDENTITY_UNAVAILABLE", "PALMA could not verify identity and company membership.");
+  }
+  if (resolution.status === "unauthenticated") {
     return errorResponse(401, "UNAUTHENTICATED", "Sign in with an active PALMA account.");
+  }
+  if (resolution.status === "no-active-membership" || resolution.status === "company-not-authorized") {
+    return errorResponse(403, "COMPANY_ACCESS_DENIED", "You do not have active access to this company.");
   }
   if (resolution.status === "company-not-authorized") {
     return errorResponse(403, "COMPANY_ACCESS_DENIED", "You do not have active access to this company.");
