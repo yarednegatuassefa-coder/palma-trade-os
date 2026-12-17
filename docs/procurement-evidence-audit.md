@@ -36,3 +36,14 @@ Run `npm run test:procurement`, `npm run typecheck`, `npm run lint` and `npm run
 
 ## CI evidence
 The audit module, UI typecheck, synthetic procurement test suite, lint and production build passed on PR #79 commit \`0b88317fc30a6b61513771686ecdb3cd452c075\`. Disposable PostgreSQL finance integration and production-baseline reconstruction jobs also passed. This verifies code/build contracts only; it does not verify any real supplier, quotation or purchase decision.
+
+## Quoted unit-price dispersion
+
+The Procurement workspace also displays a descriptive ETB unit-price range by product. It uses only the newest current quotation per supplier, where the quote has a valid, non-expired validity date, ETB currency and a positive unit price. It excludes expired, undated, non-ETB and malformed-price records.
+
+- Multiple quotes from one supplier are reduced to that supplier's newest current quote.
+- Unverified quotes remain visible but are counted separately; they are not treated as verified evidence.
+- A range is shown only when at least two distinct suppliers have eligible current quotes.
+- The spread is arithmetic description only. It does not rank suppliers, adjust for differing MOQ, delivery terms, quality, payment terms or tax, recommend a purchase, or authorize spend.
+- Results are limited to the quotation rows already loaded by the authenticated company-scoped workspace.
+
