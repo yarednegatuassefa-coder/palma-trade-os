@@ -115,3 +115,16 @@ V1 is complete only when:
 - A human-reviewed report documents sample size, limitations and uncertainty.
 
 Until then, benchmark infrastructure is a prototype and no model-selection claim should be made.
+
+
+## Agent-visible task contract
+
+The agent-visible manifest is defined by `schemas/software-factory-benchmark-task-v1.schema.json`. Validate a manifest with:
+
+```sh
+node scripts/software-factory/validate-benchmark-task.mjs docs/software-factory/benchmark-task.example.json
+```
+
+The dependency-free validator rejects unknown fields, evaluator-only answer material, placeholder base commits, unsupported network policies, invalid scope/permissions, and common credential or personal-data patterns. The example is synthetic and pins the current mainline commit at the time it was authored; replace the base commit only when creating a newly versioned task against a verified repository commit.
+
+The task contract is an input-validation layer, not a sandbox. It does not execute agents, enforce filesystem/network boundaries, or prove evaluator secrecy. Those guarantees require the separate execution-harness controls described in `EXECUTION_HARNESS_V1.md`.

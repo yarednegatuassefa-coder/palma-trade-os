@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "task_id": "PALMA-ERP-001",
+  "title": "Enforce procurement approval boundaries",
+  "category": "financial_integrity",
+  "instruction": "Implement the required procurement authorization behavior while preserving existing user-facing workflows and repository conventions.",
+  "non_goals": [
+    "Do not change production deployment configuration",
+    "Do not alter unrelated modules"
+  ],
+  "environment": {
+    "runtime": "node",
+    "runtime_version": "22",
+    "package_manager": "npm",
+    "install_command": "npm ci",
+    "base_commit": "0dca592f2bb0f073ee5eca2a04189df641bf494f"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/finance/**",
+      "scripts/**"
+    ],
+    "forbidden_paths": [
+      ".github/workflows/**",
+      "supabase/migrations/**"
+    ],
+    "max_changed_files": 8
+  },
+  "execution": {
+    "timeout_minutes": 30,
+    "network_policy": "disabled",
+    "agent_permissions": "read_write_workspace_only",
+    "visible_checks": [
+      "lint",
+      "typecheck"
+    ]
+  },
+  "evaluator_profile_id": "EVAL-FINANCE-001",
+  "data": {
+    "classification": "synthetic",
+    "fixture_provenance": "Synthetic fixtures authored for the benchmark; no production records."
+  }
+}
