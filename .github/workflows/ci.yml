@@ -2,7 +2,7 @@ name: Palma Control Tower CI
 on:
   pull_request:
   push:
-    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls]
+    branches: [main, feat/database-backed-commercial-fieldwork, test/free-postgres-integration-ci, feat/erp-governance-and-ledger-controls, 'feat/procurement-*']
 permissions:
   contents: read
 jobs:
