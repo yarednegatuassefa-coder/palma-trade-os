@@ -42,6 +42,7 @@ ALTER TABLE public.purchase_authority_policies ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.purchase_authority_policies FROM anon,authenticated;
 GRANT SELECT,INSERT ON public.purchase_authority_policies TO authenticated;
 REVOKE UPDATE,DELETE ON public.purchase_authority_policies FROM authenticated;
+GRANT UPDATE ON public.purchase_authority_policies TO authenticated;
 DROP POLICY IF EXISTS purchase_authority_policy_founder_a_update ON public.purchase_authority_policies;
 CREATE POLICY purchase_authority_policy_member_read ON public.purchase_authority_policies
 FOR SELECT TO authenticated USING (EXISTS (

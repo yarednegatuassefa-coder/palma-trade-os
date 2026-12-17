@@ -12,6 +12,16 @@ BEGIN
   END IF;
 END $activation_function_privileges$;
 
+DO $policy_table_privileges$
+BEGIN
+  IF NOT has_table_privilege('authenticated','public.purchase_authority_policies','UPDATE') THEN
+    RAISE EXCEPTION 'Authenticated users need UPDATE privilege so RLS can constrain Founder A policy activation';
+  END IF;
+  IF has_table_privilege('authenticated','public.purchase_authority_policies','DELETE') THEN
+    RAISE EXCEPTION 'Purchasing policy rows must not be deletable by authenticated users';
+  END IF;
+END $policy_table_privileges$;
+
 -- The migration seeds launch controls as data, not as constants in the PO trigger.
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 DO $launch_policy$
