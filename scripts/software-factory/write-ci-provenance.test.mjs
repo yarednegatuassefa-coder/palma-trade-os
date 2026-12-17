@@ -41,3 +41,10 @@ test("renders a compact summary with the immutable commit and run link", () => {
   assert.match(summary, /actions\/runs\/123456/);
   assert.match(summary, /no application\/customer telemetry/);
 });
+
+test("escapes untrusted ref text before placing it in the Markdown summary", () => {
+  const record = buildProvenance({ ...env, GITHUB_REF: "refs/heads/test|injected\n|row" });
+  const summary = renderSummary(record);
+  assert.doesNotMatch(summary, /test\|injected/);
+  assert.equal((summary.match(/\| Field \| Value \|/g) || []).length, 1);
+});
