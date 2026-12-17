@@ -13,15 +13,21 @@
     "guardrail_metrics": []
   },
   "baseline": {
+    "measurement_status": "unavailable",
     "value": null,
     "measurement_window": "Not measured yet",
     "source": "Unavailable",
     "sample_size": null,
-    "limitations": ["Replace placeholders with observed evidence; do not infer values."]
+    "limitations": [
+      "Replace placeholders with observed evidence; do not infer values."
+    ]
   },
   "risk": {
     "data_classification": "synthetic",
-    "allowed_data_sources": ["Synthetic fixtures", "Public repository metadata"],
+    "allowed_data_sources": [
+      "Synthetic fixtures",
+      "Public repository metadata"
+    ],
     "risk_tier": "low",
     "human_approver": null
   },
@@ -50,4 +56,4 @@
     "reuse": [],
     "avoid": []
   }
-}
+}\n
