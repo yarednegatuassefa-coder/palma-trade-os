@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 
 const required = {
   root: ["schema_version", "experiment_id", "created_at_utc", "repository", "commit_sha", "environment", "hypothesis", "baseline", "risk", "budget", "decision_criteria", "verification", "outcome", "learning"],
@@ -68,21 +69,27 @@ function validate(record) {
   return errors;
 }
 
-const file = process.argv[2];
-if (!file) {
-  process.stderr.write("Usage: node scripts/software-factory/validate-experiment-ledger.mjs <record.json>\n");
-  process.exit(2);
-}
-try {
-  const record = JSON.parse(await readFile(file, "utf8"));
-  const errors = validate(record);
-  if (errors.length) {
-    process.stderr.write("Experiment record invalid:\n" + errors.map((e) => "- " + e).join("\n") + "\n");
-    process.exit(1);
+async function main() {
+  const file = process.argv[2];
+  if (!file) {
+    process.stderr.write("Usage: node scripts/software-factory/validate-experiment-ledger.mjs <record.json>\\n");
+    process.exitCode = 2;
+    return;
   }
-  process.stdout.write("Experiment record valid: " + record.experiment_id + "\n");
-} catch (error) {
-  process.stderr.write("Unable to validate experiment record: " + error.message + "\n");
-  process.exit(1);
+  try {
+    const record = JSON.parse(await readFile(file, "utf8"));
+    const errors = validate(record);
+    if (errors.length) {
+      process.stderr.write("Experiment record invalid:\\n" + errors.map((e) => "- " + e).join("\\n") + "\\n");
+      process.exitCode = 1;
+      return;
+    }
+    process.stdout.write("Experiment record valid: " + record.experiment_id + "\\n");
+  } catch (error) {
+    process.stderr.write("Unable to validate experiment record: " + error.message + "\\n");
+    process.exitCode = 1;
+  }
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
 export { validate };
