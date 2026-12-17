@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://palma.example/schemas/software-factory-experiment-v1.schema.json",
+  "$id": "urn:palma:schemas:software-factory-experiment-v1",
   "title": "PALMA Software Factory Experiment Record v1",
   "type": "object",
   "additionalProperties": false,
