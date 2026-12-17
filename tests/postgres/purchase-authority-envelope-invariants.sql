@@ -74,6 +74,7 @@ VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','55555555-5555-4555-8555-55555555
         'other-company','Other company initiative','RLS isolation fixture for a separate legal company.',1000);
 INSERT INTO public.suppliers(id,company_id,supplier_code,legal_name)
 VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','55555555-5555-4555-8555-555555555555','CI-SUP-2','Other Company Supplier');
+UPDATE public.suppliers SET status='active' WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 INSERT INTO public.purchase_commitment_groups(company_id,authority_envelope_id,group_key,purpose,approved_budget)
 VALUES ('55555555-5555-4555-8555-555555555555','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         'other-company-group','Separate legal company related purchase group.',500);
@@ -106,6 +107,7 @@ END $cross_company_write$;
 -- Seed Palma's supplier master before any purchase orders are created.
 INSERT INTO public.suppliers(id,company_id,supplier_code,legal_name)
 VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','22222222-2222-4222-8222-222222222222','CI-SUP-1','CI Supplier One');
+UPDATE public.suppliers SET status='active' WHERE id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 -- Seed the second legal company across the core operational and finance tables.
 SELECT set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444', false);
@@ -412,5 +414,38 @@ BEGIN
     IF SQLERRM='TEST FAILURE: Founder B exceeded ETB 10,000 monthly cap' THEN RAISE; END IF;
   END;
 END $$;
+
+-- New operational suppliers are quarantined until Founder A or Finance approves them.
+SELECT set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', false);
+INSERT INTO public.suppliers(company_id,supplier_code,legal_name)
+VALUES ('22222222-2222-4222-8222-222222222222','CI-PENDING-1','Pending Supplier Review');
+DO $supplier_pending$
+DECLARE v_status text;
+BEGIN
+  SELECT status INTO v_status FROM public.suppliers WHERE supplier_code='CI-PENDING-1';
+  IF v_status IS DISTINCT FROM 'pending_review' THEN
+    RAISE EXCEPTION 'New supplier must start pending review; got %',v_status;
+  END IF;
+  BEGIN
+    UPDATE public.suppliers SET status='active' WHERE supplier_code='CI-PENDING-1';
+    RAISE EXCEPTION 'TEST FAILURE: Founder B approved a supplier';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='TEST FAILURE: Founder B approved a supplier' THEN RAISE; END IF;
+  END;
+  SELECT status INTO v_status FROM public.suppliers WHERE supplier_code='CI-PENDING-1';
+  IF v_status IS DISTINCT FROM 'pending_review' THEN
+    RAISE EXCEPTION 'Rejected supplier approval unexpectedly changed status';
+  END IF;
+END $supplier_pending$;
+SELECT set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', false);
+UPDATE public.suppliers SET status='active' WHERE supplier_code='CI-PENDING-1';
+DO $supplier_approved$
+DECLARE v_status text;
+BEGIN
+  SELECT status INTO v_status FROM public.suppliers WHERE supplier_code='CI-PENDING-1';
+  IF v_status IS DISTINCT FROM 'active' THEN
+    RAISE EXCEPTION 'Founder A supplier approval did not activate supplier';
+  END IF;
+END $supplier_approved$;
 
 RESET ROLE;
