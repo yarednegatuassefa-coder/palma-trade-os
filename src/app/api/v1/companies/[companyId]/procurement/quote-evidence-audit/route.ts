@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { auditSupplierQuotes } from "@/lib/finance/procurement-evidence-audit.mjs";
-import { resolvePalmaCompanyContext } from "@/lib/platform/server/principal";
-import { createClient } from "@/lib/supabase/server";
+import { auditSupplierQuotes } from "../../../../../../../lib/finance/procurement-evidence-audit.mjs";
+import { resolvePalmaCompanyContext } from "../../../../../../../lib/platform/server/principal";
+import { createClient } from "../../../../../../../lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -66,6 +66,9 @@ export async function GET(
   }
   if (resolution.status === "company-not-authorized") {
     return errorResponse(403, "COMPANY_ACCESS_DENIED", "You do not have active access to this company.");
+  }
+  if (resolution.status === "authentication-unavailable" || resolution.status === "membership-unavailable") {
+    return errorResponse(503, "IDENTITY_UNAVAILABLE", "PALMA could not verify identity and company membership.");
   }
   if (resolution.status !== "authorized") {
     return errorResponse(503, "IDENTITY_UNAVAILABLE", "PALMA could not verify identity and company membership.");
