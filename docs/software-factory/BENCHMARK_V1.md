@@ -115,3 +115,21 @@ V1 is complete only when:
 - A human-reviewed report documents sample size, limitations and uncertainty.
 
 Until then, benchmark infrastructure is a prototype and no model-selection claim should be made.
+
+
+## Agent-visible task contract (implementation increment)
+
+- Versioned contract: `schemas/software-factory-benchmark-task-v1.schema.json`.
+- Example: `docs/software-factory/benchmark-task.example.json`.
+- Dependency-free validator: `scripts/software-factory/validate-benchmark-task.mjs`.
+- Tests: `scripts/software-factory/validate-benchmark-task.test.mjs`.
+
+The agent-visible task contract intentionally contains no source PR, reference patch, solution commit, hidden-test path or answer-bearing evaluator metadata. It exposes only the pinned base commit, task instructions, non-goals, scope, execution limits, an opaque evaluator profile ID and synthetic/public fixture provenance. Evaluator-only provenance and reference materials must be stored separately and must never be mounted into the agent workspace.
+
+Run the validator:
+
+```sh
+node scripts/software-factory/validate-benchmark-task.mjs docs/software-factory/benchmark-task.example.json
+```
+
+The example's all-zero base commit is a placeholder and must be replaced with a real pinned base commit before use. The validator checks structure, allowed categories, scope consistency, execution limits, evaluator-only field leakage and common credential/PII patterns. These checks are guardrails, not a security boundary; execution isolation must be enforced by the harness.
