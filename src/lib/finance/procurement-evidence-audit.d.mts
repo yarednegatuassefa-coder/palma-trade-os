@@ -10,6 +10,7 @@ export interface AuditQuote {
   delivery_cost?: string | number | null;
   source_document?: string | null;
   verified?: boolean;
+  created_at?: string;
 }
 export interface AuditSupplier {
   id: string;
