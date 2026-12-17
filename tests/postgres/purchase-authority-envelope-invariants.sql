@@ -2,7 +2,7 @@
 -- Test-only fixture helper: every valid Palma purchase-order header gets a
 -- persisted line so the production approval guard is exercised on final schema.
 CREATE OR REPLACE FUNCTION public.ci_add_purchase_order_line()
-RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $
+RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $ci$
 BEGIN
   IF NEW.company_id='22222222-2222-4222-8222-222222222222' AND NEW.subtotal>0 THEN
     INSERT INTO public.purchase_order_lines(company_id,purchase_order_id,line_number,product_id,ordered_quantity,unit_price)
@@ -10,7 +10,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$ci$;
 DROP TRIGGER IF EXISTS ci_purchase_order_line_helper ON public.purchase_orders;
 CREATE TRIGGER ci_purchase_order_line_helper
 AFTER INSERT ON public.purchase_orders
