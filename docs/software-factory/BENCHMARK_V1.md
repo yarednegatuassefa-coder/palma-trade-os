@@ -133,3 +133,25 @@ node scripts/software-factory/validate-benchmark-task.mjs docs/software-factory/
 ```
 
 The example's all-zero base commit is a placeholder and must be replaced with a real pinned base commit before use. The validator checks structure, allowed categories, scope consistency, execution limits, evaluator-only field leakage and common credential/PII patterns. These checks are guardrails, not a security boundary; execution isolation must be enforced by the harness.
+
+
+## Evaluator-only validity evidence (implementation increment)
+
+The evaluator-only evidence contract is versioned at `schemas/software-factory-benchmark-validity-evidence-v1.schema.json`. An illustrative record is at `docs/software-factory/benchmark-validity-evidence.example.json`.
+
+Run the deterministic evidence validator:
+
+```sh
+node scripts/software-factory/validate-benchmark-validity.mjs docs/software-factory/benchmark-validity-evidence.example.json
+```
+
+The validator requires:
+- distinct baseline and reference execution IDs;
+- baseline and reference commits matching their declared provenance;
+- identical pinned acceptance-suite SHA-256 digest and environment fingerprint;
+- at least one executed acceptance test in each run;
+- a baseline assertion failure, with no infrastructure error;
+- a fully passing reference run, with no infrastructure error;
+- timezone-aware evaluation timestamp and strict field allowlists.
+
+This validator checks the evaluator's recorded evidence; it does not execute tests, authenticate the runner, prove that the suite was hidden from the agent, or establish sandbox isolation. The example record is illustrative only and is not evidence that any real PALMA task has passed validity evaluation. Evaluator evidence and hidden test material must remain outside the agent-visible workspace and must be access-controlled by the future harness.
