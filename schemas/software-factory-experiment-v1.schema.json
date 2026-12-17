@@ -4,100 +4,351 @@
   "title": "PALMA Software Factory Experiment Record v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "experiment_id", "created_at_utc", "repository", "commit_sha", "environment", "hypothesis", "baseline", "risk", "budget", "decision_criteria", "verification", "outcome", "learning"],
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "created_at_utc",
+    "repository",
+    "commit_sha",
+    "environment",
+    "hypothesis",
+    "baseline",
+    "risk",
+    "budget",
+    "decision_criteria",
+    "verification",
+    "outcome",
+    "learning"
+  ],
   "properties": {
-    "schema_version": { "const": 1 },
-    "experiment_id": { "type": "string", "minLength": 1 },
-    "created_at_utc": { "type": "string", "format": "date-time" },
-    "repository": { "type": "string", "minLength": 1 },
-    "commit_sha": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
-    "pull_request": { "type": ["string", "null"] },
-    "environment": { "enum": ["local", "ci", "staging", "production"] },
+    "schema_version": {
+      "const": 1
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commit_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "pull_request": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "environment": {
+      "enum": [
+        "local",
+        "ci",
+        "staging",
+        "production"
+      ]
+    },
     "hypothesis": {
-      "type": "object", "additionalProperties": false,
-      "required": ["problem", "proposed_change", "primary_metric"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "problem",
+        "proposed_change",
+        "primary_metric",
+        "guardrail_metrics"
+      ],
       "properties": {
-        "problem": { "type": "string", "minLength": 1 },
-        "proposed_change": { "type": "string", "minLength": 1 },
-        "primary_metric": { "type": "string", "minLength": 1 },
-        "guardrail_metrics": { "type": "array", "items": { "type": "string" } }
+        "problem": {
+          "type": "string",
+          "minLength": 1
+        },
+        "proposed_change": {
+          "type": "string",
+          "minLength": 1
+        },
+        "primary_metric": {
+          "type": "string",
+          "minLength": 1
+        },
+        "guardrail_metrics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "baseline": {
-      "type": "object", "additionalProperties": false,
-      "required": ["value", "measurement_window", "source", "sample_size"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "measurement_status",
+        "value",
+        "measurement_window",
+        "source",
+        "sample_size"
+      ],
       "properties": {
+        "measurement_status": {
+          "enum": [
+            "observed",
+            "derived",
+            "unavailable"
+          ]
+        },
         "value": {},
-        "measurement_window": { "type": "string", "minLength": 1 },
-        "source": { "type": "string", "minLength": 1 },
-        "sample_size": { "type": ["integer", "null"], "minimum": 0 },
-        "limitations": { "type": "array", "items": { "type": "string" } }
+        "measurement_window": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sample_size": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "risk": {
-      "type": "object", "additionalProperties": false,
-      "required": ["data_classification", "allowed_data_sources", "risk_tier", "human_approver"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data_classification",
+        "allowed_data_sources",
+        "risk_tier",
+        "human_approver"
+      ],
       "properties": {
-        "data_classification": { "enum": ["public", "internal", "confidential", "restricted", "synthetic"] },
-        "allowed_data_sources": { "type": "array", "items": { "type": "string" } },
-        "risk_tier": { "enum": ["low", "medium", "high", "critical"] },
-        "human_approver": { "type": ["string", "null"] }
+        "data_classification": {
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted",
+            "synthetic"
+          ]
+        },
+        "allowed_data_sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "risk_tier": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "human_approver": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "budget": {
-      "type": "object", "additionalProperties": false,
-      "required": ["max_wall_clock_minutes", "max_calls", "max_spend", "actual_cost"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_wall_clock_minutes",
+        "max_calls",
+        "max_spend",
+        "actual_cost"
+      ],
       "properties": {
-        "max_wall_clock_minutes": { "type": ["number", "null"], "minimum": 0 },
-        "max_calls": { "type": ["integer", "null"], "minimum": 0 },
-        "max_spend": { "type": ["number", "null"], "minimum": 0 },
+        "max_wall_clock_minutes": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max_calls": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max_spend": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
         "actual_cost": {
-          "type": ["object", "null"], "additionalProperties": false,
-          "required": ["amount", "currency", "provider", "billing_window", "method"],
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "amount",
+            "currency",
+            "provider",
+            "model",
+            "billing_window",
+            "method"
+          ],
           "properties": {
-            "amount": { "type": "number", "minimum": 0 },
-            "currency": { "type": "string", "minLength": 3 },
-            "provider": { "type": "string", "minLength": 1 },
-            "billing_window": { "type": "string", "minLength": 1 },
-            "method": { "enum": ["provider_reported", "invoice", "manual_record"] }
+            "amount": {
+              "type": "number",
+              "minimum": 0
+            },
+            "currency": {
+              "type": "string",
+              "minLength": 3
+            },
+            "provider": {
+              "type": "string",
+              "minLength": 1
+            },
+            "model": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "billing_window": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "enum": [
+                "provider_reported",
+                "invoice",
+                "manual_record"
+              ]
+            }
           }
         }
       }
     },
     "decision_criteria": {
-      "type": "object", "additionalProperties": false,
-      "required": ["success_threshold", "failure_threshold", "stop_conditions"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "success_threshold",
+        "failure_threshold",
+        "stop_conditions"
+      ],
       "properties": {
-        "success_threshold": { "type": "string", "minLength": 1 },
-        "failure_threshold": { "type": "string", "minLength": 1 },
-        "stop_conditions": { "type": "array", "items": { "type": "string" } }
+        "success_threshold": {
+          "type": "string",
+          "minLength": 1
+        },
+        "failure_threshold": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stop_conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "verification": {
-      "type": "object", "additionalProperties": false,
-      "required": ["checks_run", "evidence_links"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checks_run",
+        "evidence_links"
+      ],
       "properties": {
-        "checks_run": { "type": "array", "items": { "type": "string" } },
-        "evidence_links": { "type": "array", "items": { "type": "string" } }
+        "checks_run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence_links": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "outcome": {
-      "type": "object", "additionalProperties": false,
-      "required": ["result", "decision", "measured_outcome"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result",
+        "decision",
+        "measured_outcome"
+      ],
       "properties": {
-        "result": { "enum": ["SUPPORTED", "REJECTED", "INCONCLUSIVE", "NOT RUN"] },
-        "decision": { "enum": ["ACCEPT", "REVISE", "ROLLBACK", "ARCHIVE", "PENDING"] },
-        "measured_outcome": { "type": "string" }
+        "result": {
+          "enum": [
+            "SUPPORTED",
+            "REJECTED",
+            "INCONCLUSIVE",
+            "NOT RUN"
+          ]
+        },
+        "decision": {
+          "enum": [
+            "ACCEPT",
+            "REVISE",
+            "ROLLBACK",
+            "ARCHIVE",
+            "PENDING"
+          ]
+        },
+        "measured_outcome": {
+          "type": "string"
+        }
       }
     },
     "learning": {
-      "type": "object", "additionalProperties": false,
-      "required": ["what_was_learned", "reuse", "avoid"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "what_was_learned",
+        "reuse",
+        "avoid"
+      ],
       "properties": {
-        "what_was_learned": { "type": "string" },
-        "reuse": { "type": "array", "items": { "type": "string" } },
-        "avoid": { "type": "array", "items": { "type": "string" } }
+        "what_was_learned": {
+          "type": "string"
+        },
+        "reuse": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "avoid": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     }
   }
-}
+}\n
