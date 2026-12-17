@@ -77,6 +77,32 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/finance-invariants.sql
       - name: Verify immutable audit and inventory controls
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/governance-invariants.sql
+      - name: Apply company-scoped supplier master migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211105000_palma_supplier_master_v1.sql
+      - name: Apply initiative purchasing authority migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211110000_palma_purchase_initiative_authority_v1.sql
+      - name: Apply related-transaction group authority migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211115000_palma_related_transaction_groups_v1.sql
+      - name: Apply purchase-order lines and goods-receiving migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211120000_palma_purchase_order_receiving_v1.sql
+      - name: Apply supplier invoice matching and AP proposal migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211130000_palma_supplier_invoice_three_way_match_v1.sql
+      - name: Enforce tenant isolation for procurement headers
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211135000_palma_procurement_tenant_rls_v1.sql
+      - name: Apply atomic purchase-order creation workflow
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211140000_palma_atomic_purchase_order_creation_v1.sql
+      - name: Apply atomic goods-receipt creation workflow
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211145000_palma_atomic_goods_receipt_creation_v1.sql
+      - name: Apply atomic supplier invoice intake workflow
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211150000_palma_atomic_supplier_invoice_creation_v1.sql
+      - name: Verify initiative aggregation and delegated authority caps
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-authority-envelope-invariants.sql
+      - name: Verify concurrent initiative and monthly authority limits
+        run: bash tests/postgres/purchase-authority-concurrency.sh
+      - name: Verify PO totals, partial receipts and immutable stock posting
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-order-receiving-invariants.sql
+      - name: Verify supplier invoice matching, AP and valuation proposals
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/supplier-invoice-match-invariants.sql
   postgres-production-baseline-reconstruction:
     runs-on: ubuntu-latest
     services:

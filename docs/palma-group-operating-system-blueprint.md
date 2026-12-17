@@ -320,3 +320,7 @@ Section 2.6 is expanded by the dedicated [Agribusiness & Agricultural Infrastruc
 This is an approved target capability, not a statement that Palma currently holds agricultural licences, owns farms or equipment, has supplier/customer contracts, or operates an agribusiness. The initial commercial model is asset-light distribution and systems integration, subject to market validation, licensing, budget and delegated-authority approvals.
 
 The strategy also establishes evidence standards for conflicting crop-production estimates, FX and corridor risk controls, product traceability and safety, market-validation gates, and ERP requirements. It does not displace the master delivery sequence or authorise immediate capital expenditure.
+
+## Advanced procurement release boundary
+
+The supplier master, delegated purchase authority, related-transaction groups, purchase-order lines, goods receiving, three-way invoice matching and AP/landed-cost proposal workflows are being rebuilt behind the `NEXT_PUBLIC_PALMA_PROCUREMENT_V2_ENABLED` feature gate. The advanced routes remain disabled by default; existing procurement is retained. CI validates migrations on disposable PostgreSQL only. No production migration, approval, inventory posting, AP posting or payment is authorised by a code merge or deployment.

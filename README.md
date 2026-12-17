@@ -103,3 +103,8 @@ The production schema still lacks purchase-order lines, goods-receipt headers/li
 ## Production migration inventory
 
 See [the production migration inventory](docs/production-migration-inventory.md). The listed migrations have already been applied to the current production project; do not reapply them. The original pre-migration schema baseline still needs to be reconstructed and validated before this repository can provision a fresh Supabase project from zero.
+
+
+## Advanced procurement release boundary
+
+The advanced procurement workspace is available in source as `/procurement-v2`, `/receiving` and `/payables`, guarded by `NEXT_PUBLIC_PALMA_PROCUREMENT_V2_ENABLED=true`. The flag defaults to off. The existing `/procurement` route remains unchanged. The supplier master, purchase-authority, purchase-order/receiving and supplier-invoice/AP migrations are tested in disposable PostgreSQL CI only; they are not applied to production. Do not enable the flag until a reconstructed staging database passes the migration and RLS/concurrency suite, production schema and migration history are reconciled, a verified backup/recovery plan exists, and the production migration window is explicitly approved.

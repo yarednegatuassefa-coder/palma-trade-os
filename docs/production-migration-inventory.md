@@ -21,3 +21,21 @@ This inventory records migration files already applied to the Palma-ERP-Producti
 - The fieldwork idempotency migration is also already recorded in production.
 - The original pre-migration schema baseline (the pre-existing tables, policies, functions and triggers) is not yet reconstructed as a reproducible baseline. This inventory is therefore not a complete fresh-project bootstrap.
 - Before using a fresh Supabase project, reconstruct and validate that baseline in a disposable environment. Do not infer that an empty database can be provisioned by applying only these nine migrations.
+
+## Advanced procurement migrations — pending controlled release
+
+The following migrations are in source control and exercised only against disposable PostgreSQL in CI. They are **not recorded as applied to production**:
+
+| Version | Migration |
+|---|---|
+| 20261211105000 | palma_supplier_master_v1 |
+| 20261211110000 | palma_purchase_initiative_authority_v1 |
+| 20261211115000 | palma_related_transaction_groups_v1 |
+| 20261211120000 | palma_purchase_order_receiving_v1 |
+| 20261211130000 | palma_supplier_invoice_three_way_match_v1 |
+| 20261211135000 | palma_procurement_tenant_rls_v1 |
+| 20261211140000 | palma_atomic_purchase_order_creation_v1 |
+| 20261211145000 | palma_atomic_goods_receipt_creation_v1 |
+| 20261211150000 | palma_atomic_supplier_invoice_creation_v1 |
+
+Before production application, compare these migrations against the live schema and `supabase_migrations.schema_migrations`, validate the complete chronological sequence on a staging project reconstructed from the actual production baseline, inspect RLS and privileged functions, take and verify a backup, and approve a recovery plan. The feature flag must remain off until the migration release is complete.
