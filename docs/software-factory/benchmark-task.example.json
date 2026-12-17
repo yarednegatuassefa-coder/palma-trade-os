@@ -13,7 +13,7 @@
     "runtime_version": "22",
     "package_manager": "npm",
     "install_command": "npm ci",
-    "base_commit": "0000000000000000000000000000000000000000"
+    "base_commit": "18c18768dc43d4f5a71a3c2ac1ef816d507ca80a"
   },
   "scope": {
     "allowed_paths": [
