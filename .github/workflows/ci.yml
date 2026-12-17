@@ -97,6 +97,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211150000_palma_atomic_supplier_invoice_creation_v1.sql
       - name: Apply configurable effective-dated purchasing authority policies
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211170000_palma_configurable_purchase_authority_v1.sql
+      - name: Apply independent AP proposal maker-checker control
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261211180000_palma_ap_proposal_maker_checker_v1.sql
       - name: Verify initiative aggregation and delegated authority caps
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-authority-envelope-invariants.sql
       - name: Verify policy versioning, Founder A activation and immutable approval snapshots
@@ -107,6 +109,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/purchase-order-receiving-invariants.sql
       - name: Verify supplier invoice matching, AP and valuation proposals
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/supplier-invoice-match-invariants.sql
+      - name: Verify AP proposal maker-checker and tenant isolation
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/ap-proposal-approval-invariants.sql
   postgres-production-baseline-reconstruction:
     runs-on: ubuntu-latest
     services:

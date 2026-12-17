@@ -38,5 +38,6 @@ The following migrations are in source control and exercised only against dispos
 | 20261211145000 | palma_atomic_goods_receipt_creation_v1 |
 | 20261211150000 | palma_atomic_supplier_invoice_creation_v1 |
 | 20261211170000 | palma_configurable_purchase_authority_v1 |
+| 20261211180000 | palma_ap_proposal_maker_checker_v1 | Independent approval/rejection evidence for matched AP proposals; no journal posting or payment execution |
 
 Before production application, compare these migrations against the live schema and `supabase_migrations.schema_migrations`, validate the complete chronological sequence on a staging project reconstructed from the actual production baseline, inspect RLS and privileged functions, take and verify a backup, and approve a recovery plan. The feature flag must remain off until the migration release is complete.
