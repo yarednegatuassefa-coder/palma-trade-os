@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "experiment_id": "EXP-YYYY-001",
+  "created_at_utc": "2026-12-17T00:00:00Z",
+  "repository": "owner/repository",
+  "commit_sha": null,
+  "pull_request": null,
+  "environment": "local",
+  "hypothesis": {
+    "problem": "Describe the operator or engineering problem.",
+    "proposed_change": "Describe one bounded change.",
+    "primary_metric": "Name one measurable primary metric.",
+    "guardrail_metrics": []
+  },
+  "baseline": {
+    "value": null,
+    "measurement_window": "Not measured yet",
+    "source": "Unavailable",
+    "sample_size": null,
+    "limitations": ["Replace placeholders with observed evidence; do not infer values."]
+  },
+  "risk": {
+    "data_classification": "synthetic",
+    "allowed_data_sources": ["Synthetic fixtures", "Public repository metadata"],
+    "risk_tier": "low",
+    "human_approver": null
+  },
+  "budget": {
+    "max_wall_clock_minutes": null,
+    "max_calls": null,
+    "max_spend": null,
+    "actual_cost": null
+  },
+  "decision_criteria": {
+    "success_threshold": "Define before running.",
+    "failure_threshold": "Define before running.",
+    "stop_conditions": []
+  },
+  "verification": {
+    "checks_run": [],
+    "evidence_links": []
+  },
+  "outcome": {
+    "result": "NOT RUN",
+    "decision": "PENDING",
+    "measured_outcome": "Not run"
+  },
+  "learning": {
+    "what_was_learned": "Not run",
+    "reuse": [],
+    "avoid": []
+  }
+}
