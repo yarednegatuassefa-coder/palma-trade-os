@@ -86,7 +86,6 @@ CREATE TABLE public.purchase_orders (
   company_id uuid NOT NULL,
   supplier_id uuid NOT NULL DEFAULT gen_random_uuid(),
   request_id uuid,
-  order_number text NOT NULL DEFAULT 'CI-PO-1',
   order_date date NOT NULL DEFAULT current_date,
   expected_date date,
   currency char(3) NOT NULL DEFAULT 'ETB',
