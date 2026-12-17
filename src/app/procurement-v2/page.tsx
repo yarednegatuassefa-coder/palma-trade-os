@@ -8,6 +8,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
 import { auditSupplierQuotes, summarizeSupplierQuotePrices } from "../../lib/finance/procurement-evidence-audit.mjs";
 
+function addisToday():string{return new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Addis_Ababa"}).format(new Date());}
+
 type Membership={company_id:string;role:string};
 type Supplier={id:string;legal_name:string;trading_name:string|null;status:string};
 type SupplierMaster={id:string;supplier_code:string;legal_name:string;trading_name:string|null;status:string};

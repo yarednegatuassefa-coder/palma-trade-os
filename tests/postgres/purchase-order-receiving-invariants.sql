@@ -1,4 +1,7 @@
 \set ON_ERROR_STOP on
+DROP TRIGGER IF EXISTS ci_purchase_order_line_helper ON public.purchase_orders;
+DROP FUNCTION IF EXISTS public.ci_add_purchase_order_line();
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 
