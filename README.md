@@ -86,7 +86,7 @@ See [supplier-call transcription and quotation drafts](docs/supplier-call-transc
 
 ## Procurement evidence audit
 
-The Procurement workspace now includes a deterministic, read-only audit of the currently loaded supplier quotations. It flags missing or expired evidence, unverified quotes, prospect suppliers, missing MOQ/lead time/source references, unsupported currencies and invalid amounts. It does not verify suppliers, rank offers, recommend a purchase or authorize spending. See [Supplier quotation evidence audit](docs/procurement-evidence-audit.md).
+The Procurement workspace now includes a deterministic, read-only audit of the currently loaded supplier quotations. It flags missing or expired evidence, unverified quotes, prospect suppliers, missing MOQ/lead time/source references, unsupported currencies and invalid amounts. It does not verify suppliers, rank offers, recommend a purchase or authorize spending. The workspace also shows descriptive ETB unit-price dispersion using the newest current quote per supplier; expired, undated, non-ETB and invalid-price records are excluded, and unverified quotes remain visible. This is not a supplier ranking or purchase recommendation. See [Supplier quotation evidence audit](docs/procurement-evidence-audit.md).
 
 ## Authenticated procurement and accounting modules
 
