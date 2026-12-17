@@ -20,6 +20,28 @@ jobs:
       - run: npm run build
       - run: npm install --prefix corporate-site
       - run: npm run build --prefix corporate-site
+      - name: Write commit-linked CI provenance
+        if: always()
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
+          PALMA_JOB_STATUS: ${{ job.status }}
+        run: node scripts/software-factory/write-ci-provenance.mjs
+      - name: Upload CI provenance artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: palma-ci-provenance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/software-factory/ci-provenance.json
+          if-no-files-found: error
+          retention-days: 30
   postgres-finance-integration:
     runs-on: ubuntu-latest
     services:
