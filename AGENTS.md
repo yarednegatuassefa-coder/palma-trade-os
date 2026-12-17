@@ -22,3 +22,14 @@ The 630-style library is for requested videos and moving scenes—not a default 
 ## Scope and approvals
 
 Use only guidance relevant to the task. Project-specific requirements take precedence over shared portfolio guidance. Skill availability does not authorize dependencies, paid services, external accounts, production access, data transfer, migrations, publication or deployment. Record verification evidence and unresolved risks in the project's existing durable records.
+
+
+## Search & Answer Intelligence (PSAI)
+- For PSAI work, start with docs/search-answer-intelligence/README.md and read its product specification, discovery interview, architecture and prototype acceptance record.
+- Treat the specification and architecture as drafts until the owner resolves the discovery questions and approves the prototype.
+- The prototype at prototypes/search-answer-intelligence/index.html is isolated, client-only and uses synthetic illustrative data. It has no live provider, analytics, CRM or production database connections.
+- Do not add production routes, database migrations, external provider calls, paid services, client workspaces or automated publishing until the product boundary, initial ICP, geography, pilot property, platform scope and budget are explicitly approved.
+- Reuse server-derived Palma principal/company authorization and database RLS if the module is approved for this application. Never trust a client-supplied company ID or expose service-role credentials.
+- Preserve observation provenance. Distinguish brand mentions, recommendations, owned-site citations, third-party corroboration, traffic and conversions. Never combine them into an unexplained visibility score.
+- Treat platform recommendation mechanisms as opaque. Label correlation and inference; do not claim access to hidden ranking weights or guarantee rankings, citations, leads or revenue.
+- No anti-detect identity evasion, fake reviews, undisclosed paid placements, spam, doorway-page generation, provider-term circumvention or automated public actions.

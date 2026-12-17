@@ -99,3 +99,8 @@ The production schema still lacks purchase-order lines, goods-receipt headers/li
 ## Production migration inventory
 
 See [the production migration inventory](docs/production-migration-inventory.md). The listed migrations have already been applied to the current production project; do not reapply them. The original pre-migration schema baseline still needs to be reconstructed and validated before this repository can provision a fresh Supabase project from zero.
+
+
+## Search & Answer Intelligence
+
+The proposed PALMA Search & Answer Intelligence product is in discovery and prototype review. See [product overview](docs/search-answer-intelligence/README.md), [specification](docs/search-answer-intelligence/product-specification.md), [owner interview](docs/search-answer-intelligence/discovery-interview.md), [architecture](docs/search-answer-intelligence/architecture.md) and [interactive prototype](public/prototypes/search-answer-intelligence/index.html). It is not yet a production module or connected to live search/AI platforms.
