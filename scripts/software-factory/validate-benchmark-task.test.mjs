@@ -76,3 +76,12 @@ test("rejects excessive timeout and unsupported agent permissions", () => {
   assert.ok(errors.some((e) => e.includes("timeout_minutes")));
   assert.ok(errors.some((e) => e.includes("agent_permissions")));
 });
+
+test("rejects placeholder base commits and any network access in v1", () => {
+  const task = validTask();
+  task.environment.base_commit = "0".repeat(40);
+  task.execution.network_policy = "allowlisted";
+  const errors = validateTask(task);
+  assert.ok(errors.some((e) => e.includes("not a placeholder")));
+  assert.ok(errors.some((e) => e.includes("must be disabled")));
+});
