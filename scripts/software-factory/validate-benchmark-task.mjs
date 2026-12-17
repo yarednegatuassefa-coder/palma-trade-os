@@ -47,8 +47,8 @@ function validateTask(task) {
   if (!exact(task.environment, envKeys)) errors.push("environment must contain exactly: " + envKeys.join(", "));
   else {
     if (!["node", "python", "go", "java", "other"].includes(task.environment.runtime)) errors.push("environment.runtime is unsupported");
-    for (const key of ["runtime_version", "package_manager", "install_command"]) if (!str(task.environment[key])) errors.push("environment." + key + " must be non-empty");
-    if (!/^[0-9a-f]{40}$/.test(task.environment.base_commit)) errors.push("environment.base_commit must be a 40-character lowercase commit SHA");
+    for (const key of ["runtime_version", "package_manager", "install_command"]) if (!str(task.environment[key], 1, key === "install_command" ? 500 : 40)) errors.push("environment." + key + " must be non-empty and within its length limit");
+    if (!/^[0-9a-f]{40}$/.test(task.environment.base_commit) || /^0{40}$/.test(task.environment.base_commit)) errors.push("environment.base_commit must be a real 40-character lowercase commit SHA, not a placeholder");
   }
 
   const scopeKeys = ["allowed_paths", "forbidden_paths", "max_changed_files"];
@@ -64,7 +64,7 @@ function validateTask(task) {
   if (!exact(task.execution, executionKeys)) errors.push("execution must contain exactly: " + executionKeys.join(", "));
   else {
     if (!Number.isInteger(task.execution.timeout_minutes) || task.execution.timeout_minutes < 1 || task.execution.timeout_minutes > 240) errors.push("execution.timeout_minutes must be an integer from 1 to 240");
-    if (!["disabled", "allowlisted"].includes(task.execution.network_policy)) errors.push("execution.network_policy is unsupported");
+    if (task.execution.network_policy !== "disabled") errors.push("execution.network_policy must be disabled in benchmark v1");
     if (task.execution.agent_permissions !== "read_write_workspace_only") errors.push("execution.agent_permissions must be read_write_workspace_only");
     if (!arr(task.execution.visible_checks, (v) => ["lint", "typecheck", "build"].includes(v))) errors.push("execution.visible_checks contains an unsupported check");
   }
