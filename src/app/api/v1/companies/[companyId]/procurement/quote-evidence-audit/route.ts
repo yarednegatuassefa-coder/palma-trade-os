@@ -64,9 +64,6 @@ export async function GET(
   if (resolution.status === "no-active-membership" || resolution.status === "company-not-authorized") {
     return errorResponse(403, "COMPANY_ACCESS_DENIED", "You do not have active access to this company.");
   }
-  if (resolution.status === "company-not-authorized") {
-    return errorResponse(403, "COMPANY_ACCESS_DENIED", "You do not have active access to this company.");
-  }
   if (resolution.status === "authentication-unavailable" || resolution.status === "membership-unavailable") {
     return errorResponse(503, "IDENTITY_UNAVAILABLE", "PALMA could not verify identity and company membership.");
   }
