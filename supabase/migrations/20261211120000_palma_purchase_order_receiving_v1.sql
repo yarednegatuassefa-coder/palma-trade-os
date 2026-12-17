@@ -323,7 +323,7 @@ ON public.inventory_movements(reference_id,source_line_id)
 WHERE reference_type='goods_receipt' AND source_line_id IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION public.post_goods_receipt_inventory()
-RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog,public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog,public AS $$
 DECLARE v_line record; v_po_status text;
 BEGIN
   IF OLD.status='draft' AND NEW.status='posted' THEN
