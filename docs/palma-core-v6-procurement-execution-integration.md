@@ -1,96 +1,111 @@
-# PALMA Core v6 — Procurement execution integration review
+# PALMA Core v6 — Procurement execution integration
 
-**Status:** Design gate for integrating open PR #54 into PALMA Core v4–v5. This document does not merge PR #54, apply migrations or activate production features.
+**Status:** Active engineering gate. Procurement v2 remains disabled by default. This document records the current source-control state; it is not production authorization.
 
-## Decision
+## Current verified repository state (18 December 2026)
 
-Do not reimplement purchase-order lines, goods receiving, supplier invoices or three-way matching in a second set of tables. PR #54 already contains a substantial candidate execution vertical:
+- The current-mainline supplier-to-pay implementation from PR #93 is present on `main`: supplier master, purchase-order lines, goods receiving, three-way invoice matching, AP proposals and freight valuation proposals.
+- The effective-dated Founder B purchasing policy from PR #94 is present on `main`. Launch limits remain ETB 2,000 per order, ETB 2,000 per related commitment and ETB 10,000 per Ethiopia-local calendar month; changes are prospective and require Founder A activation.
+- Procurement v2, receiving and payables routes are gated by `NEXT_PUBLIC_PALMA_PROCUREMENT_V2_ENABLED`. Keep the flag absent/off until this document's command and data-integrity gates are complete.
+- The PALMA Core permission registry and transaction-authoritative purchase-request command work from PR #65 exists under `supabase/proposals`, not production migrations. Its SQL must not be applied to production or treated as active authorization.
+- The older PR #54 procurement branch is superseded by the current-mainline rebuild. Do not merge or revive its stacked branch.
+- The nine historical production migrations and eleven original advanced procurement migrations are inventoried in `docs/production-migration-inventory.md`. The live production baseline remains a separate release gate.
 
-- supplier master and purchasing authority envelopes;
-- related-transaction groups and delegated purchasing limits;
-- purchase-order lines and goods receipts;
-- accepted-stock inventory movement posting;
-- supplier invoice intake, three-way match evidence, AP proposals and freight valuation proposals.
+## Confirmed implementation gaps
 
-The next phase is to reconcile that existing work with the new PALMA Core authority contract. The domain records and financial evidence should remain the systems of record; Core supplies authenticated identity, explicit permissions, transaction serialization and command receipts.
+### 1. One supplier identity across the company
 
-## Blocking integration findings
+The current procurement UI still loads quotation suppliers from `counterparties` and operational suppliers from `suppliers`. Purchase orders and AP use the operational supplier master; quote records still use counterparty IDs. The UI exposes separate prospect and operational supplier creation paths.
 
-### 1. Supplier identity is split across two registries
+Required implementation:
+1. Define `suppliers` as the canonical operational supplier identity.
+2. Add a company-scoped, immutable mapping from legacy supplier counterparties to canonical supplier IDs. Do not assume UUIDs match.
+3. Migrate existing quote references through that mapping and preserve quote provenance.
+4. Change quote capture, quote display, evidence audit and price-dispersion projections to resolve the canonical supplier.
+5. Make new supplier onboarding one workflow: pending identity review, evidence capture, authorized verification, then activation.
+6. Keep a compatibility view or explicit mapping for legacy records; never silently duplicate suppliers or fabricate verification.
 
-The existing schema has `public.counterparties` with `kind='supplier'`, and `public.supplier_quotes.supplier_id` references `counterparties(id)`.
+Acceptance tests: same-company mapping; cross-company rejection; duplicate TIN handling; legacy quote continuity; no orphan quote; pending suppliers cannot be used for POs; verified actor/evidence immutable; rollback leaves both registries unchanged.
 
-PR #54 adds `public.suppliers`, then adds a composite foreign key from `purchase_orders(supplier_id, company_id)` to `suppliers(id, company_id)`. It does not remove the existing `purchase_orders.supplier_id -> counterparties.id` foreign key. The PR #54 UI's supplier-master form inserts only into `suppliers`, while its PO form selects from `suppliers`. A newly created supplier therefore does not satisfy the old counterparties foreign key unless a second matching counterparty row is also created.
+#### Captured schema facts and migration constraints
 
-The quote UI still reads/writes `counterparties` and `supplier_quotes`, so quote evidence is not canonically linked to the new supplier master used by POs and AP.
+The repository's captured pre-procurement production snapshot (docs/production-schema-snapshot) establishes the legacy shape:
 
-**Required resolution:** designate `public.suppliers` as the canonical supplier registry; migrate/map legacy supplier counterparties and quote references; replace the old purchase-order supplier FK with the company-scoped supplier FK; update supplier-quote references and all UI queries. Do not dual-write independent supplier records.
+- counterparties has id, company_id, kind, legal_name, trading_name, tin, contact fields, status, notes and created_at; it has no historical created_by column.
+- purchase_orders.supplier_id has the legacy constraint purchase_orders_supplier_id_fkey to counterparties(id).
+- supplier_quotes.supplier_id has supplier_quotes_supplier_id_fkey to counterparties(id); quote rows also carry company_id.
+- expenses.supplier_id also references counterparties(id) and must not be broken as a side effect of procurement consolidation.
+- The current 20261211105000_palma_supplier_master_v1.sql adds suppliers.created_by NOT NULL and purchase_orders_supplier_company_fk to (suppliers.id, suppliers.company_id), but does not remove the legacy PO foreign key or migrate quotation references.
 
-### 2. Procurement commands do not yet use PALMA Core permissions
+Consequences for the implementation:
 
-PR #54's `create_purchase_order_with_lines`, `create_goods_receipt_with_lines`, `create_supplier_invoice_with_lines` and `match_supplier_invoice` functions bind the actor to `auth.uid()` and apply membership/role checks, but they do not consult the Core permission registry.
+1. A new operational supplier UUID cannot be assumed to equal a legacy counterparty UUID. Use an explicit, immutable, company-scoped crosswalk with uniqueness in both directions; reject ambiguous or cross-company mappings.
+2. Do not backfill historical created_by with a founder or another convenient user. That would falsify provenance. The migration must represent historical creator as unknown/legacy-imported and record the migration actor separately; live supplier creation must continue to require auth.uid().
+3. Migrate PO and quote references transactionally through the crosswalk. Preserve the old counterparty records while other modules (expenses, invoices, sales and retailer interviews) still depend on them.
+4. Remove the old PO/quote foreign keys only after every referenced legacy supplier has a valid same-company canonical mapping and the replacement constraints validate. Abort the migration on any orphan, duplicate or ambiguous mapping.
+5. Keep supplier operational status separate from identity/tax verification. Legacy active status is not evidence of verification; do not silently mark legacy suppliers verified.
+6. Add rollback and two-company PostgreSQL tests before the migration can be considered mergeable. This migration remains source-only until the disposable replay and Supabase compatibility review pass.
 
-The PO approval UI also performs a direct status update. The current Core contract requires explicit namespaced grants, deny precedence, exact company scope, a policy-version lock for protected state changes, and immutable idempotency/command evidence.
+### 2. Core permissions must authorize the actual database transition
 
-**Required resolution:** add explicit permissions for PO creation/approval, receipt creation/posting, supplier invoice creation/submission and matching. Wrap each state-changing operation in a narrow authenticated command that checks `auth.uid()`, active membership, company scope and current grants inside the same transaction. The permission/revocation path and protected command must contend on the same company policy-version row. Remove direct browser status mutations.
+The Core registry proposal defines explicit permissions, but procurement v2's current UI still contains direct table writes for request creation/submission/approval and supplier status changes. The PO approval action also needs a single database-authoritative command. A client-side role check is not authorization.
 
-### 3. Purchase-request approval needs to remain the authoritative gate
+Required implementation:
+1. Reconstruct and validate the Core registry proposal sequence against the production baseline in disposable PostgreSQL.
+2. Create narrow authenticated RPC commands for request create/submit/approve/reject, supplier verification, PO create/approve, receipt create/post, invoice create/submit/match and policy activation.
+3. Derive the actor exclusively from `auth.uid()`; do not accept browser-supplied actor IDs, roles, grants or approval identities.
+4. Check active membership, exact company/resource scope, explicit allow grants, deny precedence and grant validity inside the same transaction as the state change.
+5. Serialize protected commands and permission revocations on the same company policy-version row.
+6. Add immutable idempotency receipts and stable command identifiers.
+7. Revoke direct browser INSERT/UPDATE paths for protected state transitions. Keep reads RLS-scoped.
+8. Do not seed business-role permission grants automatically. Registry administrator bootstrap requires its separate two-person procedure.
 
-The Core command now requires a distinct active Founder A with an explicit `procurement.request.approve` grant to approve or reject a submitted request. The PO command must preserve this invariant and must not create an order from a draft, submitted or rejected request.
+Acceptance tests: spoofed actor/company rejection; missing grant denied; explicit deny overrides allow; expired/revoked grant denied; permission revocation races serialize; self-approval denied; replay returns the same resource; idempotency key with changed payload rejected; cross-tenant commands fail; no direct table mutation path remains.
 
-PR #54 adds initiative-envelope and commitment-group fields, but the current request is still a header with purpose and estimate rather than persisted requested product lines. PO lines are checked against the approved request's total estimate, not against approved request-line quantities/products.
+### 3. Supplier verification and operational activation
 
-**Required resolution:** either add immutable, company-scoped request lines before submission, or explicitly treat the approved request as a monetary ceiling with a documented scope description. Do not imply line-level request-to-order traceability until it exists. PO lines must never exceed the approved request's total ceiling.
+A supplier's operational status and verification status must be distinct. A record can be pending review, verified, active, inactive or blocked; activation must not itself imply tax/identity verification.
 
-### 4. Supplier activation is not verification
+Required implementation: immutable verification events containing reviewer, timestamp, evidence references, evidence type and decision; separate status transition; explicit permission and maker/checker for verification; PO creation checks active status and valid verification evidence (or a narrowly scoped, reasoned exception).
 
-The PR #54 supplier-master trigger creates new supplier records with status `active` while its message describes them as pending review. PO creation requires status `active`. There is no separate verified identity/tax evidence state in the supplier master contract.
+### 4. Request scope and PO maker/checker
 
-**Required resolution:** separate operational status from verification status. New suppliers should be non-verified; PO creation must require the defined verification gate or an explicitly approved exception. Preserve who verified the supplier, when, and what evidence was reviewed.
+Current purchase requests are monetary-ceiling records, not line-level requisitions. Until request lines exist, the interface and documentation must say so. PO creation must remain within the approved monetary ceiling and approved authority envelope/group. PO approval must require immutable `created_by`, a distinct approver, explicit `procurement.purchase_order.approve`, and the existing Founder B caps enforced atomically.
 
-### 5. PO approval needs actor attribution and independent authority
+Required implementation: add immutable PO creator attribution; database command for approval; enforce request/initiative/group relationship and budget aggregates under locks; preserve cancellation commitments; add request-line model before claiming product-level requisition traceability.
 
-The existing purchase-order header has `approved_by` and `approved_at`, but no reliable `created_by` field in the captured baseline. A direct status update plus a role/amount trigger does not prove maker/checker separation.
+### 5. Financial completion after three-way match
 
-**Required resolution:** add immutable `created_by` attribution to the PO header and route approval through a dedicated Core command. Add `procurement.purchase_order.approve`; preserve the Founder B ETB 2,000 per-related-commitment and ETB 10,000 monthly controls as additional domain invariants, not substitutes for explicit permission grants.
+The current supplier-to-pay vertical creates match evidence and AP/freight proposals. It does not complete the financial lifecycle.
 
-### 6. Receiving and AP must preserve evidence boundaries
+Remaining build:
+- GRNI accrual and clearing;
+- inventory cost layers and landed-cost allocation posting;
+- AP liability journal proposal, independent approval and posting;
+- supplier payment instruction, approval and execution boundary;
+- bank statement import and reconciliation;
+- tax/withholding configuration with evidence and effective dates;
+- period close and full financial statements;
+- source-document storage, retention and audit links.
 
-The PR #54 receiving design posts accepted quantities into the existing inventory-movement ledger and updates PO receipt state. The supplier-invoice design records immutable three-way-match results and creates pending AP and inventory-valuation proposals. It explicitly does not post journals or move money; preserve that boundary.
+All monetary calculations remain deterministic and use exact decimal/minor-unit arithmetic. AI may explain discrepancies but cannot calculate authoritative balances or post.
 
-**Required resolution:** require an explicit receipt-post permission and atomic inventory movement/idempotency controls; require explicit invoice submission and matching permissions; preserve immutable match runs and exceptions; do not turn AP or freight proposals into ledger entries or payments without separate Finance commands and approvals.
+## Delivery order and merge gates
 
-## Canonical permission catalogue prepared
+1. **Supplier identity consolidation** — schema migration, backfill mapping, UI/projection update, disposable PostgreSQL tests.
+2. **Core permission registry release candidate** — baseline replay, proposal sequence tests, Supabase compatibility and security review.
+3. **Procurement command integration** — all protected mutations through authenticated RPCs; direct writes revoked; concurrency/idempotency/tenant tests.
+4. **Supplier verification + maker/checker** — immutable evidence and PO creator/approver separation.
+5. **Procurement end-to-end staging** — request → PO → receipt → invoice → match → AP/freight proposal, including partial receipt and cumulative invoice tests.
+6. **Finance completion** — GRNI, inventory valuation, AP journals, payment and reconciliation.
+7. **Controlled production release** — live schema/migration-history reconciliation, verified backup and restore, approved migration window, feature flag only after release.
 
-The Core catalogue and proposal seed now define these future procurement capabilities, all with `catalog_only_no_role_grants` status:
+Each code PR must be independently reviewable, based on current `main`, have green required CI including PostgreSQL baseline reconstruction, and state its production/feature-flag boundary. Do not merge stacked branches out of order. Do not bypass failing checks or use production as a test environment.
 
-- `procurement.purchase_order.approve`
-- `procurement.goods_receipt.create` and `procurement.goods_receipt.post`
-- `procurement.supplier.create` and `procurement.supplier.verify`
-- `procurement.supplier_invoice.create`, `procurement.supplier_invoice.submit` and `procurement.supplier_invoice.match`
-- `procurement.purchase_authority.manage`
-- `procurement.commitment_group.manage`
+## Explicit non-goals for this phase
 
-These identifiers are catalogue definitions only. No role grants are created, no command is wired to them yet, and no feature is activated by this change. Each permission must be implemented through a database-authoritative command and invariant tests before use.
-
-## Target command sequence
-
-1. **Request:** draft with governed scope and estimate; add request lines before submission if line-level traceability is required.
-2. **Submit:** original requester submits; no purchase commitment is created.
-3. **Approve/reject request:** independent Founder A with explicit grant.
-4. **Create PO draft:** active verified supplier, approved request, company-scoped PO lines, quote/evidence references, authority envelope and related-commitment group; totals recomputed server-side.
-5. **Approve PO:** independent authorized approver; explicit permission, maker/checker, Founder B delegated limits and monthly/group aggregate locks all enforced atomically.
-6. **Receive goods:** warehouse actor creates receipt draft with accepted/rejected quantities and reasons.
-7. **Post receipt:** authorized actor posts accepted stock exactly once to the inventory-movement ledger; receipt evidence and PO received state update atomically.
-8. **Record supplier invoice:** invoice and lines captured as supplier-side records, not confused with the existing customer invoice table.
-9. **Three-way match:** compare supplier, PO line, accepted receipt quantity, unit price and invoice evidence; mismatches produce immutable exceptions.
-10. **Finance proposal:** clean match creates pending AP/freight valuation proposals only. Separate Finance authorization later handles journals and payments.
-
-## Release and ownership boundary
-
-- PR #54 remains open and is not merged by this review.
-- Its migrations are not production-applied.
-- PR #65's Core permission registry and procurement request commands are proposal-only.
-- Do not activate the PR #54 UI until the matching schema and Core wrappers exist in the same release.
-- Keep Cloud L and other external businesses separate from PALMA legal-entity records, supplier/customer data and permission scope.
-- Complete a faithful disposable PostgreSQL replay and Supabase compatibility review before any controlled production migration.
+- No AI procurement agent with write authority.
+- No automatic supplier ranking or purchase recommendation.
+- No automatic AP journal posting or supplier payment.
+- No fabricated supplier/customer/business records.
+- No production migration, feature-flag activation or deployment without the separate release approval.
