@@ -27,6 +27,25 @@ Required implementation:
 
 Acceptance tests: same-company mapping; cross-company rejection; duplicate TIN handling; legacy quote continuity; no orphan quote; pending suppliers cannot be used for POs; verified actor/evidence immutable; rollback leaves both registries unchanged.
 
+#### Captured schema facts and migration constraints
+
+The repository's captured pre-procurement production snapshot (docs/production-schema-snapshot) establishes the legacy shape:
+
+- counterparties has id, company_id, kind, legal_name, trading_name, tin, contact fields, status, notes and created_at; it has no historical created_by column.
+- purchase_orders.supplier_id has the legacy constraint purchase_orders_supplier_id_fkey to counterparties(id).
+- supplier_quotes.supplier_id has supplier_quotes_supplier_id_fkey to counterparties(id); quote rows also carry company_id.
+- expenses.supplier_id also references counterparties(id) and must not be broken as a side effect of procurement consolidation.
+- The current 20261211105000_palma_supplier_master_v1.sql adds suppliers.created_by NOT NULL and purchase_orders_supplier_company_fk to (suppliers.id, suppliers.company_id), but does not remove the legacy PO foreign key or migrate quotation references.
+
+Consequences for the implementation:
+
+1. A new operational supplier UUID cannot be assumed to equal a legacy counterparty UUID. Use an explicit, immutable, company-scoped crosswalk with uniqueness in both directions; reject ambiguous or cross-company mappings.
+2. Do not backfill historical created_by with a founder or another convenient user. That would falsify provenance. The migration must represent historical creator as unknown/legacy-imported and record the migration actor separately; live supplier creation must continue to require auth.uid().
+3. Migrate PO and quote references transactionally through the crosswalk. Preserve the old counterparty records while other modules (expenses, invoices, sales and retailer interviews) still depend on them.
+4. Remove the old PO/quote foreign keys only after every referenced legacy supplier has a valid same-company canonical mapping and the replacement constraints validate. Abort the migration on any orphan, duplicate or ambiguous mapping.
+5. Keep supplier operational status separate from identity/tax verification. Legacy active status is not evidence of verification; do not silently mark legacy suppliers verified.
+6. Add rollback and two-company PostgreSQL tests before the migration can be considered mergeable. This migration remains source-only until the disposable replay and Supabase compatibility review pass.
+
 ### 2. Core permissions must authorize the actual database transition
 
 The Core registry proposal defines explicit permissions, but procurement v2's current UI still contains direct table writes for request creation/submission/approval and supplier status changes. The PO approval action also needs a single database-authoritative command. A client-side role check is not authorization.
