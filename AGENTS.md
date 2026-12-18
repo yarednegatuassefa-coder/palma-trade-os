@@ -19,6 +19,9 @@ For explicitly requested C++ video, procedural 3D or cinematic production, follo
 
 The 630-style library is for requested videos and moving scenes—not a default renderer for ERP screens, dashboards, icons, logos or routine web visuals. Keep rendering offline/build-time, use synthetic data, and never imply unfinished ERP/OS capabilities are live.
 
+## Portfolio Tech Credit
+Apply the portfolio [Tech Credit Standard](https://github.com/yarednegatuassefa-coder/home/blob/main/standards/tech-credit.md) and maintain this project's [Tech Credit register](docs/tech-credit-register.md) for material deferrals. Never defer tenant isolation, authorization, auditability, procurement/inventory/accounting correctness, regulatory obligations or human approval boundaries. Defer optional advanced intelligence and speculative modules only when the cost of waiting is lower than the expected benefit of future model/tool capability.
+
 ## Scope and approvals
 
 Use only guidance relevant to the task. Project-specific requirements take precedence over shared portfolio guidance. Skill availability does not authorize dependencies, paid services, external accounts, production access, data transfer, migrations, publication or deployment. Record verification evidence and unresolved risks in the project's existing durable records.
