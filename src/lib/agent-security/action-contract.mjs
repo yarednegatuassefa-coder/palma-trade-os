@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 const fail = (code) => Object.freeze({ ok: false, code });
 const nonBlank = (value) => typeof value === "string" && value.trim().length > 0;
-const ISO = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/;
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const isInstant = (value) => typeof value === "string" && ISO.test(value) && Number.isFinite(Date.parse(value)) && new Date(Date.parse(value)).toISOString() === value;
 const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
 function canonicalize(value, depth = 0) {
