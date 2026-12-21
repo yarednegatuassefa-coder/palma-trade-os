@@ -31,6 +31,9 @@ AS $agent_create$
 DECLARE
   v_op public.palma_agent_operations%ROWTYPE;
   v_now timestamptz := clock_timestamp();
+  v_current_policy_version integer;
+  v_member_role text;
+  v_permission public.palma_permission_catalog%ROWTYPE;
 BEGIN
   IF p_company_id IS NULL OR p_requested_by IS NULL
      OR p_agent_principal IS NULL OR length(btrim(p_agent_principal)) NOT BETWEEN 1 AND 160
@@ -49,6 +52,53 @@ BEGIN
      OR p_expires_at IS NULL OR p_expires_at <= v_now
      OR p_expires_at > v_now + interval '24 hours' THEN
     RAISE EXCEPTION 'Invalid trusted agent operation envelope' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT policy_version INTO v_current_policy_version
+  FROM public.palma_company_policy_versions
+  WHERE company_id = p_company_id
+  FOR SHARE;
+  IF NOT FOUND OR v_current_policy_version::bigint <> p_expected_policy_version THEN
+    RAISE EXCEPTION 'Current permission policy changed; operation must be re-authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT role INTO v_member_role
+  FROM public.company_memberships
+  WHERE company_id = p_company_id AND user_id = p_requested_by AND active = true
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Operation requester is not an active company member' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_permission
+  FROM public.palma_permission_catalog
+  WHERE permission_id = p_permission_id;
+  IF NOT FOUND
+     OR v_permission.risk <> p_risk_tier
+     OR (v_permission.approval_mode <> 'none') <> p_approval_required THEN
+    RAISE EXCEPTION 'Operation permission metadata does not match the canonical catalog' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.palma_permission_grants g
+    WHERE g.company_id = p_company_id AND g.permission_id = p_permission_id
+      AND g.effect = 'allow'
+      AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+      AND (g.valid_until IS NULL OR g.valid_until > v_now)
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id)
+      AND ((g.subject_type = 'user' AND g.subject_user_id = p_requested_by)
+        OR (g.subject_type = 'role' AND g.subject_role = v_member_role))
+  ) OR EXISTS (
+    SELECT 1 FROM public.palma_permission_grants g
+    WHERE g.company_id = p_company_id AND g.permission_id = p_permission_id
+      AND g.effect = 'deny'
+      AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+      AND (g.valid_until IS NULL OR g.valid_until > v_now)
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id)
+      AND ((g.subject_type = 'user' AND g.subject_user_id = p_requested_by)
+        OR (g.subject_type = 'role' AND g.subject_role = v_member_role))
+  ) THEN
+    RAISE EXCEPTION 'Current permission grant is absent, expired or explicitly denied' USING ERRCODE = '42501';
   END IF;
 
   INSERT INTO public.palma_agent_operations (
@@ -105,6 +155,7 @@ CREATE OR REPLACE FUNCTION public.palma_agent_submit_approval(
   p_operation_id uuid,
   p_action_digest text,
   p_approved_by uuid,
+  p_approval_permission_id text,
   p_decision text,
   p_reason text,
   p_expires_at timestamptz
@@ -118,10 +169,13 @@ DECLARE
   v_op public.palma_agent_operations%ROWTYPE;
   v_now timestamptz := clock_timestamp();
   v_sequence bigint;
+  v_current_policy_version integer;
+  v_approver_role text;
 BEGIN
   IF p_operation_id IS NULL OR p_action_digest IS NULL
      OR p_action_digest !~ '^[0-9a-f]{64}$'
      OR p_approved_by IS NULL
+     OR p_approval_permission_id IS NULL OR length(btrim(p_approval_permission_id)) NOT BETWEEN 1 AND 160
      OR p_decision IS NULL OR p_decision NOT IN ('approved','rejected')
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 2000
      OR p_expires_at IS NULL THEN
@@ -143,13 +197,49 @@ BEGIN
     RAISE EXCEPTION 'Approval is stale, self-approved, mismatched or outside operation scope' USING ERRCODE = '42501';
   END IF;
 
+  SELECT policy_version INTO v_current_policy_version
+  FROM public.palma_company_policy_versions
+  WHERE company_id = v_op.company_id
+  FOR SHARE;
+  IF NOT FOUND OR v_current_policy_version::bigint <> v_op.expected_policy_version THEN
+    RAISE EXCEPTION 'Current permission policy changed; approval must be re-authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT role INTO v_approver_role
+  FROM public.company_memberships
+  WHERE company_id = v_op.company_id AND user_id = p_approved_by AND active = true
+  FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Approver is not an active company member' USING ERRCODE = '42501'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.palma_permission_grants g
+    WHERE g.company_id = v_op.company_id AND g.permission_id = p_approval_permission_id
+      AND g.effect = 'allow'
+      AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+      AND (g.valid_until IS NULL OR g.valid_until > v_now)
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id)
+      AND ((g.subject_type = 'user' AND g.subject_user_id = p_approved_by)
+        OR (g.subject_type = 'role' AND g.subject_role = v_approver_role))
+  ) OR EXISTS (
+    SELECT 1 FROM public.palma_permission_grants g
+    WHERE g.company_id = v_op.company_id AND g.permission_id = p_approval_permission_id
+      AND g.effect = 'deny'
+      AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+      AND (g.valid_until IS NULL OR g.valid_until > v_now)
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id)
+      AND ((g.subject_type = 'user' AND g.subject_user_id = p_approved_by)
+        OR (g.subject_type = 'role' AND g.subject_role = v_approver_role))
+  ) THEN
+    RAISE EXCEPTION 'Approver permission grant is absent, expired or explicitly denied' USING ERRCODE = '42501';
+  END IF;
+
   INSERT INTO public.palma_agent_approvals (
     operation_id, company_id, action_digest, requested_by, approved_by,
-    decision, reason, policy_version, decided_at, expires_at
+    approval_permission_id, decision, reason, policy_version, decided_at, expires_at
   ) VALUES (
     v_op.operation_id, v_op.company_id, v_op.action_digest, v_op.requested_by,
-    p_approved_by, p_decision, btrim(p_reason), v_op.expected_policy_version,
-    v_now, p_expires_at
+    p_approved_by, p_approval_permission_id, p_decision, btrim(p_reason),
+    v_op.expected_policy_version, v_now, p_expires_at
   );
 
   UPDATE public.palma_agent_operations
@@ -172,6 +262,7 @@ BEGIN
     v_op.status,
     jsonb_build_object(
       'action_digest', v_op.action_digest,
+      'approval_permission_id', p_approval_permission_id,
       'approval_id', (SELECT approval_id FROM public.palma_agent_approvals WHERE operation_id = v_op.operation_id),
       'reason', btrim(p_reason)
     ), v_now
@@ -254,7 +345,7 @@ END;
 $agent_reconcile$;
 
 REVOKE ALL ON FUNCTION public.palma_agent_create_operation(uuid,uuid,text,text,text,text,text,text,jsonb,text,bigint,text,text,boolean,timestamptz) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.palma_agent_submit_approval(uuid,text,uuid,text,text,timestamptz) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.palma_agent_submit_approval(uuid,text,uuid,text,text,text,timestamptz) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.palma_agent_reconcile_operation(uuid,text,text,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.palma_agent_create_operation(uuid,uuid,text,text,text,text,text,text,jsonb,text,bigint,text,text,boolean,timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.palma_agent_submit_approval(uuid,text,uuid,text,text,timestamptz) TO service_role;
