@@ -14,17 +14,17 @@ INSERT INTO public.palma_agent_operations (
     'a1000000-0000-4000-8000-000000000001',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'palma-ci-agent', 'procurement.purchase_order.submit',
+    'palma-ci-agent', 'finance.journal.approve',
     'purchase_order.submit', 'purchase_order', 'PO-CI-001',
     repeat('a', 64), '{"amountMinor":"10000","currency":"ETB"}',
-    '1', 1, 'agent-ci-completion-0001', 'high', true, 'ready',
+    '1', 6, 'agent-ci-completion-0001', 'critical', true, 'ready',
     clock_timestamp() + interval '1 hour'
   ),
   (
     'b1000000-0000-4000-8000-000000000002',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     '20000000-0000-4000-8000-000000000002',
-    'palma-ci-agent', 'procurement.purchase_order.submit',
+    'palma-ci-agent', 'finance.journal.draft',
     'purchase_order.submit', 'purchase_order', 'PO-CI-TENANT-B',
     repeat('b', 64), '{"amountMinor":"20000","currency":"ETB"}',
     '1', 1, 'agent-ci-tenant-b-0001', 'medium', false, 'ready',
@@ -34,30 +34,30 @@ INSERT INTO public.palma_agent_operations (
     'a3000000-0000-4000-8000-000000000003',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'palma-ci-agent', 'procurement.purchase_order.submit',
+    'palma-ci-agent', 'finance.journal.draft',
     'purchase_order.submit', 'purchase_order', 'PO-CI-UNKNOWN',
     repeat('c', 64), '{"amountMinor":"30000","currency":"ETB"}',
-    '1', 1, 'agent-ci-unknown-0001', 'high', false, 'ready',
+    '1', 6, 'agent-ci-unknown-0001', 'high', false, 'ready',
     clock_timestamp() + interval '1 hour'
   ),
   (
     'a4000000-0000-4000-8000-000000000004',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'palma-ci-agent', 'procurement.purchase_order.submit',
+    'palma-ci-agent', 'finance.journal.draft',
     'purchase_order.submit', 'purchase_order', 'PO-CI-RACE',
     repeat('d', 64), '{"amountMinor":"40000","currency":"ETB"}',
-    '1', 1, 'agent-ci-race-0001', 'medium', false, 'ready',
+    '1', 6, 'agent-ci-race-0001', 'high', false, 'ready',
     clock_timestamp() + interval '1 hour'
   ),
   (
     'a5000000-0000-4000-8000-000000000005',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'palma-ci-agent', 'procurement.purchase_order.submit',
+    'palma-ci-agent', 'finance.journal.approve',
     'purchase_order.submit', 'purchase_order', 'PO-CI-EXPIRED-APPROVAL',
     repeat('e', 64), '{"amountMinor":"50000","currency":"ETB"}',
-    '1', 1, 'agent-ci-expired-approval-0001', 'high', true, 'ready',
+    '1', 6, 'agent-ci-expired-approval-0001', 'critical', true, 'ready',
     clock_timestamp() + interval '1 hour'
   );
 
@@ -70,7 +70,7 @@ INSERT INTO public.palma_agent_approvals (
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', repeat('a', 64),
     '10000000-0000-4000-8000-000000000001',
     '20000000-0000-4000-8000-000000000002',
-    'approved', 'Independent CI approval', 1,
+    'approved', 'Independent CI approval', 6,
     clock_timestamp(), clock_timestamp() + interval '30 minutes'
   ),
   (
@@ -78,7 +78,7 @@ INSERT INTO public.palma_agent_approvals (
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', repeat('e', 64),
     '10000000-0000-4000-8000-000000000001',
     '20000000-0000-4000-8000-000000000002',
-    'approved', 'Expired approval fixture', 1,
+    'approved', 'Expired approval fixture', 6,
     clock_timestamp() - interval '2 hours',
     clock_timestamp() - interval '1 hour'
   );
@@ -89,12 +89,12 @@ WITH items(
   postcondition_id, verifier_id, verifier_version, required
 ) AS (
   VALUES
-    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 1, 'audit-recorded', 'ci-verifier', '1.0.0', true),
-    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 6, 'audit-recorded', 'ci-verifier', '1.0.0', true),
+    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 6, 'resource-created', 'ci-verifier', '1.0.0', true),
     ('f2000000-0000-4000-8000-000000000002'::uuid, 'b1000000-0000-4000-8000-000000000002'::uuid, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, repeat('b',64), 1, 'tenant-b-read', 'ci-verifier', '1.0.0', true),
-    ('f3000000-0000-4000-8000-000000000003'::uuid, 'a3000000-0000-4000-8000-000000000003'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('c',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
-    ('f4000000-0000-4000-8000-000000000004'::uuid, 'a4000000-0000-4000-8000-000000000004'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('d',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
-    ('f5000000-0000-4000-8000-000000000005'::uuid, 'a5000000-0000-4000-8000-000000000005'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('e',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true)
+    ('f3000000-0000-4000-8000-000000000003'::uuid, 'a3000000-0000-4000-8000-000000000003'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('c',64), 6, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f4000000-0000-4000-8000-000000000004'::uuid, 'a4000000-0000-4000-8000-000000000004'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('d',64), 6, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f5000000-0000-4000-8000-000000000005'::uuid, 'a5000000-0000-4000-8000-000000000005'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('e',64), 6, 'resource-created', 'ci-verifier', '1.0.0', true)
 )
 INSERT INTO public.palma_agent_postcondition_manifests (
   manifest_id, operation_id, company_id, action_digest, policy_version,
@@ -122,12 +122,12 @@ WITH items(
   postcondition_id, verifier_id, verifier_version, required
 ) AS (
   VALUES
-    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 1, 'audit-recorded', 'ci-verifier', '1.0.0', true),
-    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 6, 'audit-recorded', 'ci-verifier', '1.0.0', true),
+    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 6, 'resource-created', 'ci-verifier', '1.0.0', true),
     ('f2000000-0000-4000-8000-000000000002'::uuid, 'b1000000-0000-4000-8000-000000000002'::uuid, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, repeat('b',64), 1, 'tenant-b-read', 'ci-verifier', '1.0.0', true),
-    ('f3000000-0000-4000-8000-000000000003'::uuid, 'a3000000-0000-4000-8000-000000000003'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('c',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
-    ('f4000000-0000-4000-8000-000000000004'::uuid, 'a4000000-0000-4000-8000-000000000004'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('d',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
-    ('f5000000-0000-4000-8000-000000000005'::uuid, 'a5000000-0000-4000-8000-000000000005'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('e',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true)
+    ('f3000000-0000-4000-8000-000000000003'::uuid, 'a3000000-0000-4000-8000-000000000003'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('c',64), 6, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f4000000-0000-4000-8000-000000000004'::uuid, 'a4000000-0000-4000-8000-000000000004'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('d',64), 6, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f5000000-0000-4000-8000-000000000005'::uuid, 'a5000000-0000-4000-8000-000000000005'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('e',64), 6, 'resource-created', 'ci-verifier', '1.0.0', true)
 )
 INSERT INTO public.palma_agent_required_postconditions (
   manifest_id, operation_id, company_id, action_digest, policy_version,
