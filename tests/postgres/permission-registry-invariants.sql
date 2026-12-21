@@ -139,8 +139,8 @@ BEGIN
      OR (v_snapshot->'grants'->0->>'grantVersion')::integer <> 2 THEN
     RAISE EXCEPTION 'Regrant did not create a new immutable grant version';
   END IF;
-END
-$$;
+
+END $$;
 RESET ROLE;
 
 DO $$

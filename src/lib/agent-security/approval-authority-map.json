@@ -1,0 +1,9 @@
+{
+  "finance.accounting_period.manage": "finance.accounting_period.manage",
+  "finance.chart_of_accounts.manage": "finance.chart_of_accounts.manage",
+  "finance.journal.approve": "finance.journal.approve",
+  "procurement.purchase_order.approve": "procurement.purchase_order.approve",
+  "procurement.goods_receipt.post": "procurement.goods_receipt.post",
+  "procurement.supplier.verify": "procurement.supplier.verify",
+  "procurement.supplier_invoice.match": "procurement.supplier_invoice.match"
+}

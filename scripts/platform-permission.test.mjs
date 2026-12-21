@@ -108,6 +108,15 @@ test("user-specific grants work without widening other company or role access", 
   assert.equal(evaluate({ grantSnapshot: snapshot([grant({ subjectId: "founder_a" })]) }).code, "NO_EXPLICIT_GRANT");
 });
 
+test("maker-checker request phase checks the maker grant without pretending approval exists", () => {
+  const permissionId = "finance.journal.approve";
+  const input = { permissionId, grantSnapshot: snapshot([grant({ permissionId })]), resourceId: "journal-1", approvalStage: "request" };
+  assert.equal(evaluate(input).allowed, true);
+  assert.equal(evaluate({ ...input, grantSnapshot: snapshot([]) }).code, "NO_EXPLICIT_GRANT");
+  assert.equal(evaluate({ ...input, grantSnapshot: snapshot([grant({ permissionId }), grant({ grantId: "deny", permissionId, subjectType: "user", subjectId: userId, effect: "deny" })]) }).code, "EXPLICIT_DENY");
+  assert.equal(evaluate({ ...input, approvalStage: "invalid" }).code, "INVALID_APPROVAL_STAGE");
+});
+
 test("maker-checker permissions require distinct requester and approver", () => {
   const permissionId = "finance.journal.approve";
   const input = { permissionId, grantSnapshot: snapshot([grant({ permissionId })]), resourceId: "journal-1" };
