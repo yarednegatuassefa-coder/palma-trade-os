@@ -9,7 +9,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -64,7 +64,7 @@ jobs:
       PGPASSWORD: postgres
       PGDATABASE: palma_ci
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Create disposable auth and company fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/finance-fixture.sql
       - name: Apply finance-core migration to disposable PostgreSQL
@@ -134,7 +134,7 @@ jobs:
       PGPASSWORD: postgres
       PGDATABASE: palma_baseline_ci
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
