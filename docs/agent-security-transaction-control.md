@@ -21,9 +21,11 @@ The live production schema was inspected read-only. It has company membership, a
 
 - Unique key: company + requesting user + agent principal + idempotency key.
 - On duplicate insert, the server must load the existing operation. Same digest returns the existing operation; different digest returns an idempotency conflict. Never overwrite the original envelope.
-- Execution claims must atomically increment both `execution_attempt` and `lease_generation`. A worker with an older lease generation is fenced out.
-- An `executing` operation that times out becomes `unknown_requires_reconciliation`, never an automatic retry.
-- A retry is allowed only after authoritative evidence confirms no effect, transitioning through `reconciled_no_effect` and reusing the original idempotency key.
+- `palma_agent_claim_operation` locks the operation row with `SELECT ... FOR UPDATE`, validates expiry and any persisted exact-digest approval, increments `execution_attempt` and `lease_generation`, assigns a bounded lease, and appends `execution_claimed` in the same transaction.
+- The claim function accepts only `ready`. It deliberately does not reclaim an expired `executing` lease: a timed-out worker may already have caused an external effect. Reconciliation must first move the operation to `reconciled_no_effect`; only then can a later claim occur.
+- `palma_agent_finish_execution` locks the row, checks the exact action digest, worker identity, current fencing generation and unexpired lease, then changes state and appends its event in the same transaction.
+- A worker with an older generation, another worker identity, a changed digest or an expired lease is rejected.
+- A timeout or uncertain provider response must be recorded as `unknown_requires_reconciliation`, never an automatic retry. A retry is allowed only after authoritative evidence confirms no effect, transitioning through `reconciled_no_effect` and reusing the original idempotency key.
 - The database transition trigger rejects invalid state transitions and immutable-envelope changes.
 
 ## Approval and evidence contract
@@ -45,18 +47,21 @@ The live production schema was inspected read-only. It has company membership, a
 
 1. Validate role grants and schema ownership against a reconstructed disposable baseline.
 2. Review whether company-wide member read access is appropriate for action payloads and evidence references; consider narrower requester/approver/auditor read policies before any real payload is stored.
-3. Add an atomic claim/reclaim SQL API with row locking and fencing-token checks; do not implement claims as separate read then update calls.
-4. Add an atomic operation transition API that writes the operation row and corresponding event in one transaction.
-5. Enforce approval-required status transitions in that API by checking the persisted exact-digest approval and current policy version.
-6. Confirm event sequence allocation is serialized per operation (row lock or equivalent) to prevent duplicate sequence races.
-7. Add database-level tests for tenant isolation, no client writes, immutable evidence, invalid transitions, duplicate idempotency keys and concurrent claims.
+3. The two SQL functions are `SECURITY INVOKER`, not `SECURITY DEFINER`; review schema ownership, grants and `search_path` in the reconstructed disposable baseline.
+4. The claim and finish functions append events in the same transaction as the operation update. Their `FOR UPDATE` lock serializes sequence allocation for callers using these APIs.
+5. The claim API checks an existing exact-digest approval when `approval_required` is true. It does not replace current approver membership, permission-grant or maker-checker validation at approval creation time.
+6. The finish API does not independently prove external provider truth or every domain postcondition. Trusted server code must verify all required postconditions before asking it to mark an operation `succeeded`.
+7. Add database-level tests for tenant isolation, no client writes, immutable evidence, invalid transitions, duplicate idempotency keys, concurrent claims, stale fencing generations, expired leases, approval expiry and event atomicity.
 8. Verify indexes and query plans with realistic synthetic volumes.
-9. Run Supabase security advisors and review all grants, policies and trigger functions.
+9. Run Supabase security advisors and review all grants, policies and trigger functions. Service-role callers can bypass RLS and retain table DML grants in this proposal; the server boundary must be tightly controlled. Consider moving to a narrower database role before production.
 10. Only then generate a timestamped migration through the documented Supabase CLI workflow and validate it against a disposable database. Production remains out of scope.
 
-## Known limitation in this proposal
+## Known limitations in this proposal
 
-The trigger guards operation identity and state transitions but is not a complete workflow API. It does not yet atomically append operation events, enforce approval presence, validate external provider results, or perform claims with row locks. The application integration and database tests are mandatory before release.
+- The functions are atomic primitives, not a complete workflow API. Operation creation, approval submission, approval-authority validation, expiry sweeps, reconciliation decisions and evidence verification still need narrow server handlers.
+- `palma_agent_finish_execution` checks lease ownership and fencing but cannot prove external provider results or that every domain postcondition passed. The caller must verify these using authoritative reads before declaring success.
+- The functions are `SECURITY INVOKER` and are executable only by `service_role`; however, the proposal still grants that role table DML. This is not a sandbox against a compromised service-role credential. Production hardening should evaluate a dedicated restricted executor role and remove unnecessary direct DML.
+- SQL has not been executed in PostgreSQL. Syntax, trigger interactions, RLS behavior, grants, concurrent transactions and failure rollback remain unverified. The application integration and database tests are mandatory before release.
 
 ## Read-only production baseline inspection (2026-12-21)
 
