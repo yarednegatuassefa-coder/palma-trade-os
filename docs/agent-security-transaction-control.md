@@ -57,3 +57,15 @@ The live production schema was inspected read-only. It has company membership, a
 ## Known limitation in this proposal
 
 The trigger guards operation identity and state transitions but is not a complete workflow API. It does not yet atomically append operation events, enforce approval presence, validate external provider results, or perform claims with row locks. The application integration and database tests are mandatory before release.
+
+## Read-only production baseline inspection (2026-12-21)
+
+The connected Palma-ERP-Production project was inspected without applying DDL or changing data:
+
+- Supabase migration history contains the same nine versions listed in `docs/production-migration-inventory.md`.
+- None of the four proposed `palma_agent_*` tables currently exists.
+- All current ordinary tables in the `public` schema have RLS enabled.
+- No `SECURITY DEFINER` functions were found in the `public` schema.
+- Supabase Security Advisor reports one warning: leaked-password protection is disabled. This configuration was not changed as part of this work.
+
+These observations are a point-in-time snapshot, not a substitute for staging validation or a complete audit of functions, grants, policies, storage, auth settings and external services.
