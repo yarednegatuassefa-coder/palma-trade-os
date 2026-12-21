@@ -13,12 +13,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
+      - name: Block high and critical control tower advisories
+        run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npm install --prefix corporate-site
+      - run: npm ci --prefix corporate-site
+      - name: Block high and critical corporate site advisories
+        run: npm audit --prefix corporate-site --audit-level=high
       - run: npm run build --prefix corporate-site
       - name: Write commit-linked CI provenance
         if: always()
