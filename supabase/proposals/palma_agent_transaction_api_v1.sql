@@ -136,6 +136,10 @@ BEGIN
   IF v_op.approval_required AND NOT EXISTS (
     SELECT 1
     FROM public.palma_agent_approvals ap
+    JOIN public.company_memberships approver_membership
+      ON approver_membership.company_id = ap.company_id
+     AND approver_membership.user_id = ap.approved_by
+     AND approver_membership.active = true
     WHERE ap.operation_id = v_op.operation_id
       AND ap.company_id = v_op.company_id
       AND ap.action_digest = v_op.action_digest
@@ -145,6 +149,38 @@ BEGIN
       AND ap.approved_by <> ap.requested_by
       AND ap.decided_at <= v_now
       AND ap.expires_at > v_now
+      AND EXISTS (
+        SELECT 1 FROM public.palma_permission_grants g
+        WHERE g.company_id = ap.company_id
+          AND g.permission_id = ap.approval_permission_id
+          AND g.effect = 'allow'
+          AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+          AND (g.valid_until IS NULL OR g.valid_until > v_now)
+          AND NOT EXISTS (
+            SELECT 1 FROM public.palma_permission_revocations r
+            WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id
+          )
+          AND (
+            (g.subject_type = 'user' AND g.subject_user_id = ap.approved_by)
+            OR (g.subject_type = 'role' AND g.subject_role = approver_membership.role)
+          )
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.palma_permission_grants g
+        WHERE g.company_id = ap.company_id
+          AND g.permission_id = ap.approval_permission_id
+          AND g.effect = 'deny'
+          AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+          AND (g.valid_until IS NULL OR g.valid_until > v_now)
+          AND NOT EXISTS (
+            SELECT 1 FROM public.palma_permission_revocations r
+            WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id
+          )
+          AND (
+            (g.subject_type = 'user' AND g.subject_user_id = ap.approved_by)
+            OR (g.subject_type = 'role' AND g.subject_role = approver_membership.role)
+          )
+      )
   ) THEN
     RAISE EXCEPTION 'A current exact-action approval is required' USING ERRCODE = '42501';
   END IF;
