@@ -23,7 +23,7 @@
     "test:software-factory": "node --test scripts/software-factory/validate-experiment-ledger.test.mjs scripts/software-factory/write-ci-provenance.test.mjs"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.6.1",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.57.4",
     "next": "^15.5.0",
     "react": "^19.1.0",
