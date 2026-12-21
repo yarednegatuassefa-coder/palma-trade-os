@@ -41,6 +41,7 @@ CREATE TABLE public.palma_agent_operations (
   completed_at timestamptz,
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (operation_id, company_id, action_digest),
+  UNIQUE (operation_id, company_id, action_digest, requested_by, expected_policy_version),
   UNIQUE (company_id, requested_by, agent_principal, idempotency_key),
   CHECK (expires_at > created_at),
   CHECK (
@@ -80,8 +81,8 @@ CREATE TABLE public.palma_agent_approvals (
   policy_version bigint NOT NULL CHECK (policy_version > 0),
   decided_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,
-  FOREIGN KEY (operation_id, company_id, action_digest)
-    REFERENCES public.palma_agent_operations(operation_id, company_id, action_digest)
+  FOREIGN KEY (operation_id, company_id, action_digest, requested_by, policy_version)
+    REFERENCES public.palma_agent_operations(operation_id, company_id, action_digest, requested_by, expected_policy_version)
     ON DELETE RESTRICT,
   UNIQUE (operation_id),
   CHECK (requested_by <> approved_by),
@@ -243,36 +244,66 @@ ALTER TABLE public.palma_agent_operation_events FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.palma_agent_evidence ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.palma_agent_evidence FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY palma_agent_operations_member_read
+CREATE POLICY palma_agent_operations_scoped_read
 ON public.palma_agent_operations FOR SELECT TO authenticated
 USING (EXISTS (
   SELECT 1 FROM public.company_memberships m
   WHERE m.company_id = palma_agent_operations.company_id
     AND m.user_id = (SELECT auth.uid()) AND m.active
+    AND (m.role IN ('founder_a','finance') OR palma_agent_operations.requested_by = (SELECT auth.uid()))
 ));
 
-CREATE POLICY palma_agent_approvals_member_read
+CREATE POLICY palma_agent_approvals_scoped_read
 ON public.palma_agent_approvals FOR SELECT TO authenticated
 USING (EXISTS (
   SELECT 1 FROM public.company_memberships m
   WHERE m.company_id = palma_agent_approvals.company_id
     AND m.user_id = (SELECT auth.uid()) AND m.active
+    AND (
+      m.role IN ('founder_a','finance')
+      OR palma_agent_approvals.requested_by = (SELECT auth.uid())
+      OR palma_agent_approvals.approved_by = (SELECT auth.uid())
+    )
 ));
 
-CREATE POLICY palma_agent_operation_events_member_read
+CREATE POLICY palma_agent_operation_events_scoped_read
 ON public.palma_agent_operation_events FOR SELECT TO authenticated
 USING (EXISTS (
-  SELECT 1 FROM public.company_memberships m
-  WHERE m.company_id = palma_agent_operation_events.company_id
+  SELECT 1 FROM public.palma_agent_operations o
+  JOIN public.company_memberships m ON m.company_id = o.company_id
+  WHERE o.operation_id = palma_agent_operation_events.operation_id
+    AND o.company_id = palma_agent_operation_events.company_id
     AND m.user_id = (SELECT auth.uid()) AND m.active
+    AND (
+      m.role IN ('founder_a','finance')
+      OR o.requested_by = (SELECT auth.uid())
+      OR EXISTS (
+        SELECT 1 FROM public.palma_agent_approvals ap
+        WHERE ap.operation_id = o.operation_id
+          AND ap.company_id = o.company_id
+          AND ap.approved_by = (SELECT auth.uid())
+      )
+    )
 ));
 
-CREATE POLICY palma_agent_evidence_member_read
+CREATE POLICY palma_agent_evidence_scoped_read
 ON public.palma_agent_evidence FOR SELECT TO authenticated
 USING (EXISTS (
-  SELECT 1 FROM public.company_memberships m
-  WHERE m.company_id = palma_agent_evidence.company_id
+  SELECT 1 FROM public.palma_agent_operations o
+  JOIN public.company_memberships m ON m.company_id = o.company_id
+  WHERE o.operation_id = palma_agent_evidence.operation_id
+    AND o.company_id = palma_agent_evidence.company_id
     AND m.user_id = (SELECT auth.uid()) AND m.active
+    AND (
+      m.role IN ('founder_a','finance')
+      OR o.requested_by = (SELECT auth.uid())
+      OR EXISTS (
+        SELECT 1 FROM public.palma_agent_approvals ap
+        WHERE ap.operation_id = o.operation_id
+          AND ap.company_id = o.company_id
+          AND ap.approved_by = (SELECT auth.uid())
+      )
+    )
 ));
 
 REVOKE ALL ON public.palma_agent_operations, public.palma_agent_approvals,
@@ -289,5 +320,7 @@ GRANT ALL ON public.palma_agent_operations, public.palma_agent_approvals,
 
 REVOKE ALL ON FUNCTION public.palma_agent_reject_immutable_mutation() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.palma_agent_guard_operation_update() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.palma_agent_reject_immutable_mutation() TO service_role;
+GRANT EXECUTE ON FUNCTION public.palma_agent_guard_operation_update() TO service_role;
 
 COMMIT;
