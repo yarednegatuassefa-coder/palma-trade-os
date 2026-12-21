@@ -69,12 +69,12 @@ The existing `.github/workflows/ci.yml` production-baseline reconstruction job a
 - Denied browser-role writes and tenant-scoped reads.
 - Two independent PostgreSQL sessions competing to claim the same operation; exactly one must win.
 
-A green GitHub Actions run is required before the latest manifest/API increment is considered validated. Earlier iterations exposed and corrected a missing composite foreign-key target and test-harness role/delimiter errors; those failures were in the disposable test path, not production.
+GitHub Actions run 1049 completed successfully on commit `ab96e94a7ec3025279fc9b53505bace567ca3b47`, including the PostgreSQL 17 schema replay, manifest/API application, invariant tests, concurrent claim race, finance integration and full application verification. Earlier iterations exposed and corrected a missing composite foreign-key target and test-harness role/delimiter errors; those failures were in the disposable test path, not production.
 
 ## Mandatory release gates
 
 1. Reconstruct and validate the missing pre-migration schema baseline in a disposable PostgreSQL database.
-2. Obtain successful CI for the current schema, manifest, API and concurrency tests.
+2. Keep the schema, manifest, API, concurrency and application checks green on every subsequent change.
 3. Add trusted operation-creation and approval-submission handlers with actor, membership, grant and maker-checker validation.
 4. Add a trusted reconciliation handler that distinguishes confirmed no-effect, completed-with-effect and unresolved outcomes. Never retry unresolved outcomes.
 5. Review read policies for sensitive payload/evidence disclosure and assess a narrower executor role.
@@ -85,7 +85,7 @@ A green GitHub Actions run is required before the latest manifest/API increment 
 ## Verification status
 
 - Existing JavaScript action-security tests previously passed 8/8 in an isolated scratch directory.
-- The previous atomic claim/completion proposal passed its PostgreSQL schema/API and tenant/concurrency integration checks in CI before the sealed-manifest increment. The current manifest/API increment is awaiting its own CI result.
+- The current sealed-manifest/API increment passed GitHub Actions run 1049: both SQL proposal applications, all agent transaction invariants, tenant RLS, concurrent claim serialization, the finance integration job and the full application verification job succeeded.
 - No SQL proposal has been applied to production.
 - No production database schema/data, purchase, payment, journal, inventory or external action was changed or executed.
 - No agent runtime or autonomous execution endpoint is connected.
