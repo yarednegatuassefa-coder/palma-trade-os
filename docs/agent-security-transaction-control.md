@@ -40,7 +40,7 @@ An expired `executing` lease is not automatically reclaimed. The external action
 ## Approval and evidence boundary
 
 - The approval table's composite foreign key binds approval to the exact operation digest, requester and policy version. The schema prevents self-approval.
-- The claim function checks that a current, unexpired approved row exists when `approval_required` is true.
+- The claim function checks that a current, unexpired approved row exists when `approval_required` is true, the approver remains an active company member, and the approver's recorded approval permission still has an effective allow grant with no applicable deny.
 - Approval creation still requires a trusted server handler to validate current membership, approver permissions, current grants, maker-checker rules and policy version.
 - The sealed manifest prevents the completion caller from choosing a smaller required-check list at completion time.
 - Evidence must match the manifest's verifier ID/version and the current execution attempt. The model cannot create approvals or verifier evidence.
@@ -78,16 +78,16 @@ GitHub Actions run 1049 completed successfully on commit `ab96e94a7ec3025279fc9b
 The follow-on `palma_agent_trusted_intake_reconciliation_v1.sql` remains under `supabase/proposals/` and is applied only to the disposable PostgreSQL CI baseline. It adds three `SECURITY INVOKER` RPCs, executable only by `service_role`:
 
 - `palma_agent_create_operation`: validates envelope bounds, persists the operation and initial event atomically, holds approval-required work in `awaiting_approval`, and returns the existing operation on same-key/same-digest replay. Reusing the key for a different digest is rejected.
-- `palma_agent_submit_approval`: locks the operation, enforces exact digest, independent checker, decision and expiry, appends immutable approval evidence, advances to `ready` or `rejected`, and records the event atomically.
+- `palma_agent_submit_approval`: locks the operation; rechecks the current policy version; verifies the checker remains an active member with a current effective grant for the explicit approval-permission ID; enforces exact digest, independent checker, decision and expiry; records the approval-permission ID in immutable approval evidence; advances to `ready` or `rejected`; and records the event atomically.
 - `palma_agent_reconcile_operation`: accepts only quarantined unknown operations and records a provider-authority label plus evidence reference. Confirmed no-effect becomes `reconciled_no_effect`; observed effect becomes `manual_review`; unresolved stays quarantined. It never retries or claims success.
 
-These RPCs are persistence controls, not authorization by themselves. A future server-only handler must first derive the human and tenant from the cookie-bound Supabase session, load current membership and grant snapshots, evaluate the catalog permission, verify resource ownership/version, and then call the RPC with server-derived identities. The reconciliation adapter must obtain its result from an authoritative provider/resource query; model text is never evidence. The claim-time permission check closes stale-policy claims, but it does not eliminate a revocation race after a worker has claimed a lease. Any irreversible database mutation must recheck authorization and policy version inside the same transaction as the domain mutation; an external provider call needs its own just-in-time authorization and provider idempotency/reconciliation design. No HTTP endpoint or agent runtime is wired by this increment.
+These RPCs are persistence controls, not authorization by themselves. A future server-only handler must first derive the human and tenant from the cookie-bound Supabase session, load current membership and grant snapshots, evaluate the catalog permission, verify resource ownership/version, and then call the RPC with server-derived identities. The reconciliation adapter must obtain its result from an authoritative provider/resource query; model text is never evidence. The claim-time permission check closes stale-policy claims, but it does not eliminate a revocation race after a worker has claimed a lease. Any irreversible database mutation must recheck authorization and policy version inside the same transaction as the domain mutation; an external provider call needs its own just-in-time authorization and provider idempotency/reconciliation design. The server-only module `src/lib/agent-security/server/trusted-operation-handlers.ts` now exposes operation-request and maker-checker approval services. It resolves the human from the cookie-bound Supabase session, loads the current company grant snapshot, derives risk/resource/approval metadata from the permission catalogue, requires a server-only resource resolver for ownership/version checks, rejects sensitive argument keys, and invokes only the server-side RPCs. Approval authority is an explicit mapping in `approval-authority-map.json`; independent-executor permissions are deliberately rejected until a separate executor identity is persisted and verified. These are server library functions, not public HTTP routes; no agent runtime or business executor is wired.
 
 ## Mandatory release gates
 
 1. Reconstruct and validate the missing pre-migration schema baseline in a disposable PostgreSQL database.
 2. Keep the schema, manifest, API, concurrency and application checks green on every subsequent change.
-3. Add server-only operation-creation and approval-submission handlers with verified actor, tenant membership, current grant, resource ownership/version and maker-checker validation. The operation-claim function now revalidates current policy version, active membership, canonical risk/approval metadata, and effective grants/denies.
+3. Wire the server-only operation-request and maker-checker approval services to concrete domain resource resolvers. The services now verify the human session, tenant membership, current grants, resource ownership/version and explicit checker authority. Independent-executor permissions remain blocked.
 4. Add a trusted provider reconciliation adapter and test no-effect, effect-observed and unresolved outcomes against authoritative state. Never retry unresolved outcomes.
 5. Add restricted executor credentials/role; service-role table DML remains too broad for a production agent boundary.
 6. Review read policies for sensitive payload/evidence disclosure.
@@ -104,6 +104,10 @@ These RPCs are persistence controls, not authorization by themselves. A future s
 - No production database schema/data, purchase, payment, journal, inventory or external action was changed or executed.
 - No agent runtime or autonomous execution endpoint is connected.
 
+
+## Current-policy revalidation and trusted server services
+
+The server-only service functions are scaffolding for trusted domain routes, not a public endpoint or autonomous agent runtime. The resource resolver is deliberately injected so every domain must provide an authoritative company/resource/version lookup; no generic adapter trusts model-supplied resource ownership.
 
 ## Current-policy revalidation increment
 
