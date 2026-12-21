@@ -181,7 +181,7 @@ BEGIN
      OR jsonb_array_length(v_snapshot->'grants') <> 3 THEN
     RAISE EXCEPTION 'Agent CI permission grants or policy version are not visible in snapshot';
   END IF;
-END
+END;
 $;
 RESET ROLE;
 
