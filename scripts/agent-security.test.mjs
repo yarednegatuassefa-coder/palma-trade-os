@@ -32,6 +32,11 @@ test("digest changes when any material action field changes", () => {
     { policyVersion: 4 }, { idempotencyKey: "idempotency-key-0002" },
   ]) assert.notEqual(envelope(overrides).actionDigest, base.actionDigest);
 });
+test("timestamps require canonical UTC millisecond precision", () => {
+  assert.equal(envelope({ expiresAt: "2026-12-21T13:00:00Z" }).code, "INVALID_ACTION_EXPIRY");
+  assert.equal(envelope({ expiresAt: "2026-12-21T13:00:00.000Z" }).ok, true);
+  assert.equal(envelope({ expiresAt: "2026-12-21T13:00:00.1Z" }).code, "INVALID_ACTION_EXPIRY");
+});
 test("malformed action inputs fail closed", () => {
   assert.equal(createPalmaAgentActionEnvelope(null).code, "INVALID_ACTION");
   assert.equal(envelope({ companyId: "" }).code, "MISSING_ACTION_FIELD");
