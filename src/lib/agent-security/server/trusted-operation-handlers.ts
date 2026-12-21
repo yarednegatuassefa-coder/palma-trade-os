@@ -103,8 +103,11 @@ export async function createPalmaAgentOperationRequest(
   if (permission.approval === "maker_checker_independent_executor") {
     return { status: "denied", code: "INDEPENDENT_EXECUTOR_FLOW_NOT_IMPLEMENTED" };
   }
+  if (permission.approval === "maker_checker" && permission.approvalActor !== "approver") {
+    return { status: "denied", code: "UNSUPPORTED_APPROVAL_ACTOR" };
+  }
 
-  let resource;
+  let resource: Awaited<ReturnType<PalmaAgentResourceResolver>>;
   try {
     resource = await resolveResource({
       companyId: input.companyId,
@@ -244,7 +247,7 @@ export async function submitPalmaAgentApproval(
     .maybeSingle();
   if (requesterError || !requesterMembership) return { status: "denied", code: "REQUESTER_NO_LONGER_ACTIVE" };
 
-  let resource;
+  let resource: Awaited<ReturnType<PalmaAgentResourceResolver>>;
   try {
     resource = await resolveResource({
       companyId: operation.company_id,
