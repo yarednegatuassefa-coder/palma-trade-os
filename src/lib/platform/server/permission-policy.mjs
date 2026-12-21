@@ -15,7 +15,8 @@ const deny = (code, permissionId = null) => Object.freeze({ allowed: false, code
  *
  * Never accept grants or approval evidence directly from an untrusted client.
  */
-export function evaluatePalmaPermission({ principal, companyId, resourceCompanyId, resourceId, permissionId, grantSnapshot, approval = null, evaluatedAt }) {
+export function evaluatePalmaPermission({ principal, companyId, resourceCompanyId, resourceId, permissionId, grantSnapshot, approval = null, approvalStage = "execute", evaluatedAt }) {
+  if (approvalStage !== "request" && approvalStage !== "execute") return deny("INVALID_APPROVAL_STAGE", permissionId ?? null);
   if (!principal || typeof principal.userId !== "string" || !principal.userId) return deny("INVALID_PRINCIPAL", permissionId ?? null);
   if (typeof companyId !== "string" || !companyId) return deny("INVALID_COMPANY", permissionId ?? null);
   if (typeof resourceCompanyId !== "string" || !resourceCompanyId) return deny("INVALID_RESOURCE_COMPANY", permissionId ?? null);
@@ -61,7 +62,7 @@ export function evaluatePalmaPermission({ principal, companyId, resourceCompanyI
   if (applicable.some((grant) => grant.effect === "deny")) return deny("EXPLICIT_DENY", permissionId);
   if (!applicable.some((grant) => grant.effect === "allow")) return deny("NO_EXPLICIT_GRANT", permissionId);
 
-  if (permission.approval === "maker_checker" || permission.approval === "maker_checker_independent_executor") {
+  if (approvalStage === "execute" && (permission.approval === "maker_checker" || permission.approval === "maker_checker_independent_executor")) {
     if (typeof resourceId !== "string" || !resourceId) return deny("APPROVAL_RESOURCE_REQUIRED", permissionId);
     if (!approval || approval.status !== "approved" ||
         approval.companyId !== companyId || approval.permissionId !== permissionId || approval.resourceId !== resourceId ||
