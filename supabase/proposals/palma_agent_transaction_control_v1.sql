@@ -334,8 +334,9 @@ CREATE OR REPLACE FUNCTION public.palma_agent_claim_operation(
 )
 RETURNS public.palma_agent_operations
 LANGUAGE plpgsql
+SECURITY INVOKER
 SET search_path = pg_catalog, public
-AS $
+AS $agent_fn$
 DECLARE
   v_operation public.palma_agent_operations;
   v_now timestamptz := clock_timestamp();
@@ -408,7 +409,7 @@ BEGIN
 
   RETURN v_operation;
 END;
-$;
+$agent_fn$;
 
 -- Atomic, fenced completion of one live execution attempt. This function
 -- records the state change and event in the same transaction. It does not
@@ -425,8 +426,9 @@ CREATE OR REPLACE FUNCTION public.palma_agent_finish_execution(
 )
 RETURNS public.palma_agent_operations
 LANGUAGE plpgsql
+SECURITY INVOKER
 SET search_path = pg_catalog, public
-AS $
+AS $agent_fn$
 DECLARE
   v_operation public.palma_agent_operations;
   v_sequence bigint;
@@ -493,7 +495,7 @@ BEGIN
 
   RETURN v_operation;
 END;
-$;
+$agent_fn$;
 
 REVOKE ALL ON FUNCTION public.palma_agent_claim_operation(uuid, text, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.palma_agent_finish_execution(uuid, text, text, bigint, text, text, text) FROM PUBLIC, anon, authenticated;
@@ -557,7 +559,7 @@ BEGIN
 
   RETURN v_operation;
 END;
-$;
+$agent_fn$;
 
 REVOKE ALL ON FUNCTION public.palma_agent_mark_expired_lease_unknown(uuid, bigint) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.palma_agent_mark_expired_lease_unknown(uuid, bigint) TO service_role;
