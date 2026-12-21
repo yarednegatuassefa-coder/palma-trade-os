@@ -13,7 +13,7 @@ BEGIN
     '10000000-0000-4000-8000-000000000001',
     'palma-ci-agent','finance.journal.approve','finance.journal.approve','journal_entries',
     'JRN-INTAKE-001', repeat('f',64), '{"title":"draft-only"}'::jsonb,
-    'v1', 6, 'agent-intake-idempotency-001', 'critical', true,
+    'v1', 10, 'agent-intake-idempotency-001', 'critical', true,
     clock_timestamp() + interval '1 hour'
   );
   IF v_op.status <> 'awaiting_approval' THEN RAISE EXCEPTION 'Approval-required operation was not held'; END IF;
@@ -23,7 +23,7 @@ BEGIN
     '10000000-0000-4000-8000-000000000001',
     'palma-ci-agent','finance.journal.approve','document.record','document',
     'DOC-INTAKE-001', repeat('f',64), '{"title":"draft-only"}'::jsonb,
-    'v1', 6, 'agent-intake-idempotency-001', 'critical', true,
+    'v1', 10, 'agent-intake-idempotency-001', 'critical', true,
     clock_timestamp() + interval '1 hour'
   );
   IF v_replay.operation_id <> v_op.operation_id THEN RAISE EXCEPTION 'Idempotent replay created a second operation'; END IF;
@@ -34,7 +34,7 @@ BEGIN
       '10000000-0000-4000-8000-000000000001',
       'palma-ci-agent','finance.journal.approve','document.record','document',
       'DOC-INTAKE-001', repeat('1',64), '{"title":"different"}'::jsonb,
-      'v1', 6, 'agent-intake-idempotency-001', 'critical', true,
+      'v1', 10, 'agent-intake-idempotency-001', 'critical', true,
       clock_timestamp() + interval '1 hour'
     );
     RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE_ACCEPTED';
@@ -69,7 +69,7 @@ BEGIN
     '10000000-0000-4000-8000-000000000001',
     'palma-ci-agent','finance.journal.draft','finance.journal.draft','journal_entries',
     'JRN-RECON-001', repeat('9',64), '{"title":"reconcile"}'::jsonb,
-    'v1', 6, 'agent-reconcile-idempotency-001', 'high', false,
+    'v1', 10, 'agent-reconcile-idempotency-001', 'high', false,
     clock_timestamp() + interval '1 hour'
   );
 
@@ -78,7 +78,7 @@ BEGIN
     manifest_version, manifest_digest
   ) VALUES (
     'f9000000-0000-4000-8000-000000000009',
-    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 6, 1,
+    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 10, 1,
     encode(extensions.digest(
       'reconciliation-observed' || chr(31) || 'ci-reconciliation-verifier' ||
       chr(31) || '1.0.0' || chr(31) || 'true',
@@ -90,7 +90,7 @@ BEGIN
     postcondition_id, verifier_id, verifier_version, required
   ) VALUES (
     'f9000000-0000-4000-8000-000000000009',
-    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 6,
+    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 10,
     'reconciliation-observed', 'ci-reconciliation-verifier', '1.0.0', true
   );
   PERFORM public.palma_agent_seal_postcondition_manifest('f9000000-0000-4000-8000-000000000009');
