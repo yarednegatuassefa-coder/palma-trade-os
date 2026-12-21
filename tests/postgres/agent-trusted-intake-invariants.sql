@@ -34,7 +34,7 @@ BEGIN
       '10000000-0000-4000-8000-000000000001',
       'palma-ci-agent','finance.journal.approve','document.record','document',
       'DOC-INTAKE-001', repeat('1',64), '{"title":"different"}'::jsonb,
-      'v1', 1, 'agent-intake-idempotency-001', 'critical', true,
+      'v1', 6, 'agent-intake-idempotency-001', 'critical', true,
       clock_timestamp() + interval '1 hour'
     );
     RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE_ACCEPTED';
@@ -47,6 +47,7 @@ BEGIN
     PERFORM public.palma_agent_submit_approval(
       v_op.operation_id, repeat('f',64),
       '10000000-0000-4000-8000-000000000001',
+      'finance.journal.approve',
       'approved','Self approval attempt',clock_timestamp() + interval '30 minutes'
     );
     RAISE EXCEPTION 'SELF_APPROVAL_ACCEPTED';
@@ -57,7 +58,8 @@ BEGIN
 
   v_op := public.palma_agent_submit_approval(
     v_op.operation_id, repeat('f',64),
-    '20000000-0000-4000-8000-000000000002',
+    '30000000-0000-4000-8000-000000000003',
+    'finance.journal.approve',
     'approved','Independent CI checker',clock_timestamp() + interval '30 minutes'
   );
   IF v_op.status <> 'ready' THEN RAISE EXCEPTION 'Independent approval did not release operation to ready'; END IF;
@@ -114,7 +116,7 @@ $intake$;
 DO $privileges$
 BEGIN
   IF has_function_privilege('authenticated','public.palma_agent_create_operation(uuid,uuid,text,text,text,text,text,text,jsonb,text,bigint,text,text,boolean,timestamptz)','EXECUTE')
-     OR has_function_privilege('anon','public.palma_agent_submit_approval(uuid,text,uuid,text,text,timestamptz)','EXECUTE')
+     OR has_function_privilege('anon','public.palma_agent_submit_approval(uuid,text,uuid,text,text,text,timestamptz)','EXECUTE')
      OR has_function_privilege('authenticated','public.palma_agent_reconcile_operation(uuid,text,text,text)','EXECUTE') THEN
     RAISE EXCEPTION 'Browser role can invoke trusted agent intake/approval/reconciliation';
   END IF;
