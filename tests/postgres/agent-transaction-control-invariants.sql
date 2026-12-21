@@ -181,9 +181,7 @@ BEGIN
   v_op := public.palma_agent_claim_operation(
     'a3000000-0000-4000-8000-000000000003', 'worker-lost-response', 10
   );
-  UPDATE public.palma_agent_operations
-  SET lease_expires_at = clock_timestamp() - interval '1 second'
-  WHERE operation_id = v_op.operation_id;
+  PERFORM pg_sleep(10.1);
   v_op := public.palma_agent_mark_unknown(v_op.operation_id);
   IF v_op.status <> 'unknown_requires_reconciliation' OR v_op.lease_owner IS NOT NULL THEN
     RAISE EXCEPTION 'Expired lease was not quarantined';
