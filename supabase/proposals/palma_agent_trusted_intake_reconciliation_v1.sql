@@ -54,11 +54,8 @@ BEGIN
     RAISE EXCEPTION 'Invalid trusted agent operation envelope' USING ERRCODE = '22023';
   END IF;
 
-  SELECT policy_version INTO v_current_policy_version
-  FROM public.palma_company_policy_versions
-  WHERE company_id = p_company_id
-  FOR SHARE;
-  IF NOT FOUND OR v_current_policy_version::bigint <> p_expected_policy_version THEN
+  v_current_policy_version := public.palma_agent_lock_current_policy_version(p_company_id);
+  IF v_current_policy_version::bigint <> p_expected_policy_version THEN
     RAISE EXCEPTION 'Current permission policy changed; operation must be re-authorized' USING ERRCODE = '42501';
   END IF;
 
@@ -198,11 +195,8 @@ BEGIN
     RAISE EXCEPTION 'Approval is stale, self-approved, mismatched or outside operation scope' USING ERRCODE = '42501';
   END IF;
 
-  SELECT policy_version INTO v_current_policy_version
-  FROM public.palma_company_policy_versions
-  WHERE company_id = v_op.company_id
-  FOR SHARE;
-  IF NOT FOUND OR v_current_policy_version::bigint <> v_op.expected_policy_version THEN
+  v_current_policy_version := public.palma_agent_lock_current_policy_version(v_op.company_id);
+  IF v_current_policy_version::bigint <> v_op.expected_policy_version THEN
     RAISE EXCEPTION 'Current permission policy changed; approval must be re-authorized' USING ERRCODE = '42501';
   END IF;
 
