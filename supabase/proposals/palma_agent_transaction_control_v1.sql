@@ -433,7 +433,7 @@ DECLARE
   v_event_type text;
   v_now timestamptz := clock_timestamp();
 BEGIN
-  IF p_target_status NOT IN ('succeeded','failed_no_effect','unknown_requires_reconciliation') THEN
+  IF p_target_status IS NULL OR p_target_status NOT IN ('succeeded','failed_no_effect','unknown_requires_reconciliation') THEN
     RAISE EXCEPTION 'Unsupported execution outcome';
   END IF;
 
