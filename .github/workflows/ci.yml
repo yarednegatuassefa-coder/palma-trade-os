@@ -194,4 +194,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/agent-trusted-intake-invariants.sql
       - name: Verify competing agent claims serialize to one winner
         run: bash tests/postgres/agent-transaction-control-concurrency.sh
+      - name: Verify current permission revocation blocks stale agent claims
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/agent-policy-revocation-invariants.sql
 
