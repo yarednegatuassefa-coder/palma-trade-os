@@ -59,7 +59,8 @@ test("observation guard rejects stale resource or policy versions", () => {
   assert.equal(validatePalmaAgentObservation({ expectedResourceVersion: 7, actualResourceVersion: 7, expectedPolicyVersion: 3, actualPolicyVersion: 4 }).code, "STALE_POLICY_OBSERVATION");
 });
 test("recovery reconciles uncertain outcomes before retry", () => {
-  assert.equal(classifyPalmaAgentRecovery({ operationState: "succeeded" }).decision, "return_existing_result");
+  assert.equal(classifyPalmaAgentRecovery({ operationState: "succeeded" }).decision, "reconcile_before_retry");
+  assert.equal(classifyPalmaAgentRecovery({ operationState: "succeeded", authoritativeState: "succeeded" }).decision, "return_existing_result");
   assert.equal(classifyPalmaAgentRecovery({ operationState: "pending" }).mayExecute, false);
   assert.equal(classifyPalmaAgentRecovery({ operationState: "unknown_requires_reconciliation" }).decision, "reconcile_before_retry");
   assert.equal(classifyPalmaAgentRecovery({ operationState: "failed_no_effect" }).mayExecute, false);
