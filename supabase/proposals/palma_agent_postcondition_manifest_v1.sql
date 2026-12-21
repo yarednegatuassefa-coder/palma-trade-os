@@ -223,6 +223,8 @@ USING (EXISTS (
     )
 ));
 
+GRANT USAGE ON SCHEMA extensions TO service_role;
+
 REVOKE ALL ON public.palma_agent_postcondition_manifests,
   public.palma_agent_required_postconditions FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.palma_agent_postcondition_manifests,
