@@ -19,6 +19,13 @@ For explicitly requested C++ video, procedural 3D or cinematic production, follo
 
 The 630-style library is for requested videos and moving scenes—not a default renderer for ERP screens, dashboards, icons, logos or routine web visuals. Keep rendering offline/build-time, use synthetic data, and never imply unfinished ERP/OS capabilities are live.
 
+## Agent security
+
+- Follow the Home Portfolio Agent Security Standard for any agent/tool execution that can reach company data or business operations.
+- Reuse the existing server-side membership, grant snapshot and permission policy layers. Never trust model-supplied identity, company, grants or approvals.
+- Bind consequential actions to canonical action digests, observed resource/policy versions, durable idempotency records, exact human approvals and trusted verification evidence. Reconcile uncertain outcomes before retrying.
+- Helpers in `src/lib/agent-security/` are primitives, not authorization by themselves. They do not authorize production execution until integrated with trusted server handlers, durable storage, RLS, concurrency tests and domain-specific approvals.
+
 ## Portfolio Tech Credit
 Apply the portfolio [Tech Credit Standard](https://github.com/yarednegatuassefa-coder/home/blob/main/standards/tech-credit.md) and maintain this project's [Tech Credit register](docs/tech-credit-register.md) for material deferrals. Never defer tenant isolation, authorization, auditability, procurement/inventory/accounting correctness, regulatory obligations or human approval boundaries. Defer optional advanced intelligence and speculative modules only when the cost of waiting is lower than the expected benefit of future model/tool capability.
 
