@@ -156,7 +156,9 @@ BEGIN
       WHERE ev.operation_id = v_op.operation_id
         AND ev.company_id = v_op.company_id
         AND ev.postcondition_id = req.id
+        AND ev.attempt_no = v_op.execution_attempt
         AND ev.passed = true
+        AND ev.verified_at <= v_now
     )
   ) THEN
     RAISE EXCEPTION 'Required postcondition evidence is missing or failed' USING ERRCODE = '55000';
@@ -166,8 +168,7 @@ BEGIN
   SET status = 'succeeded',
       lease_owner = NULL,
       lease_expires_at = NULL,
-      completed_at = v_now,
-      result_reference = 'verified'
+      completed_at = v_now
   WHERE operation_id = p_operation_id
   RETURNING * INTO v_op;
 
@@ -205,6 +206,7 @@ AS $$
 DECLARE
   v_op public.palma_agent_operations%ROWTYPE;
   v_now timestamptz := clock_timestamp();
+  v_previous_worker text;
 BEGIN
   IF p_operation_id IS NULL THEN
     RAISE EXCEPTION 'Operation ID is required' USING ERRCODE = '22023';
@@ -225,6 +227,8 @@ BEGIN
     RAISE EXCEPTION 'Only an expired executing lease can be marked unknown' USING ERRCODE = '55000';
   END IF;
 
+  v_previous_worker := v_op.lease_owner;
+
   UPDATE public.palma_agent_operations
   SET status = 'unknown_requires_reconciliation',
       lease_owner = NULL,
@@ -243,7 +247,7 @@ BEGIN
     'outcome_unknown', 'system',
     'executing', 'unknown_requires_reconciliation',
     jsonb_build_object(
-      'previous_worker_id', v_op.lease_owner,
+      'previous_worker_id', v_previous_worker,
       'lease_generation', v_op.lease_generation,
       'reason', 'lease_expired_no_authoritative_outcome'
     ),
