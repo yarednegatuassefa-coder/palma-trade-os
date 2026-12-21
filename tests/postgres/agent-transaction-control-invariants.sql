@@ -15,7 +15,7 @@ INSERT INTO public.palma_agent_operations (
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
     'palma-ci-agent', 'finance.journal.approve',
-    'purchase_order.submit', 'purchase_order', 'PO-CI-001',
+    'journal.approve', 'journal_entries', 'JRN-CI-001',
     repeat('a', 64), '{"amountMinor":"10000","currency":"ETB"}',
     '1', 6, 'agent-ci-completion-0001', 'critical', true, 'ready',
     clock_timestamp() + interval '1 hour'
@@ -25,7 +25,7 @@ INSERT INTO public.palma_agent_operations (
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     '20000000-0000-4000-8000-000000000002',
     'palma-ci-agent', 'finance.journal.draft',
-    'purchase_order.submit', 'purchase_order', 'PO-CI-TENANT-B',
+    'journal.draft', 'journal_entries', 'JRN-CI-TENANT-B',
     repeat('b', 64), '{"amountMinor":"20000","currency":"ETB"}',
     '1', 1, 'agent-ci-tenant-b-0001', 'medium', false, 'ready',
     clock_timestamp() + interval '1 hour'
@@ -35,7 +35,7 @@ INSERT INTO public.palma_agent_operations (
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
     'palma-ci-agent', 'finance.journal.draft',
-    'purchase_order.submit', 'purchase_order', 'PO-CI-UNKNOWN',
+    'journal.draft', 'journal_entries', 'JRN-CI-UNKNOWN',
     repeat('c', 64), '{"amountMinor":"30000","currency":"ETB"}',
     '1', 6, 'agent-ci-unknown-0001', 'high', false, 'ready',
     clock_timestamp() + interval '1 hour'
@@ -45,7 +45,7 @@ INSERT INTO public.palma_agent_operations (
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
     'palma-ci-agent', 'finance.journal.draft',
-    'purchase_order.submit', 'purchase_order', 'PO-CI-RACE',
+    'journal.draft', 'journal_entries', 'JRN-CI-RACE',
     repeat('d', 64), '{"amountMinor":"40000","currency":"ETB"}',
     '1', 6, 'agent-ci-race-0001', 'high', false, 'ready',
     clock_timestamp() + interval '1 hour'
@@ -55,7 +55,7 @@ INSERT INTO public.palma_agent_operations (
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
     'palma-ci-agent', 'finance.journal.approve',
-    'purchase_order.submit', 'purchase_order', 'PO-CI-EXPIRED-APPROVAL',
+    'journal.approve', 'journal_entries', 'JRN-CI-EXPIRED-APPROVAL',
     repeat('e', 64), '{"amountMinor":"50000","currency":"ETB"}',
     '1', 6, 'agent-ci-expired-approval-0001', 'critical', true, 'ready',
     clock_timestamp() + interval '1 hour'
