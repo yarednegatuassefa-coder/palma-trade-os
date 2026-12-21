@@ -163,7 +163,7 @@ BEGIN
   v_agent_approve_proposal := public.palma_submit_permission_change(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'grant', 'user', '10000000-0000-4000-8000-000000000001', NULL,
+    'grant', 'role', NULL, 'founder_a',
     'finance.journal.approve', 'allow', NULL, NULL, NULL,
     'Agent CI maker-checker permission', 5
   );
