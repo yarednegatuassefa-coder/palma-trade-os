@@ -37,6 +37,8 @@ test("malformed action inputs fail closed", () => {
   assert.equal(envelope({ companyId: "" }).code, "MISSING_ACTION_FIELD");
   assert.equal(envelope({ policyVersion: 0 }).code, "INVALID_POLICY_VERSION");
   assert.equal(envelope({ expectedResourceVersion: undefined }).code, "INVALID_EXPECTED_RESOURCE_VERSION");
+  assert.equal(envelope({ expectedResourceVersion: "" }).code, "INVALID_EXPECTED_RESOURCE_VERSION");
+  assert.equal(envelope({ arguments: [] }).code, "INVALID_ACTION_ARGUMENTS");
   assert.equal(envelope({ expiresAt: "tomorrow" }).code, "INVALID_ACTION_EXPIRY");
   assert.equal(envelope({ idempotencyKey: "short" }).code, "INVALID_IDEMPOTENCY_KEY");
   assert.equal(envelope({ arguments: { amount: 1.5 } }).code, "INVALID_ACTION_ARGUMENTS");
@@ -55,6 +57,7 @@ test("exact approval requires digest, scope, expiry and distinct checker", () =>
 });
 test("observation guard rejects stale resource or policy versions", () => {
   assert.equal(validatePalmaAgentObservation({ expectedResourceVersion: 7, actualResourceVersion: 7, expectedPolicyVersion: 3, actualPolicyVersion: 3 }).ok, true);
+  assert.equal(validatePalmaAgentObservation({ expectedResourceVersion: "7", actualResourceVersion: 7, expectedPolicyVersion: 3, actualPolicyVersion: 3 }).code, "INVALID_OBSERVATION_CONTEXT");
   assert.equal(validatePalmaAgentObservation({ expectedResourceVersion: 7, actualResourceVersion: 8, expectedPolicyVersion: 3, actualPolicyVersion: 3 }).code, "STALE_RESOURCE_OBSERVATION");
   assert.equal(validatePalmaAgentObservation({ expectedResourceVersion: 7, actualResourceVersion: 7, expectedPolicyVersion: 3, actualPolicyVersion: 4 }).code, "STALE_POLICY_OBSERVATION");
 });
