@@ -70,6 +70,29 @@ BEGIN
     'v1', 1, 'agent-reconcile-idempotency-001', 'low', false,
     clock_timestamp() + interval '1 hour'
   );
+
+  INSERT INTO public.palma_agent_postcondition_manifests (
+    manifest_id, operation_id, company_id, action_digest, policy_version,
+    manifest_version, manifest_digest
+  ) VALUES (
+    'f9000000-0000-4000-8000-000000000009',
+    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 1, 1,
+    encode(extensions.digest(
+      'reconciliation-observed' || chr(31) || 'ci-reconciliation-verifier' ||
+      chr(31) || '1.0.0' || chr(31) || 'true',
+      'sha256'
+    ), 'hex')
+  );
+  INSERT INTO public.palma_agent_required_postconditions (
+    manifest_id, operation_id, company_id, action_digest, policy_version,
+    postcondition_id, verifier_id, verifier_version, required
+  ) VALUES (
+    'f9000000-0000-4000-8000-000000000009',
+    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 1,
+    'reconciliation-observed', 'ci-reconciliation-verifier', '1.0.0', true
+  );
+  PERFORM public.palma_agent_seal_postcondition_manifest('f9000000-0000-4000-8000-000000000009');
+
   v_unknown := public.palma_agent_claim_operation(v_unknown.operation_id,'worker-reconcile-ci',10);
   PERFORM pg_sleep(10.1);
   v_unknown := public.palma_agent_mark_unknown(v_unknown.operation_id);
