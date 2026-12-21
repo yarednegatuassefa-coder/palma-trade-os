@@ -10,6 +10,34 @@ BEGIN;
 
 -- Claim is a single transaction: lock operation, validate exact approval, increment
 -- attempt + fencing generation, set lease, and append the event before commit.
+-- Narrow SECURITY DEFINER lock helper: service_role may request a policy-version
+-- lock without receiving direct SELECT privileges on the policy-version table.
+CREATE OR REPLACE FUNCTION public.palma_agent_lock_current_policy_version(p_company_id uuid)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $agent_policy_lock$
+DECLARE
+  v_policy_version integer;
+BEGIN
+  IF p_company_id IS NULL THEN
+    RAISE EXCEPTION 'Company is required for policy lock' USING ERRCODE = '22023';
+  END IF;
+  SELECT policy_version INTO v_policy_version
+  FROM public.palma_company_policy_versions
+  WHERE company_id = p_company_id
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Company permission policy version is unavailable' USING ERRCODE = '42501';
+  END IF;
+  RETURN v_policy_version;
+END;
+$agent_policy_lock$;
+
+REVOKE ALL ON FUNCTION public.palma_agent_lock_current_policy_version(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.palma_agent_lock_current_policy_version(uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.palma_agent_claim_operation(
   p_operation_id uuid,
   p_worker_id text,
@@ -55,12 +83,9 @@ BEGIN
   -- Revalidate current tenant policy and human membership at claim time.
   -- The shared policy-version lock serializes this check against permission
   -- changes, whose application takes an exclusive lock on the same row.
-  SELECT policy_version INTO v_current_policy_version
-  FROM public.palma_company_policy_versions
-  WHERE company_id = v_op.company_id
-  FOR SHARE;
+  v_current_policy_version := public.palma_agent_lock_current_policy_version(v_op.company_id);
 
-  IF NOT FOUND OR v_current_policy_version::bigint <> v_op.expected_policy_version THEN
+  IF v_current_policy_version::bigint <> v_op.expected_policy_version THEN
     RAISE EXCEPTION 'Current permission policy changed; operation must be re-authorized' USING ERRCODE = '42501';
   END IF;
 
