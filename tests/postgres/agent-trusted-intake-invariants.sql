@@ -11,8 +11,8 @@ BEGIN
   v_op := public.palma_agent_create_operation(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'palma-ci-agent','finance.journal.approve','document.record','document',
-    'DOC-INTAKE-001', repeat('f',64), '{"title":"draft-only"}'::jsonb,
+    'palma-ci-agent','finance.journal.approve','finance.journal.approve','journal_entries',
+    'JRN-INTAKE-001', repeat('f',64), '{"title":"draft-only"}'::jsonb,
     'v1', 6, 'agent-intake-idempotency-001', 'critical', true,
     clock_timestamp() + interval '1 hour'
   );
@@ -65,8 +65,8 @@ BEGIN
   v_unknown := public.palma_agent_create_operation(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'palma-ci-agent','finance.journal.draft','document.record','document',
-    'DOC-RECON-001', repeat('9',64), '{"title":"reconcile"}'::jsonb,
+    'palma-ci-agent','finance.journal.draft','finance.journal.draft','journal_entries',
+    'JRN-RECON-001', repeat('9',64), '{"title":"reconcile"}'::jsonb,
     'v1', 6, 'agent-reconcile-idempotency-001', 'high', false,
     clock_timestamp() + interval '1 hour'
   );
@@ -76,7 +76,7 @@ BEGIN
     manifest_version, manifest_digest
   ) VALUES (
     'f9000000-0000-4000-8000-000000000009',
-    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 1, 1,
+    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 6, 1,
     encode(extensions.digest(
       'reconciliation-observed' || chr(31) || 'ci-reconciliation-verifier' ||
       chr(31) || '1.0.0' || chr(31) || 'true',
@@ -88,7 +88,7 @@ BEGIN
     postcondition_id, verifier_id, verifier_version, required
   ) VALUES (
     'f9000000-0000-4000-8000-000000000009',
-    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 1,
+    v_unknown.operation_id, v_unknown.company_id, v_unknown.action_digest, 6,
     'reconciliation-observed', 'ci-reconciliation-verifier', '1.0.0', true
   );
   PERFORM public.palma_agent_seal_postcondition_manifest('f9000000-0000-4000-8000-000000000009');
