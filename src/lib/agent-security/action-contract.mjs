@@ -80,7 +80,8 @@ export function validatePalmaAgentObservation({ expectedResourceVersion, actualR
 export function classifyPalmaAgentRecovery({ operationState, authoritativeState = "not_checked" }) {
   const known = new Set(["not_started", "pending", "succeeded", "failed_no_effect", "unknown_requires_reconciliation"]);
   if (!known.has(operationState)) return fail("UNKNOWN_OPERATION_STATE");
-  if (operationState === "succeeded" || authoritativeState === "succeeded") return Object.freeze({ ok: true, decision: "return_existing_result", mayExecute: false });
+  if (authoritativeState === "succeeded") return Object.freeze({ ok: true, decision: "return_existing_result", mayExecute: false });
+  if (operationState === "succeeded") return Object.freeze({ ok: true, decision: "reconcile_before_retry", mayExecute: false });
   if (operationState === "pending" || operationState === "unknown_requires_reconciliation" ||
       authoritativeState === "pending" || authoritativeState === "unknown") return Object.freeze({ ok: true, decision: "reconcile_before_retry", mayExecute: false });
   if (authoritativeState === "failed_with_effect") return Object.freeze({ ok: true, decision: "manual_review", mayExecute: false });
