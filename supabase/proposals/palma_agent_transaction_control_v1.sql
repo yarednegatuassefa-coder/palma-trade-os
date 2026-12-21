@@ -323,4 +323,181 @@ REVOKE ALL ON FUNCTION public.palma_agent_guard_operation_update() FROM PUBLIC, 
 GRANT EXECUTE ON FUNCTION public.palma_agent_reject_immutable_mutation() TO service_role;
 GRANT EXECUTE ON FUNCTION public.palma_agent_guard_operation_update() TO service_role;
 
+
+-- Atomic execution claim. An expired executing lease is deliberately NOT
+-- reclaimable: its external outcome is uncertain and must be reconciled first.
+-- SECURITY INVOKER is intentional; this function does not bypass RLS.
+CREATE OR REPLACE FUNCTION public.palma_agent_claim_operation(
+  p_operation_id uuid,
+  p_worker_id text,
+  p_lease_seconds integer DEFAULT 60
+)
+RETURNS public.palma_agent_operations
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $
+DECLARE
+  v_operation public.palma_agent_operations;
+  v_now timestamptz := clock_timestamp();
+  v_sequence bigint;
+BEGIN
+  IF p_worker_id IS NULL OR length(btrim(p_worker_id)) NOT BETWEEN 1 AND 160 THEN
+    RAISE EXCEPTION 'Invalid worker identity';
+  END IF;
+  IF p_lease_seconds IS NULL OR p_lease_seconds NOT BETWEEN 5 AND 300 THEN
+    RAISE EXCEPTION 'Lease duration must be between 5 and 300 seconds';
+  END IF;
+
+  SELECT * INTO v_operation
+  FROM public.palma_agent_operations
+  WHERE operation_id = p_operation_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Operation not found';
+  END IF;
+  IF v_operation.status <> 'ready' THEN
+    RAISE EXCEPTION 'Operation is not claimable from state %', v_operation.status;
+  END IF;
+  IF v_operation.expires_at <= v_now THEN
+    RAISE EXCEPTION 'Operation has expired';
+  END IF;
+
+  IF v_operation.approval_required AND NOT EXISTS (
+    SELECT 1
+    FROM public.palma_agent_approvals a
+    WHERE a.operation_id = v_operation.operation_id
+      AND a.company_id = v_operation.company_id
+      AND a.action_digest = v_operation.action_digest
+      AND a.requested_by = v_operation.requested_by
+      AND a.policy_version = v_operation.expected_policy_version
+      AND a.decision = 'approved'
+      AND a.expires_at > v_now
+  ) THEN
+    RAISE EXCEPTION 'A current exact-action approval is required';
+  END IF;
+
+  UPDATE public.palma_agent_operations
+  SET status = 'executing',
+      execution_attempt = execution_attempt + 1,
+      lease_owner = p_worker_id,
+      lease_expires_at = v_now + make_interval(secs => p_lease_seconds),
+      lease_generation = lease_generation + 1,
+      started_at = COALESCE(started_at, v_now)
+  WHERE operation_id = p_operation_id
+  RETURNING * INTO v_operation;
+
+  SELECT COALESCE(max(sequence_no), 0) + 1 INTO v_sequence
+  FROM public.palma_agent_operation_events
+  WHERE operation_id = p_operation_id;
+
+  INSERT INTO public.palma_agent_operation_events (
+    operation_id, company_id, sequence_no, event_type, actor_kind,
+    agent_principal, from_status, to_status, details, created_at
+  ) VALUES (
+    v_operation.operation_id, v_operation.company_id, v_sequence,
+    'execution_claimed', 'agent', v_operation.agent_principal,
+    'ready', 'executing',
+    jsonb_build_object(
+      'worker_id', p_worker_id,
+      'lease_generation', v_operation.lease_generation,
+      'execution_attempt', v_operation.execution_attempt
+    ),
+    v_now
+  );
+
+  RETURN v_operation;
+END;
+$;
+
+-- Atomic, fenced completion of one live execution attempt. This function
+-- records the state change and event in the same transaction. It does not
+-- independently prove business postconditions; trusted server code must
+-- verify every required postcondition before requesting 'succeeded'.
+CREATE OR REPLACE FUNCTION public.palma_agent_finish_execution(
+  p_operation_id uuid,
+  p_action_digest text,
+  p_worker_id text,
+  p_lease_generation bigint,
+  p_target_status text,
+  p_result_reference text DEFAULT NULL,
+  p_error_code text DEFAULT NULL
+)
+RETURNS public.palma_agent_operations
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $
+DECLARE
+  v_operation public.palma_agent_operations;
+  v_sequence bigint;
+  v_event_type text;
+  v_now timestamptz := clock_timestamp();
+BEGIN
+  IF p_target_status NOT IN ('succeeded','failed_no_effect','unknown_requires_reconciliation') THEN
+    RAISE EXCEPTION 'Unsupported execution outcome';
+  END IF;
+
+  SELECT * INTO v_operation
+  FROM public.palma_agent_operations
+  WHERE operation_id = p_operation_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Operation not found';
+  END IF;
+  IF v_operation.action_digest <> p_action_digest THEN
+    RAISE EXCEPTION 'Action digest mismatch';
+  END IF;
+  IF v_operation.status <> 'executing'
+     OR v_operation.lease_owner IS DISTINCT FROM p_worker_id
+     OR v_operation.lease_generation <> p_lease_generation
+     OR v_operation.lease_expires_at IS NULL
+     OR v_operation.lease_expires_at <= v_now THEN
+    RAISE EXCEPTION 'Execution lease is stale, expired or owned by another worker';
+  END IF;
+
+  v_event_type := CASE p_target_status
+    WHEN 'succeeded' THEN 'execution_succeeded'
+    WHEN 'failed_no_effect' THEN 'execution_failed_no_effect'
+    ELSE 'outcome_unknown'
+  END;
+
+  UPDATE public.palma_agent_operations
+  SET status = p_target_status,
+      lease_owner = NULL,
+      lease_expires_at = NULL,
+      result_reference = CASE WHEN p_target_status = 'succeeded' THEN p_result_reference ELSE result_reference END,
+      last_error_code = p_error_code,
+      completed_at = CASE WHEN p_target_status = 'succeeded' THEN v_now ELSE NULL END
+  WHERE operation_id = p_operation_id
+  RETURNING * INTO v_operation;
+
+  SELECT COALESCE(max(sequence_no), 0) + 1 INTO v_sequence
+  FROM public.palma_agent_operation_events
+  WHERE operation_id = p_operation_id;
+
+  INSERT INTO public.palma_agent_operation_events (
+    operation_id, company_id, sequence_no, event_type, actor_kind,
+    agent_principal, from_status, to_status, details, created_at
+  ) VALUES (
+    v_operation.operation_id, v_operation.company_id, v_sequence,
+    v_event_type, 'agent', v_operation.agent_principal,
+    'executing', p_target_status,
+    jsonb_build_object(
+      'lease_generation', p_lease_generation,
+      'result_reference', CASE WHEN p_target_status = 'succeeded' THEN p_result_reference ELSE NULL END,
+      'error_code', p_error_code
+    ),
+    v_now
+  );
+
+  RETURN v_operation;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.palma_agent_claim_operation(uuid, text, integer) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.palma_agent_finish_execution(uuid, text, text, bigint, text, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.palma_agent_claim_operation(uuid, text, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.palma_agent_finish_execution(uuid, text, text, bigint, text, text, text) TO service_role;
+
 COMMIT;
