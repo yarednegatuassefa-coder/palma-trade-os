@@ -121,7 +121,7 @@ BEGIN
     RAISE EXCEPTION 'Browser role can invoke trusted agent intake/approval/reconciliation';
   END IF;
   IF NOT has_function_privilege('service_role','public.palma_agent_create_operation(uuid,uuid,text,text,text,text,text,text,jsonb,text,bigint,text,text,boolean,timestamptz)','EXECUTE')
-     OR NOT has_function_privilege('service_role','public.palma_agent_submit_approval(uuid,text,uuid,text,text,timestamptz)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.palma_agent_submit_approval(uuid,text,uuid,text,text,text,timestamptz)','EXECUTE')
      OR NOT has_function_privilege('service_role','public.palma_agent_reconcile_operation(uuid,text,text,text)','EXECUTE') THEN
     RAISE EXCEPTION 'Trusted server role lacks agent intake/approval/reconciliation RPC access';
   END IF;
