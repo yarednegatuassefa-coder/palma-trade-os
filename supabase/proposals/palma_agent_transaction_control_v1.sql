@@ -513,7 +513,7 @@ RETURNS public.palma_agent_operations
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = pg_catalog, public
-AS $
+AS $agent_fn$
 DECLARE
   v_operation public.palma_agent_operations;
   v_sequence bigint;
