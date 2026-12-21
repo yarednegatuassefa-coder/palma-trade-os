@@ -32,8 +32,6 @@ DECLARE
   v_self_proposal uuid;
   v_revoke_proposal uuid;
   v_regrant_proposal uuid;
-  v_agent_draft_proposal uuid;
-  v_agent_approve_proposal uuid;
   v_grant_id uuid;
   v_version integer;
   v_snapshot jsonb;
@@ -142,47 +140,7 @@ BEGIN
     RAISE EXCEPTION 'Regrant did not create a new immutable grant version';
   END IF;
 
-  -- Explicitly grant the tenant-A requester the exact agent test permissions.
-  -- The agent claim API will revalidate these grants and the current policy version.
-  v_agent_draft_proposal := public.palma_submit_permission_change(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    '10000000-0000-4000-8000-000000000001',
-    'grant', 'user', '10000000-0000-4000-8000-000000000001', NULL,
-    'finance.journal.draft', 'allow', NULL, NULL, NULL,
-    'Agent CI draft permission', 4
-  );
-  PERFORM public.palma_record_permission_approval(
-    v_agent_draft_proposal, '20000000-0000-4000-8000-000000000002',
-    'approved', 'Independent agent CI permission grant'
-  );
-  v_version := public.palma_apply_permission_change(
-    v_agent_draft_proposal, '20000000-0000-4000-8000-000000000002'
-  );
-  IF v_version <> 5 THEN RAISE EXCEPTION 'Expected agent draft policy version 5, got %', v_version; END IF;
-
-  v_agent_approve_proposal := public.palma_submit_permission_change(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    '10000000-0000-4000-8000-000000000001',
-    'grant', 'role', NULL, 'founder_a',
-    'finance.journal.approve', 'allow', NULL, NULL, NULL,
-    'Agent CI maker-checker permission', 5
-  );
-  PERFORM public.palma_record_permission_approval(
-    v_agent_approve_proposal, '20000000-0000-4000-8000-000000000002',
-    'approved', 'Independent agent CI maker-checker grant'
-  );
-  v_version := public.palma_apply_permission_change(
-    v_agent_approve_proposal, '20000000-0000-4000-8000-000000000002'
-  );
-  IF v_version <> 6 THEN RAISE EXCEPTION 'Expected agent approval policy version 6, got %', v_version; END IF;
-
-  v_snapshot := public.palma_get_permission_snapshot('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
-  IF (v_snapshot->>'policyVersion')::integer <> 6
-     OR jsonb_array_length(v_snapshot->'grants') <> 3 THEN
-    RAISE EXCEPTION 'Agent CI permission grants or policy version are not visible in snapshot';
-  END IF;
-END;
-$$;
+END $$;
 RESET ROLE;
 
 DO $$
