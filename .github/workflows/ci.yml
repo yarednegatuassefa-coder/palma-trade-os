@@ -182,6 +182,8 @@ jobs:
         run: node scripts/validate-permission-snapshot.mjs /tmp/palma-permission-snapshot.json
       - name: Apply durable agent transaction-control schema proposal
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_agent_transaction_control_v1.sql
+      - name: Apply sealed agent postcondition manifest proposal
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_agent_postcondition_manifest_v1.sql
       - name: Apply atomic agent transaction API proposal
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_agent_transaction_api_v1.sql
       - name: Verify agent approvals, evidence, leases, fencing, immutability and tenant RLS
