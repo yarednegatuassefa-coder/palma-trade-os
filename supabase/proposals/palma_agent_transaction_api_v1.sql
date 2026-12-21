@@ -113,6 +113,7 @@ $$;
 -- A worker can finalize only while it owns the current, unexpired fencing token.
 -- Success requires passing, persisted evidence for every required postcondition.
 DROP FUNCTION IF EXISTS public.palma_agent_complete_operation(uuid, text, bigint, text[]);
+DROP FUNCTION IF EXISTS public.palma_agent_finish_execution(uuid, text, text, bigint, text, text, text);
 
 CREATE OR REPLACE FUNCTION public.palma_agent_complete_operation(
   p_operation_id uuid,
