@@ -34,7 +34,9 @@ export function createPalmaAgentActionEnvelope(input) {
   if (!Number.isSafeInteger(input.policyVersion) || input.policyVersion < 1) return fail("INVALID_POLICY_VERSION");
   if (input.expectedResourceVersion === undefined || input.expectedResourceVersion === null ||
       !["string", "number"].includes(typeof input.expectedResourceVersion) ||
+      (typeof input.expectedResourceVersion === "string" && !nonBlank(input.expectedResourceVersion)) ||
       (typeof input.expectedResourceVersion === "number" && !Number.isSafeInteger(input.expectedResourceVersion))) return fail("INVALID_EXPECTED_RESOURCE_VERSION");
+  if (input.arguments !== undefined && (!input.arguments || typeof input.arguments !== "object" || Array.isArray(input.arguments))) return fail("INVALID_ACTION_ARGUMENTS");
   if (!isInstant(input.expiresAt)) return fail("INVALID_ACTION_EXPIRY");
   if (input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200) return fail("INVALID_IDEMPOTENCY_KEY");
   let args;
@@ -70,6 +72,11 @@ export function validatePalmaAgentApproval({ action, actionDigest, approval, now
 /** Reject execution when resource or policy state changed after observation. */
 export function validatePalmaAgentObservation({ expectedResourceVersion, actualResourceVersion, expectedPolicyVersion, actualPolicyVersion }) {
   if (expectedResourceVersion === undefined || actualResourceVersion === undefined ||
+      (typeof expectedResourceVersion === "string" && !nonBlank(expectedResourceVersion)) ||
+      (typeof actualResourceVersion === "string" && !nonBlank(actualResourceVersion)) ||
+      (typeof expectedResourceVersion === "number" && !Number.isSafeInteger(expectedResourceVersion)) ||
+      (typeof actualResourceVersion === "number" && !Number.isSafeInteger(actualResourceVersion)) ||
+      typeof expectedResourceVersion !== typeof actualResourceVersion ||
       !Number.isSafeInteger(expectedPolicyVersion) || !Number.isSafeInteger(actualPolicyVersion)) return fail("INVALID_OBSERVATION_CONTEXT");
   if (expectedResourceVersion !== actualResourceVersion) return fail("STALE_RESOURCE_OBSERVATION");
   if (expectedPolicyVersion !== actualPolicyVersion) return fail("STALE_POLICY_OBSERVATION");
