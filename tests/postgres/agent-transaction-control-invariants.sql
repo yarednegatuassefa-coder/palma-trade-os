@@ -69,7 +69,7 @@ INSERT INTO public.palma_agent_approvals (
     'a1000000-0000-4000-8000-000000000001',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', repeat('a', 64),
     '10000000-0000-4000-8000-000000000001',
-    '20000000-0000-4000-8000-000000000002',
+    '30000000-0000-4000-8000-000000000003',
     'finance.journal.approve', 'approved', 'Independent CI approval', 6,
     clock_timestamp(), clock_timestamp() + interval '30 minutes'
   ),
@@ -77,7 +77,7 @@ INSERT INTO public.palma_agent_approvals (
     'a5000000-0000-4000-8000-000000000005',
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', repeat('e', 64),
     '10000000-0000-4000-8000-000000000001',
-    '20000000-0000-4000-8000-000000000002',
+    '30000000-0000-4000-8000-000000000003',
     'finance.journal.approve', 'approved', 'Expired approval fixture', 6,
     clock_timestamp() - interval '2 hours',
     clock_timestamp() - interval '1 hour'
