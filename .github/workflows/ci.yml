@@ -35,7 +35,7 @@ jobs:
         run: node scripts/software-factory/write-ci-provenance.mjs
       - name: Upload CI provenance artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: palma-ci-provenance-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/software-factory/ci-provenance.json
