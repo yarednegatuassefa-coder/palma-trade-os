@@ -348,7 +348,7 @@ REVOKE ALL ON FUNCTION public.palma_agent_create_operation(uuid,uuid,text,text,t
 REVOKE ALL ON FUNCTION public.palma_agent_submit_approval(uuid,text,uuid,text,text,text,timestamptz) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.palma_agent_reconcile_operation(uuid,text,text,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.palma_agent_create_operation(uuid,uuid,text,text,text,text,text,text,jsonb,text,bigint,text,text,boolean,timestamptz) TO service_role;
-GRANT EXECUTE ON FUNCTION public.palma_agent_submit_approval(uuid,text,uuid,text,text,timestamptz) TO service_role;
+GRANT EXECUTE ON FUNCTION public.palma_agent_submit_approval(uuid,text,uuid,text,text,text,timestamptz) TO service_role;
 GRANT EXECUTE ON FUNCTION public.palma_agent_reconcile_operation(uuid,text,text,text) TO service_role;
 
 COMMIT;
