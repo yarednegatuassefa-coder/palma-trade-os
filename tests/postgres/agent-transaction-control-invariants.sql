@@ -273,7 +273,7 @@ END $$;
 RESET ROLE;
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
-DO $
+DO $tenant_b_rls$
 DECLARE visible_rows integer; foreign_rows integer;
 BEGIN
   SELECT count(*) INTO visible_rows FROM public.palma_agent_operations;
@@ -282,6 +282,6 @@ BEGIN
   IF visible_rows <> 1 OR foreign_rows <> 0 THEN
     RAISE EXCEPTION 'Tenant B RLS mismatch: visible %, foreign %', visible_rows, foreign_rows;
   END IF;
-END $$;
+END $tenant_b_rls$;
 RESET ROLE;
 RESET request.jwt.claim.sub;
