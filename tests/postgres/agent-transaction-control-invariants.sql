@@ -357,6 +357,9 @@ BEGIN
   IF to_regprocedure('public.palma_agent_finish_execution(uuid,text,text,bigint,text,text,text)') IS NOT NULL THEN
     RAISE EXCEPTION 'Legacy completion bypass without evidence manifest still exists';
   END IF;
+  IF to_regprocedure('public.palma_agent_mark_expired_lease_unknown(uuid,bigint)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Superseded expired-lease transition function still exists';
+  END IF;
 END $$;
 
 RESET ROLE;
