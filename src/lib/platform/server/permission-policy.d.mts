@@ -40,6 +40,7 @@ export function evaluatePalmaPermission(input: {
   permissionId: string;
   grantSnapshot: PalmaGrantSnapshot;
   approval?: PalmaApprovalEvidence | null;
+  approvalStage?: "request" | "execute";
   evaluatedAt: string;
 }): PalmaPermissionDecision;
 export function listPalmaPermissions(): Array<{
