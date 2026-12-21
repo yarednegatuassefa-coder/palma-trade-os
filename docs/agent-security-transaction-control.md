@@ -100,7 +100,7 @@ These RPCs are persistence controls, not authorization by themselves. A future s
 
 - Existing JavaScript action-security tests previously passed 8/8 in an isolated scratch directory.
 - **GitHub Actions run 1094 passed all PostgreSQL jobs**, including the complete permission-registry/procurement sequence, trusted agent creation and checker approval, unauthorized actor/grant rejection, sealed-manifest evidence checks, tenant RLS, concurrent agent claim serialization, and stale-operation rejection after permission revocation.
-- Run 1094 also passed lint, TypeScript type-check, the full Node test suite and the Palma application build. The corporate-site dependency install/build and CI provenance artifact upload were still running at last inspection.
+- Run 1094 also passed lint, TypeScript type-check, the full Node test suite, the Palma application build, the corporate-site security audit/build and CI provenance artifact upload. All three CI jobs completed successfully.
 - No SQL proposal has been applied to production.
 - No production database schema/data, purchase, payment, journal, inventory or external action was changed or executed.
 - No agent runtime or autonomous execution endpoint is connected.
