@@ -186,8 +186,12 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_agent_postcondition_manifest_v1.sql
       - name: Apply atomic agent transaction API proposal
         run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_agent_transaction_api_v1.sql
+      - name: Apply trusted agent intake and reconciliation API proposal
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/palma_agent_trusted_intake_reconciliation_v1.sql
       - name: Verify agent approvals, evidence, leases, fencing, immutability and tenant RLS
         run: psql -v ON_ERROR_STOP=1 -f tests/postgres/agent-transaction-control-invariants.sql
+      - name: Verify trusted agent operation intake, maker-checker approval and reconciliation
+        run: psql -v ON_ERROR_STOP=1 -f tests/postgres/agent-trusted-intake-invariants.sql
       - name: Verify competing agent claims serialize to one winner
         run: bash tests/postgres/agent-transaction-control-concurrency.sh
 
