@@ -8,6 +8,21 @@ DECLARE
   v_replay public.palma_agent_operations%ROWTYPE;
   v_unknown public.palma_agent_operations%ROWTYPE;
 BEGIN
+  BEGIN
+    PERFORM public.palma_agent_create_operation(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '20000000-0000-4000-8000-000000000002',
+      'palma-ci-agent','finance.journal.draft','finance.journal.draft','journal_entries',
+      'JRN-UNAUTHORIZED-001', repeat('8',64), '{"memo":"no grant"}'::jsonb,
+      'v1', 10, 'agent-unauthorized-ci-001', 'high', false,
+      clock_timestamp() + interval '1 hour'
+    );
+    RAISE EXCEPTION 'UNAUTHORIZED_OPERATION_CREATION_ACCEPTED';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'UNAUTHORIZED_OPERATION_CREATION_ACCEPTED' THEN RAISE; END IF;
+    IF SQLERRM <> 'Current permission grant is absent, expired or explicitly denied' THEN RAISE; END IF;
+  END;
+
   v_op := public.palma_agent_create_operation(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
@@ -54,6 +69,19 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM = 'SELF_APPROVAL_ACCEPTED' THEN RAISE; END IF;
     IF SQLERRM <> 'Approval is stale, self-approved, mismatched or outside operation scope' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.palma_agent_submit_approval(
+      v_op.operation_id, repeat('f',64),
+      '20000000-0000-4000-8000-000000000002',
+      'finance.journal.approve',
+      'approved','Checker without agent approval grant',clock_timestamp() + interval '30 minutes'
+    );
+    RAISE EXCEPTION 'UNAUTHORIZED_CHECKER_ACCEPTED';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'UNAUTHORIZED_CHECKER_ACCEPTED' THEN RAISE; END IF;
+    IF SQLERRM <> 'Approver permission grant is absent, expired or explicitly denied' THEN RAISE; END IF;
   END;
 
   v_op := public.palma_agent_submit_approval(
