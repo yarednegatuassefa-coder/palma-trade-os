@@ -292,6 +292,40 @@ BEGIN
     IF SQLERRM = 'EVIDENCE_MUTATION_WAS_ALLOWED' THEN RAISE; END IF;
     IF SQLERRM NOT LIKE 'PALMA agent evidence and approval records are append-only%' THEN RAISE; END IF;
   END;
+  BEGIN
+    UPDATE public.palma_agent_required_postconditions
+    SET verifier_version = '9.9.9'
+    WHERE manifest_id = 'f1000000-0000-4000-8000-000000000001'
+      AND postcondition_id = 'resource-created';
+    RAISE EXCEPTION 'MANIFEST_ITEM_MUTATION_WAS_ALLOWED';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'MANIFEST_ITEM_MUTATION_WAS_ALLOWED' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'PALMA agent evidence and approval records are append-only%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    INSERT INTO public.palma_agent_required_postconditions (
+      manifest_id, operation_id, company_id, action_digest, policy_version,
+      postcondition_id, verifier_id, verifier_version, required
+    ) VALUES (
+      'f1000000-0000-4000-8000-000000000001',
+      'a1000000-0000-4000-8000-000000000001',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', repeat('a',64), 1,
+      'late-added-check', 'ci-verifier', '1.0.0', true
+    );
+    RAISE EXCEPTION 'SEALED_MANIFEST_ACCEPTED_NEW_ITEM';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'SEALED_MANIFEST_ACCEPTED_NEW_ITEM' THEN RAISE; END IF;
+    IF SQLERRM <> 'Postconditions can only be added to an existing draft manifest' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE public.palma_agent_postcondition_manifests
+    SET manifest_status = 'draft', sealed_at = NULL
+    WHERE manifest_id = 'f1000000-0000-4000-8000-000000000001';
+    RAISE EXCEPTION 'SEALED_MANIFEST_WAS_REOPENED';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'SEALED_MANIFEST_WAS_REOPENED' THEN RAISE; END IF;
+    IF SQLERRM <> 'PALMA postcondition manifest can only transition once from draft to sealed' THEN RAISE; END IF;
+  END;
 END $$;
 
 -- No browser-role writes or direct execution of privileged transaction functions.
@@ -301,6 +335,10 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.palma_agent_operations', 'UPDATE')
      OR has_table_privilege('authenticated', 'public.palma_agent_operations', 'DELETE') THEN
     RAISE EXCEPTION 'Authenticated clients unexpectedly have direct operation writes';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.palma_agent_postcondition_manifests', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.palma_agent_required_postconditions', 'INSERT') THEN
+    RAISE EXCEPTION 'Authenticated clients unexpectedly have direct manifest writes';
   END IF;
   IF has_function_privilege('authenticated', 'public.palma_agent_claim_operation(uuid,text,integer)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.palma_agent_claim_operation(uuid,text,integer)', 'EXECUTE') THEN
