@@ -20,7 +20,7 @@ BEGIN
     repeat('c',64),
     '{"memo":"must not execute after grant revocation"}'::jsonb,
     '1',
-    6,
+    10,
     'agent-policy-revoke-ci-0001',
     'high',
     false,
@@ -32,7 +32,7 @@ BEGIN
     manifest_version, manifest_digest
   ) VALUES (
     'fa000000-0000-4000-8000-00000000000a',
-    v_op.operation_id, v_op.company_id, v_op.action_digest, 6, 1,
+    v_op.operation_id, v_op.company_id, v_op.action_digest, 10, 1,
     encode(extensions.digest(
       'resource-current' || chr(31) || 'ci-policy-verifier' ||
       chr(31) || '1.0.0' || chr(31) || 'true',
@@ -45,7 +45,7 @@ BEGIN
     postcondition_id, verifier_id, verifier_version, required
   ) VALUES (
     'fa000000-0000-4000-8000-00000000000a',
-    v_op.operation_id, v_op.company_id, v_op.action_digest, 6,
+    v_op.operation_id, v_op.company_id, v_op.action_digest, 10,
     'resource-current', 'ci-policy-verifier', '1.0.0', true
   );
   PERFORM public.palma_agent_seal_postcondition_manifest('fa000000-0000-4000-8000-00000000000a');
@@ -71,7 +71,7 @@ BEGIN
     NULL, NULL, NULL, NULL, NULL, NULL, NULL,
     v_grant_id,
     'CI verifies stale agent operation is blocked after permission revocation',
-    6
+    10
   );
   PERFORM public.palma_record_permission_approval(
     v_proposal_id,
@@ -83,7 +83,7 @@ BEGIN
     v_proposal_id,
     '20000000-0000-4000-8000-000000000002'
   );
-  IF v_version <> 7 THEN RAISE EXCEPTION 'Expected policy version 7 after revocation, got %', v_version; END IF;
+  IF v_version <> 11 THEN RAISE EXCEPTION 'Expected policy version 11 after revocation, got %', v_version; END IF;
 
   BEGIN
     PERFORM public.palma_agent_claim_operation(v_op.operation_id, 'worker-stale-policy', 60);
