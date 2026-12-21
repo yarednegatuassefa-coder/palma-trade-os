@@ -1,6 +1,6 @@
 -- PALMA Durable Agent Transaction Control v1
 -- DESIGN PROPOSAL ONLY. Do not apply to production.
--- Requires the existing companies/company_memberships/auth.users baseline.
+-- Requires companies/company_memberships/auth.users and the PALMA permission registry baseline.
 -- No agent runtime or production endpoint is authorized by this proposal.
 
 BEGIN;
