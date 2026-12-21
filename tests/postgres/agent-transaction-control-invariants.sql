@@ -83,6 +83,64 @@ INSERT INTO public.palma_agent_approvals (
     clock_timestamp() - interval '1 hour'
   );
 
+-- Every operation is bound to a sealed manifest before it can be claimed.
+WITH items(
+  manifest_id, operation_id, company_id, action_digest, policy_version,
+  postcondition_id, verifier_id, verifier_version, required
+) AS (
+  VALUES
+    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 1, 'audit-recorded', 'ci-verifier', '1.0.0', true),
+    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f2000000-0000-4000-8000-000000000002'::uuid, 'b1000000-0000-4000-8000-000000000002'::uuid, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, repeat('b',64), 1, 'tenant-b-read', 'ci-verifier', '1.0.0', true),
+    ('f3000000-0000-4000-8000-000000000003'::uuid, 'a3000000-0000-4000-8000-000000000003'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('c',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f4000000-0000-4000-8000-000000000004'::uuid, 'a4000000-0000-4000-8000-000000000004'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('d',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f5000000-0000-4000-8000-000000000005'::uuid, 'a5000000-0000-4000-8000-000000000005'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('e',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true)
+)
+INSERT INTO public.palma_agent_postcondition_manifests (
+  manifest_id, operation_id, company_id, action_digest, policy_version,
+  manifest_version, manifest_digest
+)
+SELECT
+  manifest_id, operation_id, company_id, action_digest, policy_version,
+  1,
+  encode(
+    extensions.digest(
+      string_agg(
+        postcondition_id || chr(31) || verifier_id || chr(31) ||
+        verifier_version || chr(31) || required::text,
+        chr(30) ORDER BY postcondition_id
+      ),
+      'sha256'
+    ),
+    'hex'
+  )
+FROM items
+GROUP BY manifest_id, operation_id, company_id, action_digest, policy_version;
+
+WITH items(
+  manifest_id, operation_id, company_id, action_digest, policy_version,
+  postcondition_id, verifier_id, verifier_version, required
+) AS (
+  VALUES
+    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 1, 'audit-recorded', 'ci-verifier', '1.0.0', true),
+    ('f1000000-0000-4000-8000-000000000001'::uuid, 'a1000000-0000-4000-8000-000000000001'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('a',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f2000000-0000-4000-8000-000000000002'::uuid, 'b1000000-0000-4000-8000-000000000002'::uuid, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, repeat('b',64), 1, 'tenant-b-read', 'ci-verifier', '1.0.0', true),
+    ('f3000000-0000-4000-8000-000000000003'::uuid, 'a3000000-0000-4000-8000-000000000003'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('c',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f4000000-0000-4000-8000-000000000004'::uuid, 'a4000000-0000-4000-8000-000000000004'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('d',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true),
+    ('f5000000-0000-4000-8000-000000000005'::uuid, 'a5000000-0000-4000-8000-000000000005'::uuid, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, repeat('e',64), 1, 'resource-created', 'ci-verifier', '1.0.0', true)
+)
+INSERT INTO public.palma_agent_required_postconditions (
+  manifest_id, operation_id, company_id, action_digest, policy_version,
+  postcondition_id, verifier_id, verifier_version, required
+)
+SELECT * FROM items;
+
+SELECT public.palma_agent_seal_postcondition_manifest('f1000000-0000-4000-8000-000000000001');
+SELECT public.palma_agent_seal_postcondition_manifest('f2000000-0000-4000-8000-000000000002');
+SELECT public.palma_agent_seal_postcondition_manifest('f3000000-0000-4000-8000-000000000003');
+SELECT public.palma_agent_seal_postcondition_manifest('f4000000-0000-4000-8000-000000000004');
+SELECT public.palma_agent_seal_postcondition_manifest('f5000000-0000-4000-8000-000000000005');
+
 -- Exact approval is required; successful claim increments attempt and fence.
 DO $$
 DECLARE v_op public.palma_agent_operations;
@@ -113,13 +171,12 @@ BEGIN
   BEGIN
     PERFORM public.palma_agent_complete_operation(
       'a1000000-0000-4000-8000-000000000001',
-      'worker-completion', 1,
-      ARRAY['resource-created','audit-recorded']
+      'worker-completion', 1
     );
     RAISE EXCEPTION 'STALE_OR_MISSING_EVIDENCE_WAS_ACCEPTED';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM = 'STALE_OR_MISSING_EVIDENCE_WAS_ACCEPTED' THEN RAISE; END IF;
-    IF SQLERRM <> 'Required postcondition evidence is missing or failed' THEN RAISE; END IF;
+    IF SQLERRM <> 'Required manifest postcondition evidence is missing, stale or failed' THEN RAISE; END IF;
   END;
 END $$;
 
@@ -143,8 +200,7 @@ DECLARE v_op public.palma_agent_operations; v_events integer;
 BEGIN
   v_op := public.palma_agent_complete_operation(
     'a1000000-0000-4000-8000-000000000001',
-    'worker-completion', 1,
-    ARRAY['resource-created','audit-recorded']
+    'worker-completion', 1
   );
   IF v_op.status <> 'succeeded' OR v_op.completed_at IS NULL THEN
     RAISE EXCEPTION 'Verified completion did not reach succeeded';
@@ -252,6 +308,13 @@ BEGIN
   END IF;
   IF NOT has_function_privilege('service_role', 'public.palma_agent_claim_operation(uuid,text,integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Trusted server role cannot execute the claim function';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.palma_agent_seal_postcondition_manifest(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.palma_agent_seal_postcondition_manifest(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Postcondition manifest seal privilege boundary is incorrect';
+  END IF;
+  IF to_regprocedure('public.palma_agent_complete_operation(uuid,text,bigint,text[])') IS NOT NULL THEN
+    RAISE EXCEPTION 'Legacy caller-supplied completion manifest function still exists';
   END IF;
 END $$;
 
