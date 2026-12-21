@@ -36,7 +36,7 @@ The live production schema was inspected read-only. It has company membership, a
 ## RLS and service boundary
 
 - RLS is enabled and forced on all four tables.
-- Authenticated company members may read only records for their active company memberships.
+- Authenticated users may read records only when they have an active company membership and are the requester/approver or hold founder_a/finance roles. This narrows access to action payloads and evidence references.
 - Browser clients receive no INSERT, UPDATE or DELETE privileges.
 - Trusted server handlers may write using server-only credentials. Those credentials must never reach browser code, model context, tool descriptions or agent sandboxes.
 - Service-role writes bypass RLS; application code must still derive actor/company from verified session context and run the existing permission/grant checks before every operation. This schema is not an authorization substitute.
