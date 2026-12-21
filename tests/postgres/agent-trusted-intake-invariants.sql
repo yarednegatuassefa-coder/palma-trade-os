@@ -1,0 +1,106 @@
+-- Trusted agent intake/approval/reconciliation RPC invariants.
+-- Runs only after the proposal SQL in disposable PostgreSQL CI.
+SET ROLE service_role;
+
+DO $intake$
+DECLARE
+  v_op public.palma_agent_operations%ROWTYPE;
+  v_replay public.palma_agent_operations%ROWTYPE;
+  v_unknown public.palma_agent_operations%ROWTYPE;
+BEGIN
+  v_op := public.palma_agent_create_operation(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    'palma-ci-agent','documents.record','document.record','document',
+    'DOC-INTAKE-001', repeat('f',64), '{"title":"draft-only"}'::jsonb,
+    'v1', 1, 'agent-intake-idempotency-001', 'low', true,
+    clock_timestamp() + interval '1 hour'
+  );
+  IF v_op.status <> 'awaiting_approval' THEN RAISE EXCEPTION 'Approval-required operation was not held'; END IF;
+
+  v_replay := public.palma_agent_create_operation(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    'palma-ci-agent','documents.record','document.record','document',
+    'DOC-INTAKE-001', repeat('f',64), '{"title":"draft-only"}'::jsonb,
+    'v1', 1, 'agent-intake-idempotency-001', 'low', true,
+    clock_timestamp() + interval '1 hour'
+  );
+  IF v_replay.operation_id <> v_op.operation_id THEN RAISE EXCEPTION 'Idempotent replay created a second operation'; END IF;
+
+  BEGIN
+    PERFORM public.palma_agent_create_operation(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '10000000-0000-4000-8000-000000000001',
+      'palma-ci-agent','documents.record','document.record','document',
+      'DOC-INTAKE-001', repeat('1',64), '{"title":"different"}'::jsonb,
+      'v1', 1, 'agent-intake-idempotency-001', 'low', true,
+      clock_timestamp() + interval '1 hour'
+    );
+    RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE_ACCEPTED';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'IDEMPOTENCY_KEY_REUSE_ACCEPTED' THEN RAISE; END IF;
+    IF SQLERRM <> 'Idempotency key was reused for a different action' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.palma_agent_submit_approval(
+      v_op.operation_id, repeat('f',64),
+      '10000000-0000-4000-8000-000000000001',
+      'approved','Self approval attempt',clock_timestamp() + interval '30 minutes'
+    );
+    RAISE EXCEPTION 'SELF_APPROVAL_ACCEPTED';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'SELF_APPROVAL_ACCEPTED' THEN RAISE; END IF;
+    IF SQLERRM <> 'Approval is stale, self-approved, mismatched or outside operation scope' THEN RAISE; END IF;
+  END;
+
+  v_op := public.palma_agent_submit_approval(
+    v_op.operation_id, repeat('f',64),
+    '20000000-0000-4000-8000-000000000002',
+    'approved','Independent CI checker',clock_timestamp() + interval '30 minutes'
+  );
+  IF v_op.status <> 'ready' THEN RAISE EXCEPTION 'Independent approval did not release operation to ready'; END IF;
+
+  v_unknown := public.palma_agent_create_operation(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
+    'palma-ci-agent','documents.record','document.record','document',
+    'DOC-RECON-001', repeat('9',64), '{"title":"reconcile"}'::jsonb,
+    'v1', 1, 'agent-reconcile-idempotency-001', 'low', false,
+    clock_timestamp() + interval '1 hour'
+  );
+  v_unknown := public.palma_agent_claim_operation(v_unknown.operation_id,'worker-reconcile-ci',10);
+  PERFORM pg_sleep(10.1);
+  v_unknown := public.palma_agent_mark_unknown(v_unknown.operation_id);
+  v_unknown := public.palma_agent_reconcile_operation(
+    v_unknown.operation_id,'no_effect_confirmed','ci-authoritative-fixture',
+    'ci://provider/reconcile/no-effect'
+  );
+  IF v_unknown.status <> 'reconciled_no_effect' THEN RAISE EXCEPTION 'Confirmed no-effect was not recorded'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.palma_agent_operation_events
+    WHERE operation_id = v_unknown.operation_id
+      AND event_type = 'reconciliation_no_effect'
+      AND details->>'automatic_retry_permitted' = 'false'
+      AND details->>'evidence_reference' = 'ci://provider/reconcile/no-effect'
+  ) THEN RAISE EXCEPTION 'Reconciliation evidence/event was not persisted'; END IF;
+END;
+$intake$;
+
+DO $privileges$
+BEGIN
+  IF has_function_privilege('authenticated','public.palma_agent_create_operation(uuid,uuid,text,text,text,text,text,text,jsonb,text,bigint,text,text,boolean,timestamptz)','EXECUTE')
+     OR has_function_privilege('anon','public.palma_agent_submit_approval(uuid,text,uuid,text,text,timestamptz)','EXECUTE')
+     OR has_function_privilege('authenticated','public.palma_agent_reconcile_operation(uuid,text,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Browser role can invoke trusted agent intake/approval/reconciliation';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.palma_agent_create_operation(uuid,uuid,text,text,text,text,text,text,jsonb,text,bigint,text,text,boolean,timestamptz)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.palma_agent_submit_approval(uuid,text,uuid,text,text,timestamptz)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.palma_agent_reconcile_operation(uuid,text,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Trusted server role lacks agent intake/approval/reconciliation RPC access';
+  END IF;
+END;
+$privileges$;
+
+RESET ROLE;
