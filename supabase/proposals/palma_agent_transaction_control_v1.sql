@@ -78,6 +78,7 @@ CREATE TABLE public.palma_agent_approvals (
   action_digest text NOT NULL CHECK (action_digest ~ '^[0-9a-f]{64}$'),
   requested_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   approved_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  approval_permission_id text NOT NULL REFERENCES public.palma_permission_catalog(permission_id) ON DELETE RESTRICT,
   decision text NOT NULL CHECK (decision IN ('approved','rejected')),
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 2000),
   policy_version bigint NOT NULL CHECK (policy_version > 0),
@@ -92,7 +93,7 @@ CREATE TABLE public.palma_agent_approvals (
 );
 
 COMMENT ON TABLE public.palma_agent_approvals IS
-  'Immutable, exact-action human approval or rejection. The application must independently validate current membership, approver permission, policy and maker-checker rules.';
+  'Immutable, exact-action human approval or rejection. Records the exact approval permission ID; the database revalidates current membership, approver permission, policy and maker-checker rules.';
 
 CREATE TABLE public.palma_agent_operation_events (
   event_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
