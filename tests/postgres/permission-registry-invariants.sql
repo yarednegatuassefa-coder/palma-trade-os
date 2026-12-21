@@ -182,7 +182,7 @@ BEGIN
     RAISE EXCEPTION 'Agent CI permission grants or policy version are not visible in snapshot';
   END IF;
 END;
-$;
+$$;
 RESET ROLE;
 
 DO $$
