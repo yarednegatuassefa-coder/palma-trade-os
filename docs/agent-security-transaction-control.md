@@ -99,7 +99,8 @@ These RPCs are persistence controls, not authorization by themselves. A future s
 ## Verification status
 
 - Existing JavaScript action-security tests previously passed 8/8 in an isolated scratch directory.
-- The current sealed-manifest/API increment passed GitHub Actions run 1049: both SQL proposal applications, all agent transaction invariants, tenant RLS, concurrent claim serialization, the finance integration job and the full application verification job succeeded.
+- **GitHub Actions run 1094 passed all PostgreSQL jobs**, including the complete permission-registry/procurement sequence, trusted agent creation and checker approval, unauthorized actor/grant rejection, sealed-manifest evidence checks, tenant RLS, concurrent agent claim serialization, and stale-operation rejection after permission revocation.
+- Run 1094 also passed lint, TypeScript type-check, the full Node test suite and the Palma application build. The corporate-site dependency install/build and CI provenance artifact upload were still running at last inspection.
 - No SQL proposal has been applied to production.
 - No production database schema/data, purchase, payment, journal, inventory or external action was changed or executed.
 - No agent runtime or autonomous execution endpoint is connected.
