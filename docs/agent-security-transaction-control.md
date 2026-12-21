@@ -71,16 +71,27 @@ The existing `.github/workflows/ci.yml` production-baseline reconstruction job a
 
 GitHub Actions run 1049 completed successfully on commit `ab96e94a7ec3025279fc9b53505bace567ca3b47`, including the PostgreSQL 17 schema replay, manifest/API application, invariant tests, concurrent claim race, finance integration and full application verification. Earlier iterations exposed and corrected a missing composite foreign-key target and test-harness role/delimiter errors; those failures were in the disposable test path, not production.
 
+## Trusted intake, approval and reconciliation proposal
+
+The follow-on `palma_agent_trusted_intake_reconciliation_v1.sql` remains under `supabase/proposals/` and is applied only to the disposable PostgreSQL CI baseline. It adds three `SECURITY INVOKER` RPCs, executable only by `service_role`:
+
+- `palma_agent_create_operation`: validates envelope bounds, persists the operation and initial event atomically, holds approval-required work in `awaiting_approval`, and returns the existing operation on same-key/same-digest replay. Reusing the key for a different digest is rejected.
+- `palma_agent_submit_approval`: locks the operation, enforces exact digest, independent checker, decision and expiry, appends immutable approval evidence, advances to `ready` or `rejected`, and records the event atomically.
+- `palma_agent_reconcile_operation`: accepts only quarantined unknown operations and records a provider-authority label plus evidence reference. Confirmed no-effect becomes `reconciled_no_effect`; observed effect becomes `manual_review`; unresolved stays quarantined. It never retries or claims success.
+
+These RPCs are persistence controls, not authorization by themselves. A future server-only handler must first derive the human and tenant from the cookie-bound Supabase session, load current membership and grant snapshots, evaluate the catalog permission, verify resource ownership/version, and then call the RPC with server-derived identities. The reconciliation adapter must obtain its result from an authoritative provider/resource query; model text is never evidence. No HTTP endpoint or agent runtime is wired by this increment.
+
 ## Mandatory release gates
 
 1. Reconstruct and validate the missing pre-migration schema baseline in a disposable PostgreSQL database.
 2. Keep the schema, manifest, API, concurrency and application checks green on every subsequent change.
-3. Add trusted operation-creation and approval-submission handlers with actor, membership, grant and maker-checker validation.
-4. Add a trusted reconciliation handler that distinguishes confirmed no-effect, completed-with-effect and unresolved outcomes. Never retry unresolved outcomes.
-5. Review read policies for sensitive payload/evidence disclosure and assess a narrower executor role.
-6. Run Supabase security advisors and review grants, policies, function ownership and `search_path`.
-7. Obtain successful application build evidence and human security review.
-8. Only then generate a timestamped migration and validate it in a disposable environment. Production remains out of scope until separately authorized.
+3. Add server-only operation-creation and approval-submission handlers with verified actor, tenant membership, current grant, resource ownership/version and maker-checker validation.
+4. Add a trusted provider reconciliation adapter and test no-effect, effect-observed and unresolved outcomes against authoritative state. Never retry unresolved outcomes.
+5. Add restricted executor credentials/role; service-role table DML remains too broad for a production agent boundary.
+6. Review read policies for sensitive payload/evidence disclosure.
+7. Run Supabase security advisors and review grants, policies, function ownership and `search_path`.
+8. Obtain successful application build evidence and human security review.
+9. Only then generate a timestamped migration and validate it in a disposable environment. Production remains out of scope until separately authorized.
 
 ## Verification status
 
