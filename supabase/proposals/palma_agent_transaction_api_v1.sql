@@ -49,6 +49,18 @@ BEGIN
     RAISE EXCEPTION 'Operation has expired' USING ERRCODE = '55000';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.palma_agent_postcondition_manifests pm
+    WHERE pm.operation_id = v_op.operation_id
+      AND pm.company_id = v_op.company_id
+      AND pm.action_digest = v_op.action_digest
+      AND pm.policy_version = v_op.expected_policy_version
+      AND pm.manifest_status = 'sealed'
+  ) THEN
+    RAISE EXCEPTION 'A sealed action-bound postcondition manifest is required' USING ERRCODE = '55000';
+  END IF;
+
   IF v_op.approval_required AND NOT EXISTS (
     SELECT 1
     FROM public.palma_agent_approvals ap
@@ -100,34 +112,29 @@ $$;
 
 -- A worker can finalize only while it owns the current, unexpired fencing token.
 -- Success requires passing, persisted evidence for every required postcondition.
+DROP FUNCTION IF EXISTS public.palma_agent_complete_operation(uuid, text, bigint, text[]);
+
 CREATE OR REPLACE FUNCTION public.palma_agent_complete_operation(
   p_operation_id uuid,
   p_worker_id text,
-  p_lease_generation bigint,
-  p_required_postconditions text[]
+  p_lease_generation bigint
 )
 RETURNS public.palma_agent_operations
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = pg_catalog, public
-AS $$
+AS $agent_complete$
 DECLARE
   v_op public.palma_agent_operations%ROWTYPE;
+  v_manifest public.palma_agent_postcondition_manifests%ROWTYPE;
   v_now timestamptz := clock_timestamp();
+  v_verified_postconditions jsonb;
 BEGIN
   IF p_operation_id IS NULL
      OR p_worker_id IS NULL
      OR length(btrim(p_worker_id)) NOT BETWEEN 1 AND 160
      OR p_lease_generation IS NULL
-     OR p_lease_generation < 1
-     OR p_required_postconditions IS NULL
-     OR cardinality(p_required_postconditions) = 0
-     OR EXISTS (
-       SELECT 1 FROM unnest(p_required_postconditions) AS req(id)
-       WHERE req.id IS NULL OR length(btrim(req.id)) = 0
-     )
-     OR cardinality(p_required_postconditions) <>
-        (SELECT count(DISTINCT id) FROM unnest(p_required_postconditions) AS req(id)) THEN
+     OR p_lease_generation < 1 THEN
     RAISE EXCEPTION 'Invalid agent completion parameters' USING ERRCODE = '22023';
   END IF;
 
@@ -148,22 +155,54 @@ BEGIN
     RAISE EXCEPTION 'Worker lease is absent, expired or fenced out' USING ERRCODE = '55000';
   END IF;
 
+  SELECT * INTO v_manifest
+  FROM public.palma_agent_postcondition_manifests pm
+  WHERE pm.operation_id = v_op.operation_id
+    AND pm.company_id = v_op.company_id
+    AND pm.action_digest = v_op.action_digest
+    AND pm.policy_version = v_op.expected_policy_version
+    AND pm.manifest_status = 'sealed'
+  FOR SHARE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'A sealed action-bound postcondition manifest is required' USING ERRCODE = '55000';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.palma_agent_required_postconditions pc
+    WHERE pc.manifest_id = v_manifest.manifest_id
+      AND pc.required = true
+  ) THEN
+    RAISE EXCEPTION 'Sealed postcondition manifest contains no required checks' USING ERRCODE = '55000';
+  END IF;
+
   IF EXISTS (
     SELECT 1
-    FROM unnest(p_required_postconditions) AS req(id)
-    WHERE NOT EXISTS (
-      SELECT 1
-      FROM public.palma_agent_evidence ev
-      WHERE ev.operation_id = v_op.operation_id
-        AND ev.company_id = v_op.company_id
-        AND ev.postcondition_id = req.id
-        AND ev.attempt_no = v_op.execution_attempt
-        AND ev.passed = true
-        AND ev.verified_at <= v_now
-    )
+    FROM public.palma_agent_required_postconditions pc
+    WHERE pc.manifest_id = v_manifest.manifest_id
+      AND pc.required = true
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.palma_agent_evidence ev
+        WHERE ev.operation_id = v_op.operation_id
+          AND ev.company_id = v_op.company_id
+          AND ev.postcondition_id = pc.postcondition_id
+          AND ev.attempt_no = v_op.execution_attempt
+          AND ev.passed = true
+          AND ev.verifier_id = pc.verifier_id
+          AND ev.verifier_version = pc.verifier_version
+          AND ev.verified_at <= v_now
+      )
   ) THEN
-    RAISE EXCEPTION 'Required postcondition evidence is missing or failed' USING ERRCODE = '55000';
+    RAISE EXCEPTION 'Required manifest postcondition evidence is missing, stale or failed' USING ERRCODE = '55000';
   END IF;
+
+  SELECT jsonb_agg(pc.postcondition_id ORDER BY pc.postcondition_id)
+  INTO v_verified_postconditions
+  FROM public.palma_agent_required_postconditions pc
+  WHERE pc.manifest_id = v_manifest.manifest_id
+    AND pc.required = true;
 
   UPDATE public.palma_agent_operations
   SET status = 'succeeded',
@@ -184,7 +223,9 @@ BEGIN
     'executing', 'succeeded',
     jsonb_build_object(
       'lease_generation', p_lease_generation,
-      'verified_postconditions', to_jsonb(p_required_postconditions)
+      'manifest_version', v_manifest.manifest_version,
+      'manifest_digest', v_manifest.manifest_digest,
+      'verified_postconditions', v_verified_postconditions
     ),
     v_now
   FROM public.palma_agent_operation_events
@@ -192,7 +233,7 @@ BEGIN
 
   RETURN v_op;
 END;
-$$;
+$agent_complete$;
 
 -- An expired lease is not reclaimed for execution. It is moved to reconciliation.
 -- This prevents a second worker from repeating a side effect whose outcome is unknown.
@@ -261,11 +302,11 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.palma_agent_claim_operation(uuid, text, integer) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.palma_agent_complete_operation(uuid, text, bigint, text[]) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.palma_agent_complete_operation(uuid, text, bigint) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.palma_agent_mark_unknown(uuid) FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION public.palma_agent_claim_operation(uuid, text, integer) TO service_role;
-GRANT EXECUTE ON FUNCTION public.palma_agent_complete_operation(uuid, text, bigint, text[]) TO service_role;
+GRANT EXECUTE ON FUNCTION public.palma_agent_complete_operation(uuid, text, bigint) TO service_role;
 GRANT EXECUTE ON FUNCTION public.palma_agent_mark_unknown(uuid) TO service_role;
 
 COMMIT;
