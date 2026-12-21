@@ -171,6 +171,7 @@ DECLARE
   v_sequence bigint;
   v_current_policy_version integer;
   v_approver_role text;
+  v_requester_role text;
 BEGIN
   IF p_operation_id IS NULL OR p_action_digest IS NULL
      OR p_action_digest !~ '^[0-9a-f]{64}$'
@@ -210,6 +211,34 @@ BEGIN
   WHERE company_id = v_op.company_id AND user_id = p_approved_by AND active = true
   FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Approver is not an active company member' USING ERRCODE = '42501'; END IF;
+
+  SELECT role INTO v_requester_role
+  FROM public.company_memberships
+  WHERE company_id = v_op.company_id AND user_id = v_op.requested_by AND active = true
+  FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Requester is no longer an active company member' USING ERRCODE = '42501'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.palma_permission_grants g
+    WHERE g.company_id = v_op.company_id AND g.permission_id = v_op.permission_id
+      AND g.effect = 'allow'
+      AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+      AND (g.valid_until IS NULL OR g.valid_until > v_now)
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id)
+      AND ((g.subject_type = 'user' AND g.subject_user_id = v_op.requested_by)
+        OR (g.subject_type = 'role' AND g.subject_role = v_requester_role))
+  ) OR EXISTS (
+    SELECT 1 FROM public.palma_permission_grants g
+    WHERE g.company_id = v_op.company_id AND g.permission_id = v_op.permission_id
+      AND g.effect = 'deny'
+      AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+      AND (g.valid_until IS NULL OR g.valid_until > v_now)
+      AND NOT EXISTS (SELECT 1 FROM public.palma_permission_revocations r WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id)
+      AND ((g.subject_type = 'user' AND g.subject_user_id = v_op.requested_by)
+        OR (g.subject_type = 'role' AND g.subject_role = v_requester_role))
+  ) THEN
+    RAISE EXCEPTION 'Requester permission grant is absent, expired or explicitly denied' USING ERRCODE = '42501';
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.palma_permission_grants g
