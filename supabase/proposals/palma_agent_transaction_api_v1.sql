@@ -27,6 +27,7 @@ BEGIN
   IF p_operation_id IS NULL
      OR p_worker_id IS NULL
      OR length(btrim(p_worker_id)) NOT BETWEEN 1 AND 160
+     OR p_lease_seconds IS NULL
      OR p_lease_seconds NOT BETWEEN 10 AND 300 THEN
     RAISE EXCEPTION 'Invalid agent claim parameters' USING ERRCODE = '22023';
   END IF;
