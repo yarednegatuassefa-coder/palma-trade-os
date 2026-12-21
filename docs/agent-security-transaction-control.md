@@ -25,7 +25,7 @@ The manifest digest is computed over the sorted postcondition ID, verifier ID, v
 
 The combined proposals define three `SECURITY INVOKER` functions. Execute permission is revoked from `PUBLIC`, `anon` and `authenticated`, and granted only to `service_role`.
 
-- `palma_agent_claim_operation`: locks the operation row with `SELECT ... FOR UPDATE`; accepts only a non-expired `ready` operation; requires a sealed manifest bound to the same operation digest and policy version; validates a current persisted exact-digest approval when required; increments execution attempt and fencing generation; assigns a bounded lease; and appends the claim event in the same transaction.
+- `palma_agent_claim_operation`: locks the operation row with `SELECT ... FOR UPDATE`; accepts only a non-expired `ready` operation; locks and compares the company's current permission-policy version; verifies the requester remains an active company member; checks canonical catalog risk/approval metadata; re-evaluates a currently effective allow grant and explicit-deny override against current user/role membership; requires a sealed manifest bound to the same operation digest and policy version; validates a current persisted exact-digest approval when required; increments execution attempt and fencing generation; assigns a bounded lease; and appends the claim event in the same transaction. The shared policy-version lock serializes claim validation against permission-change application.
 - `palma_agent_complete_operation`: locks the operation row; verifies worker identity, current fencing generation and unexpired lease; loads the sealed manifest from trusted storage; requires passing evidence for every required postcondition from the current execution attempt and the verifier ID/version declared by the manifest; then marks success and appends the event in the same transaction. The caller cannot supply or omit the required postcondition set.
 - `palma_agent_mark_unknown`: locks an abandoned operation; verifies the lease has expired; clears the lease; changes the state to `unknown_requires_reconciliation`; preserves the previous worker and fencing generation in the event; and appends the event atomically.
 
@@ -61,6 +61,8 @@ The existing `.github/workflows/ci.yml` production-baseline reconstruction job a
 - Composite foreign keys, manifest digest verification and one-way sealing.
 - Exact approval and expiry checks.
 - Required manifest presence before a worker can claim an operation.
+- Current policy-version, active-membership, canonical permission metadata and effective grant checks at claim time.
+- A stale operation created before a permission revocation cannot be claimed after the policy version advances.
 - Evidence completeness, attempt binding and verifier ID/version matching.
 - Successful completion and atomic event append.
 - Expired-lease quarantine and stale-worker rejection.
@@ -79,19 +81,20 @@ The follow-on `palma_agent_trusted_intake_reconciliation_v1.sql` remains under `
 - `palma_agent_submit_approval`: locks the operation, enforces exact digest, independent checker, decision and expiry, appends immutable approval evidence, advances to `ready` or `rejected`, and records the event atomically.
 - `palma_agent_reconcile_operation`: accepts only quarantined unknown operations and records a provider-authority label plus evidence reference. Confirmed no-effect becomes `reconciled_no_effect`; observed effect becomes `manual_review`; unresolved stays quarantined. It never retries or claims success.
 
-These RPCs are persistence controls, not authorization by themselves. A future server-only handler must first derive the human and tenant from the cookie-bound Supabase session, load current membership and grant snapshots, evaluate the catalog permission, verify resource ownership/version, and then call the RPC with server-derived identities. The reconciliation adapter must obtain its result from an authoritative provider/resource query; model text is never evidence. No HTTP endpoint or agent runtime is wired by this increment.
+These RPCs are persistence controls, not authorization by themselves. A future server-only handler must first derive the human and tenant from the cookie-bound Supabase session, load current membership and grant snapshots, evaluate the catalog permission, verify resource ownership/version, and then call the RPC with server-derived identities. The reconciliation adapter must obtain its result from an authoritative provider/resource query; model text is never evidence. The claim-time permission check closes stale-policy claims, but it does not eliminate a revocation race after a worker has claimed a lease. Any irreversible database mutation must recheck authorization and policy version inside the same transaction as the domain mutation; an external provider call needs its own just-in-time authorization and provider idempotency/reconciliation design. No HTTP endpoint or agent runtime is wired by this increment.
 
 ## Mandatory release gates
 
 1. Reconstruct and validate the missing pre-migration schema baseline in a disposable PostgreSQL database.
 2. Keep the schema, manifest, API, concurrency and application checks green on every subsequent change.
-3. Add server-only operation-creation and approval-submission handlers with verified actor, tenant membership, current grant, resource ownership/version and maker-checker validation.
+3. Add server-only operation-creation and approval-submission handlers with verified actor, tenant membership, current grant, resource ownership/version and maker-checker validation. The operation-claim function now revalidates current policy version, active membership, canonical risk/approval metadata, and effective grants/denies.
 4. Add a trusted provider reconciliation adapter and test no-effect, effect-observed and unresolved outcomes against authoritative state. Never retry unresolved outcomes.
 5. Add restricted executor credentials/role; service-role table DML remains too broad for a production agent boundary.
 6. Review read policies for sensitive payload/evidence disclosure.
 7. Run Supabase security advisors and review grants, policies, function ownership and `search_path`.
-8. Obtain successful application build evidence and human security review.
-9. Only then generate a timestamped migration and validate it in a disposable environment. Production remains out of scope until separately authorized.
+8. Enforce final authorization/policy revalidation in the same transaction as every irreversible database command; claim-time validation alone cannot close a later revocation race.
+9. Obtain successful application build evidence and human security review.
+10. Only then generate a timestamped migration and validate it in a disposable environment. Production remains out of scope until separately authorized.
 
 ## Verification status
 
@@ -100,3 +103,10 @@ These RPCs are persistence controls, not authorization by themselves. A future s
 - No SQL proposal has been applied to production.
 - No production database schema/data, purchase, payment, journal, inventory or external action was changed or executed.
 - No agent runtime or autonomous execution endpoint is connected.
+
+
+## Current-policy revalidation increment
+
+The claim API now consults the live permission registry rather than trusting the operation's stored policy version alone. In one claim transaction it takes a shared lock on `palma_company_policy_versions`, requires exact version equality, confirms the requester still has an active membership, verifies risk and approval mode against `palma_permission_catalog`, requires an effective non-revoked allow grant for the requester's current user or role subject, and rejects any applicable effective deny. Permission changes use an exclusive lock on the same company policy row, so a concurrent change cannot slip between the claim's policy-version read and claim commit.
+
+The disposable test fixture now seeds the agent permissions through the registry's own independent proposal/approval/application workflow. A separate final test creates an operation at policy version 6, revokes its grant through the registry, advances policy to version 7, and proves the old operation cannot be claimed. This remains CI-only proposal SQL; it does not establish a production deployment.
