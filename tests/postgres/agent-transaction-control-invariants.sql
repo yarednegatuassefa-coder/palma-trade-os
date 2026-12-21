@@ -354,6 +354,9 @@ BEGIN
   IF to_regprocedure('public.palma_agent_complete_operation(uuid,text,bigint,text[])') IS NOT NULL THEN
     RAISE EXCEPTION 'Legacy caller-supplied completion manifest function still exists';
   END IF;
+  IF to_regprocedure('public.palma_agent_finish_execution(uuid,text,text,bigint,text,text,text)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Legacy completion bypass without evidence manifest still exists';
+  END IF;
 END $$;
 
 RESET ROLE;
