@@ -114,6 +114,7 @@ $$;
 -- Success requires passing, persisted evidence for every required postcondition.
 DROP FUNCTION IF EXISTS public.palma_agent_complete_operation(uuid, text, bigint, text[]);
 DROP FUNCTION IF EXISTS public.palma_agent_finish_execution(uuid, text, text, bigint, text, text, text);
+DROP FUNCTION IF EXISTS public.palma_agent_mark_expired_lease_unknown(uuid, bigint);
 
 CREATE OR REPLACE FUNCTION public.palma_agent_complete_operation(
   p_operation_id uuid,
