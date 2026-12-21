@@ -18,6 +18,13 @@ function canonicalize(value, depth = 0) {
   return "{" + keys.map((key) => JSON.stringify(key) + ":" + canonicalize(value[key], depth + 1)).join(",") + "}";
 }
 const sha256 = (value) => createHash("sha256").update(canonicalize(value), "utf8").digest("hex");
+function deepFreeze(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
 
 /** Creates an immutable action contract; it does not authorize or execute it. */
 export function createPalmaAgentActionEnvelope(input) {
@@ -34,7 +41,7 @@ export function createPalmaAgentActionEnvelope(input) {
   try { args = JSON.parse(canonicalize(input.arguments ?? {})); } catch { return fail("INVALID_ACTION_ARGUMENTS"); }
   const action = Object.freeze({
     companyId: input.companyId, requestedBy: input.requestedBy, permissionId: input.permissionId,
-    actionType: input.actionType, resourceId: input.resourceId, arguments: args,
+    actionType: input.actionType, resourceId: input.resourceId, arguments: deepFreeze(args),
     expectedResourceVersion: input.expectedResourceVersion, policyVersion: input.policyVersion,
     idempotencyKey: input.idempotencyKey, expiresAt: input.expiresAt,
   });
@@ -44,6 +51,7 @@ export function createPalmaAgentActionEnvelope(input) {
 /** Approval must be loaded from trusted storage; caller separately enforces identity and role policy. */
 export function validatePalmaAgentApproval({ action, actionDigest, approval, now }) {
   if (!action || typeof action !== "object" || !nonBlank(actionDigest)) return fail("INVALID_APPROVAL_CONTEXT");
+  try { if (sha256(action) !== actionDigest) return fail("ACTION_DIGEST_MISMATCH"); } catch { return fail("ACTION_DIGEST_MISMATCH"); }
   if (!isInstant(now)) return fail("INVALID_APPROVAL_TIME");
   if (!approval || typeof approval !== "object" || Array.isArray(approval)) return fail("APPROVAL_REQUIRED");
   if (approval.status !== "approved") return fail("APPROVAL_NOT_APPROVED");
