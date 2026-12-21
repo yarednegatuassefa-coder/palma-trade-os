@@ -23,6 +23,9 @@ AS $$
 DECLARE
   v_op public.palma_agent_operations%ROWTYPE;
   v_now timestamptz := clock_timestamp();
+  v_current_policy_version integer;
+  v_member_role text;
+  v_permission public.palma_permission_catalog%ROWTYPE;
 BEGIN
   IF p_operation_id IS NULL
      OR p_worker_id IS NULL
@@ -47,6 +50,75 @@ BEGIN
 
   IF v_op.expires_at <= v_now THEN
     RAISE EXCEPTION 'Operation has expired' USING ERRCODE = '55000';
+  END IF;
+
+  -- Revalidate current tenant policy and human membership at claim time.
+  -- The shared policy-version lock serializes this check against permission
+  -- changes, whose application takes an exclusive lock on the same row.
+  SELECT policy_version INTO v_current_policy_version
+  FROM public.palma_company_policy_versions
+  WHERE company_id = v_op.company_id
+  FOR SHARE;
+
+  IF NOT FOUND OR v_current_policy_version::bigint <> v_op.expected_policy_version THEN
+    RAISE EXCEPTION 'Current permission policy changed; operation must be re-authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT role INTO v_member_role
+  FROM public.company_memberships
+  WHERE company_id = v_op.company_id
+    AND user_id = v_op.requested_by
+    AND active = true
+  FOR SHARE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Operation requester is no longer an active company member' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_permission
+  FROM public.palma_permission_catalog
+  WHERE permission_id = v_op.permission_id;
+
+  IF NOT FOUND
+     OR v_permission.risk <> v_op.risk_tier
+     OR (v_permission.approval_mode <> 'none') <> v_op.approval_required THEN
+    RAISE EXCEPTION 'Operation permission metadata no longer matches the canonical catalog' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.palma_permission_grants g
+    WHERE g.company_id = v_op.company_id
+      AND g.permission_id = v_op.permission_id
+      AND g.effect = 'allow'
+      AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+      AND (g.valid_until IS NULL OR g.valid_until > v_now)
+      AND NOT EXISTS (
+        SELECT 1 FROM public.palma_permission_revocations r
+        WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id
+      )
+      AND (
+        (g.subject_type = 'user' AND g.subject_user_id = v_op.requested_by)
+        OR (g.subject_type = 'role' AND g.subject_role = v_member_role)
+      )
+  ) OR EXISTS (
+    SELECT 1
+    FROM public.palma_permission_grants g
+    WHERE g.company_id = v_op.company_id
+      AND g.permission_id = v_op.permission_id
+      AND g.effect = 'deny'
+      AND (g.valid_from IS NULL OR g.valid_from <= v_now)
+      AND (g.valid_until IS NULL OR g.valid_until > v_now)
+      AND NOT EXISTS (
+        SELECT 1 FROM public.palma_permission_revocations r
+        WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id
+      )
+      AND (
+        (g.subject_type = 'user' AND g.subject_user_id = v_op.requested_by)
+        OR (g.subject_type = 'role' AND g.subject_role = v_member_role)
+      )
+  ) THEN
+    RAISE EXCEPTION 'Current permission grant is absent, expired or explicitly denied' USING ERRCODE = '42501';
   END IF;
 
   IF NOT EXISTS (
