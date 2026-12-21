@@ -227,6 +227,9 @@ export async function submitPalmaAgentApproval(
   if (!actionPermission || actionPermission.approval !== "maker_checker" || actionPermission.approvalActor !== "approver") {
     return { status: "denied", code: "UNSUPPORTED_APPROVAL_MODE" };
   }
+  if (operation.resource_type !== actionPermission.resource) {
+    return { status: "denied", code: "OPERATION_RESOURCE_TYPE_MISMATCH" };
+  }
   const approvalPermissionId = (approvalAuthorityMap as Record<string, string>)[operation.permission_id];
   if (!approvalPermissionId) return { status: "denied", code: "APPROVAL_AUTHORITY_NOT_MAPPED" };
 
