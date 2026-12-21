@@ -1,13 +1,18 @@
 -- Agent claim must revalidate current company policy, membership and grant state.
+-- Uses the actor-bound permission registry wrapper to revoke the grant.
 -- Runs only after all ordinary agent claim/race tests in disposable PostgreSQL CI.
 SET ROLE service_role;
+CREATE TEMP TABLE agent_policy_revocation_context (
+  operation_id uuid NOT NULL,
+  grant_id uuid NOT NULL,
+  new_policy_version integer
+);
+GRANT SELECT, INSERT, UPDATE ON agent_policy_revocation_context TO authenticated;
 
-DO $policy_revocation$
+DO $create_stale_operation$
 DECLARE
   v_op public.palma_agent_operations%ROWTYPE;
   v_grant_id uuid;
-  v_proposal_id uuid;
-  v_version integer;
 BEGIN
   v_op := public.palma_agent_create_operation(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -61,38 +66,77 @@ BEGIN
       SELECT 1 FROM public.palma_permission_revocations r
       WHERE r.grant_id = g.grant_id AND r.company_id = g.company_id
     );
-
   IF v_grant_id IS NULL THEN RAISE EXCEPTION 'Expected explicit user grant fixture is missing'; END IF;
 
-  v_proposal_id := public.palma_submit_permission_change(
-    v_op.company_id,
-    v_op.requested_by,
+  INSERT INTO pg_temp.agent_policy_revocation_context (operation_id, grant_id)
+  VALUES (v_op.operation_id, v_grant_id);
+END;
+$create_stale_operation$;
+
+RESET ROLE;
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+
+DO $revoke_agent_grant$
+DECLARE
+  v_grant_id uuid;
+  v_operation_id uuid;
+  v_proposal_id uuid;
+  v_version integer;
+BEGIN
+  SELECT grant_id, operation_id INTO v_grant_id, v_operation_id
+  FROM pg_temp.agent_policy_revocation_context;
+
+  v_proposal_id := public.palma_submit_permission_change_authenticated(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '10000000-0000-4000-8000-000000000001',
     'revoke',
     NULL, NULL, NULL, NULL, NULL, NULL, NULL,
     v_grant_id,
     'CI verifies stale agent operation is blocked after permission revocation',
     10
   );
-  PERFORM public.palma_record_permission_approval(
+
+  PERFORM set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+  PERFORM public.palma_record_permission_approval_authenticated(
     v_proposal_id,
     '20000000-0000-4000-8000-000000000002',
     'approved',
     'Independent CI revocation approval'
   );
-  v_version := public.palma_apply_permission_change(
+  v_version := public.palma_apply_permission_change_authenticated(
     v_proposal_id,
     '20000000-0000-4000-8000-000000000002'
   );
   IF v_version <> 11 THEN RAISE EXCEPTION 'Expected policy version 11 after revocation, got %', v_version; END IF;
 
+  UPDATE pg_temp.agent_policy_revocation_context
+  SET new_policy_version = v_version
+  WHERE operation_id = v_operation_id;
+END;
+$revoke_agent_grant$;
+
+RESET ROLE;
+RESET request.jwt.claim.sub;
+SET ROLE service_role;
+
+DO $claim_stale_operation$
+DECLARE
+  v_operation_id uuid;
+  v_version integer;
+BEGIN
+  SELECT operation_id, new_policy_version INTO v_operation_id, v_version
+  FROM pg_temp.agent_policy_revocation_context;
+  IF v_version <> 11 THEN RAISE EXCEPTION 'Revocation version was not recorded'; END IF;
+
   BEGIN
-    PERFORM public.palma_agent_claim_operation(v_op.operation_id, 'worker-stale-policy', 60);
+    PERFORM public.palma_agent_claim_operation(v_operation_id, 'worker-stale-policy', 60);
     RAISE EXCEPTION 'STALE_POLICY_OPERATION_WAS_CLAIMED';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM = 'STALE_POLICY_OPERATION_WAS_CLAIMED' THEN RAISE; END IF;
     IF SQLERRM <> 'Current permission policy changed; operation must be re-authorized' THEN RAISE; END IF;
   END;
 END;
-$policy_revocation$;
+$claim_stale_operation$;
 
 RESET ROLE;
