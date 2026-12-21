@@ -271,8 +271,9 @@ BEGIN
   END IF;
 END $$;
 RESET ROLE;
+SET ROLE authenticated;
 SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
-DO $$
+DO $
 DECLARE visible_rows integer; foreign_rows integer;
 BEGIN
   SELECT count(*) INTO visible_rows FROM public.palma_agent_operations;
