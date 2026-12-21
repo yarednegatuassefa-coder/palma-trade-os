@@ -1,10 +1,10 @@
 # Palma Durable Agent Transaction Control — Proposal
 
-Status: schema and API proposal only. Not a migration. It has not been applied to any Supabase project and does not enable agent execution.
+Status: schema and API proposals only. They are not migrations, have not been applied to any Supabase project, and do not enable agent execution.
 
 ## Why this remains a proposal
 
-Palma's original pre-migration application schema baseline has not been fully reconstructed. The live production database currently records nine migrations, but that is not sufficient evidence that a clean database can reproduce the complete application schema. Keep this file under `supabase/proposals/`; do not move it into `supabase/migrations/` or apply it to production.
+Palma's original pre-migration application-schema baseline has not been fully reconstructed. The live production database currently records nine migrations, but that is not sufficient evidence that a clean database can reproduce the complete application schema. Keep all SQL under `supabase/proposals/`; do not move it into `supabase/migrations/` or apply it to production.
 
 The production inspection was read-only. It found no `palma_agent_*` tables. No production schema or data was changed.
 
@@ -16,16 +16,22 @@ The production inspection was read-only. It found no `palma_agent_*` tables. No 
 | `palma_agent_approvals` | Exact digest, requester, distinct approver, decision, reason, policy version and expiry | Append-only |
 | `palma_agent_operation_events` | Ordered state, policy, execution and reconciliation history | Append-only |
 | `palma_agent_evidence` | Independent verifier outcome for a postcondition and execution attempt | Append-only |
+| `palma_agent_postcondition_manifests` | Versioned manifest header bound to the exact operation digest and policy version; records manifest digest and sealed state | Draft → sealed once; immutable thereafter |
+| `palma_agent_required_postconditions` | Required postcondition IDs and the exact verifier ID/version expected for each check | Append-only; inserts blocked after manifest sealing |
+
+The manifest digest is computed over the sorted postcondition ID, verifier ID, verifier version and required flag values. The database seal function recomputes the digest and refuses to seal a mismatched or empty manifest.
 
 ## Atomic execution API
 
-The SQL proposal defines three `SECURITY INVOKER` functions. Execute permission is revoked from `PUBLIC`, `anon` and `authenticated`, and granted to `service_role`.
+The combined proposals define three `SECURITY INVOKER` functions. Execute permission is revoked from `PUBLIC`, `anon` and `authenticated`, and granted only to `service_role`.
 
-- `palma_agent_claim_operation`: locks the operation row with `SELECT ... FOR UPDATE`; accepts only a non-expired `ready` operation; checks for a current persisted exact-digest approval when approval is required; increments execution attempt and fencing generation; assigns a bounded lease; and appends the claim event in the same transaction.
-- `palma_agent_finish_execution`: locks the row; verifies the action digest, worker identity, current fencing generation and unexpired lease; updates the outcome; and appends the corresponding event in the same transaction. It accepts only `succeeded`, `failed_no_effect` or `unknown_requires_reconciliation`.
-- `palma_agent_mark_expired_lease_unknown`: locks an abandoned operation; verifies that the lease has expired and the fencing generation still matches; clears the lease; changes the state to `unknown_requires_reconciliation`; and appends an event atomically.
+- `palma_agent_claim_operation`: locks the operation row with `SELECT ... FOR UPDATE`; accepts only a non-expired `ready` operation; requires a sealed manifest bound to the same operation digest and policy version; validates a current persisted exact-digest approval when required; increments execution attempt and fencing generation; assigns a bounded lease; and appends the claim event in the same transaction.
+- `palma_agent_complete_operation`: locks the operation row; verifies worker identity, current fencing generation and unexpired lease; loads the sealed manifest from trusted storage; requires passing evidence for every required postcondition from the current execution attempt and the verifier ID/version declared by the manifest; then marks success and appends the event in the same transaction. The caller cannot supply or omit the required postcondition set.
+- `palma_agent_mark_unknown`: locks an abandoned operation; verifies the lease has expired; clears the lease; changes the state to `unknown_requires_reconciliation`; preserves the previous worker and fencing generation in the event; and appends the event atomically.
 
-All three serialize event sequence allocation through the operation-row lock, provided every writer follows the same locking protocol. Direct table writes outside the API can invalidate that assumption.
+The API proposal removes the earlier `palma_agent_finish_execution` function, which could mark an operation successful without manifest-bound evidence, and removes the earlier duplicate expired-lease transition function.
+
+Event sequence allocation is serialized through the operation-row lock, provided every writer follows the same locking protocol. Direct table writes outside the API can invalidate that assumption.
 
 ## Non-negotiable retry rule
 
@@ -34,36 +40,52 @@ An expired `executing` lease is not automatically reclaimed. The external action
 ## Approval and evidence boundary
 
 - The approval table's composite foreign key binds approval to the exact operation digest, requester and policy version. The schema prevents self-approval.
-- The claim function verifies that an unexpired approved row exists when `approval_required` is true.
+- The claim function checks that a current, unexpired approved row exists when `approval_required` is true.
 - Approval creation still requires a trusted server handler to validate current membership, approver permissions, current grants, maker-checker rules and policy version.
-- The finish function does **not** prove that external side effects occurred or that all business postconditions passed. Trusted server code must verify every required postcondition from authoritative reads before requesting `succeeded`.
-- The model cannot create approvals or verifier evidence. Evidence records must be written only by trusted server-side verification.
-- A versioned required-postcondition manifest is not yet persisted in this schema. Until it is, the database cannot independently prove that the server checked the complete required set.
+- The sealed manifest prevents the completion caller from choosing a smaller required-check list at completion time.
+- Evidence must match the manifest's verifier ID/version and the current execution attempt. The model cannot create approvals or verifier evidence.
+- A trusted server must still establish that each verifier is authoritative and correctly implemented; the database cannot prove the verifier's external observation is truthful.
 
 ## RLS and service boundary
 
-- RLS is enabled and forced on all four tables.
+- RLS is enabled and forced on all six tables.
 - Authenticated users receive scoped read access only when they have an active company membership and are the requester/approver or hold the specified finance/founder role.
 - Browser clients receive no direct INSERT, UPDATE or DELETE privileges.
 - `service_role` bypasses RLS and retains table DML in this proposal. That is a broad trust boundary, not protection against a compromised service-role credential. Before production, evaluate a dedicated restricted executor role and remove unnecessary direct DML.
 - Server handlers must derive actor and company from verified authentication, re-check permissions and grants, and never expose privileged credentials to browser code, models or sandboxes.
 
+## Disposable PostgreSQL integration tests
+
+The existing `.github/workflows/ci.yml` production-baseline reconstruction job applies the schema, manifest and API proposals to its disposable PostgreSQL 17 instance. The integration tests cover:
+
+- Composite foreign keys, manifest digest verification and one-way sealing.
+- Exact approval and expiry checks.
+- Required manifest presence before a worker can claim an operation.
+- Evidence completeness, attempt binding and verifier ID/version matching.
+- Successful completion and atomic event append.
+- Expired-lease quarantine and stale-worker rejection.
+- Append-only approval, event, evidence and manifest-item records.
+- Rejection of postcondition additions after sealing and prevention of manifest reopening.
+- Denied browser-role writes and tenant-scoped reads.
+- Two independent PostgreSQL sessions competing to claim the same operation; exactly one must win.
+
+A green GitHub Actions run is required before the latest manifest/API increment is considered validated. Earlier iterations exposed and corrected a missing composite foreign-key target and test-harness role/delimiter errors; those failures were in the disposable test path, not production.
+
 ## Mandatory release gates
 
-1. Reconstruct the missing pre-migration schema baseline in a disposable PostgreSQL database.
-2. Execute the SQL proposal against that baseline and verify syntax, foreign keys, triggers, grants, RLS and rollback behavior.
-3. Add database tests for tenant isolation, denied client writes, immutable records, invalid transitions, idempotency conflicts, concurrent claims, stale fencing generations, expired leases, approval expiry and event atomicity.
-4. Add trusted operation-creation and approval-submission handlers with actor, membership, grant and maker-checker validation.
-5. Persist a versioned required-postcondition manifest bound to the action digest and policy version.
-6. Add a trusted reconciliation handler that distinguishes confirmed no-effect, completed-with-effect and unresolved outcomes. Never retry unresolved outcomes.
-7. Review read policies for sensitive payload/evidence disclosure and assess a narrower executor role.
-8. Run Supabase security advisors and review grants, policies, function ownership and `search_path`.
-9. Obtain successful CI/build evidence and human security review.
-10. Only then generate a timestamped migration and validate it in a disposable environment. Production remains out of scope until separately authorized.
+1. Reconstruct and validate the missing pre-migration schema baseline in a disposable PostgreSQL database.
+2. Obtain successful CI for the current schema, manifest, API and concurrency tests.
+3. Add trusted operation-creation and approval-submission handlers with actor, membership, grant and maker-checker validation.
+4. Add a trusted reconciliation handler that distinguishes confirmed no-effect, completed-with-effect and unresolved outcomes. Never retry unresolved outcomes.
+5. Review read policies for sensitive payload/evidence disclosure and assess a narrower executor role.
+6. Run Supabase security advisors and review grants, policies, function ownership and `search_path`.
+7. Obtain successful application build evidence and human security review.
+8. Only then generate a timestamped migration and validate it in a disposable environment. Production remains out of scope until separately authorized.
 
 ## Verification status
 
-- The existing JavaScript action-security tests previously passed 8/8 in an isolated scratch directory; these SQL additions do not change that test surface.
-- The SQL has **not** been executed in PostgreSQL. No SQL syntax, RLS, grant, concurrency or rollback validation is claimed.
+- Existing JavaScript action-security tests previously passed 8/8 in an isolated scratch directory.
+- The previous atomic claim/completion proposal passed its PostgreSQL schema/API and tenant/concurrency integration checks in CI before the sealed-manifest increment. The current manifest/API increment is awaiting its own CI result.
+- No SQL proposal has been applied to production.
 - No production database schema/data, purchase, payment, journal, inventory or external action was changed or executed.
 - No agent runtime or autonomous execution endpoint is connected.
