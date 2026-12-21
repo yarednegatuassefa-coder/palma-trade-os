@@ -44,6 +44,8 @@ BEGIN
     v_proposal, '20000000-0000-4000-8000-000000000002'
   );
 
+  IF v_version <> 10 THEN RAISE EXCEPTION 'Expected agent fixture policy version 10, got %', v_version; END IF;
+
   v_snapshot := public.palma_get_permission_snapshot('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
   IF (v_snapshot->>'policyVersion')::integer <> v_version
      OR NOT EXISTS (
