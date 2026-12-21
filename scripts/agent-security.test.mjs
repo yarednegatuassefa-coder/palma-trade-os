@@ -20,6 +20,9 @@ test("action digest is stable across object key insertion order", () => {
   const a = envelope();
   const b = envelope({ arguments: { lines: [{ qtyMilli: 1000, sku: "SKU-1" }], supplierId: "supplier-7", currency: "ETB", amountMinor: "5000000" } });
   assert.equal(a.ok, true); assert.equal(a.actionDigest, b.actionDigest);
+  assert.equal(Object.isFrozen(a.action.arguments), true);
+  assert.equal(Object.isFrozen(a.action.arguments.lines), true);
+  assert.throws(() => { a.action.arguments.amountMinor = "1"; }, TypeError);
 });
 test("digest changes when any material action field changes", () => {
   const base = envelope();
@@ -44,6 +47,7 @@ test("exact approval requires digest, scope, expiry and distinct checker", () =>
   const e = envelope();
   assert.equal(validatePalmaAgentApproval({ action: e.action, actionDigest: e.actionDigest, approval: approval(e.actionDigest), now }).ok, true);
   assert.equal(validatePalmaAgentApproval({ action: e.action, actionDigest: e.actionDigest, approval: approval("wrong"), now }).code, "APPROVAL_ACTION_MISMATCH");
+  assert.equal(validatePalmaAgentApproval({ action: { ...e.action, resourceId: "tampered" }, actionDigest: e.actionDigest, approval: approval(e.actionDigest), now }).code, "ACTION_DIGEST_MISMATCH");
   assert.equal(validatePalmaAgentApproval({ action: e.action, actionDigest: e.actionDigest, approval: approval(e.actionDigest, { resourceId: "po-other" }), now }).code, "APPROVAL_SCOPE_MISMATCH");
   assert.equal(validatePalmaAgentApproval({ action: e.action, actionDigest: e.actionDigest, approval: approval(e.actionDigest, { approvedBy: "maker-1" }), now }).code, "MAKER_CHECKER_CONFLICT");
   assert.equal(validatePalmaAgentApproval({ action: e.action, actionDigest: e.actionDigest, approval: approval(e.actionDigest, { expiresAt: now }), now }).code, "APPROVAL_EXPIRED_OR_INVALID");
