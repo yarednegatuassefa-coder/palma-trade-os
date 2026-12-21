@@ -1,0 +1,79 @@
+name: Regenerate and audit Palma dependency lockfiles
+
+on:
+  push:
+    branches:
+      - security/palma-dependency-locks
+  pull_request:
+    branches:
+      - security/palma-runtime-hardening
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate-and-verify:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    env:
+      TARGET_BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve root dependency graph without lifecycle scripts
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Resolve corporate site dependency graph without lifecycle scripts
+        run: npm install --prefix corporate-site --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Apply non-breaking root dependency security fixes
+        run: npm audit fix --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Apply non-breaking corporate site security fixes
+        run: npm audit fix --prefix corporate-site --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install root dependencies from lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Install corporate site dependencies from lockfile
+        run: npm ci --prefix corporate-site --no-audit --no-fund
+      - name: Lint control tower
+        run: npm run lint
+      - name: Type check control tower
+        run: npm run typecheck
+      - name: Finance, procurement and platform tests
+        run: npm test
+      - name: Build control tower
+        run: npm run build
+      - name: Build corporate site
+        run: npm run build --prefix corporate-site
+      - name: Capture root dependency audit
+        if: always()
+        run: |
+          mkdir -p build
+          npm audit --json > build/npm-audit-root.json || true
+      - name: Capture corporate dependency audit
+        if: always()
+        run: npm audit --prefix corporate-site --json > build/npm-audit-corporate.json || true
+      - name: Upload dependency audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: palma-workspace-npm-audits
+          path: build/npm-audit-*.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Block high and critical root advisories
+        run: npm audit --audit-level=high
+      - name: Block high and critical corporate advisories
+        run: npm audit --prefix corporate-site --audit-level=high
+      - name: Commit verified lockfiles
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json corporate-site/package-lock.json
+          if git diff --cached --quiet; then
+            echo "No lockfile changes."
+          else
+            git commit -m "chore(security): add audited dependency lockfiles"
+            git push origin "HEAD:${TARGET_BRANCH}"
+          fi
