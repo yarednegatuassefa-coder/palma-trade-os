@@ -253,7 +253,7 @@ BEGIN
   END IF;
   BEGIN
     PERFORM public.palma_agent_complete_operation(
-      v_op.operation_id, 'worker-lost-response', 1, ARRAY['resource-created']
+      v_op.operation_id, 'worker-lost-response', 1
     );
     RAISE EXCEPTION 'EXPIRED_WORKER_WAS_ALLOWED_TO_COMPLETE';
   EXCEPTION WHEN OTHERS THEN
