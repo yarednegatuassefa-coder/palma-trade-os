@@ -11,9 +11,9 @@ BEGIN
   v_op := public.palma_agent_create_operation(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'palma-ci-agent','documents.record','document.record','document',
+    'palma-ci-agent','finance.journal.draft','document.record','document',
     'DOC-INTAKE-001', repeat('f',64), '{"title":"draft-only"}'::jsonb,
-    'v1', 1, 'agent-intake-idempotency-001', 'low', true,
+    'v1', 6, 'agent-intake-idempotency-001', 'high', false,
     clock_timestamp() + interval '1 hour'
   );
   IF v_op.status <> 'awaiting_approval' THEN RAISE EXCEPTION 'Approval-required operation was not held'; END IF;
@@ -21,9 +21,9 @@ BEGIN
   v_replay := public.palma_agent_create_operation(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'palma-ci-agent','documents.record','document.record','document',
+    'palma-ci-agent','finance.journal.draft','document.record','document',
     'DOC-INTAKE-001', repeat('f',64), '{"title":"draft-only"}'::jsonb,
-    'v1', 1, 'agent-intake-idempotency-001', 'low', true,
+    'v1', 6, 'agent-intake-idempotency-001', 'high', false,
     clock_timestamp() + interval '1 hour'
   );
   IF v_replay.operation_id <> v_op.operation_id THEN RAISE EXCEPTION 'Idempotent replay created a second operation'; END IF;
@@ -32,9 +32,9 @@ BEGIN
     PERFORM public.palma_agent_create_operation(
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       '10000000-0000-4000-8000-000000000001',
-      'palma-ci-agent','documents.record','document.record','document',
+      'palma-ci-agent','finance.journal.draft','document.record','document',
       'DOC-INTAKE-001', repeat('1',64), '{"title":"different"}'::jsonb,
-      'v1', 1, 'agent-intake-idempotency-001', 'low', true,
+      'v1', 1, 'agent-intake-idempotency-001', 'high', false,
       clock_timestamp() + interval '1 hour'
     );
     RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE_ACCEPTED';
@@ -65,9 +65,9 @@ BEGIN
   v_unknown := public.palma_agent_create_operation(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '10000000-0000-4000-8000-000000000001',
-    'palma-ci-agent','documents.record','document.record','document',
+    'palma-ci-agent','finance.journal.draft','document.record','document',
     'DOC-RECON-001', repeat('9',64), '{"title":"reconcile"}'::jsonb,
-    'v1', 1, 'agent-reconcile-idempotency-001', 'low', false,
+    'v1', 6, 'agent-reconcile-idempotency-001', 'high', false,
     clock_timestamp() + interval '1 hour'
   );
 
