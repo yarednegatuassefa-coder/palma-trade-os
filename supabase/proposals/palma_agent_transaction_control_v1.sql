@@ -41,6 +41,7 @@ CREATE TABLE public.palma_agent_operations (
   completed_at timestamptz,
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (operation_id, company_id, action_digest),
+  UNIQUE (operation_id, company_id),
   UNIQUE (operation_id, company_id, action_digest, requested_by, expected_policy_version),
   UNIQUE (company_id, requested_by, agent_principal, idempotency_key),
   CHECK (expires_at > created_at),
