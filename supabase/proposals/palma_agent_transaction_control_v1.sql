@@ -500,4 +500,66 @@ REVOKE ALL ON FUNCTION public.palma_agent_finish_execution(uuid, text, text, big
 GRANT EXECUTE ON FUNCTION public.palma_agent_claim_operation(uuid, text, integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.palma_agent_finish_execution(uuid, text, text, bigint, text, text, text) TO service_role;
 
+
+-- Convert an abandoned, expired execution lease into an explicit unknown
+-- outcome. This is a reconciliation queue transition, never a retry.
+CREATE OR REPLACE FUNCTION public.palma_agent_mark_expired_lease_unknown(
+  p_operation_id uuid,
+  p_lease_generation bigint
+)
+RETURNS public.palma_agent_operations
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog, public
+AS $
+DECLARE
+  v_operation public.palma_agent_operations;
+  v_sequence bigint;
+  v_now timestamptz := clock_timestamp();
+BEGIN
+  SELECT * INTO v_operation
+  FROM public.palma_agent_operations
+  WHERE operation_id = p_operation_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Operation not found';
+  END IF;
+  IF v_operation.status <> 'executing'
+     OR v_operation.lease_generation <> p_lease_generation
+     OR v_operation.lease_expires_at IS NULL
+     OR v_operation.lease_expires_at > v_now THEN
+    RAISE EXCEPTION 'Lease is not expired or fencing generation is stale';
+  END IF;
+
+  UPDATE public.palma_agent_operations
+  SET status = 'unknown_requires_reconciliation',
+      lease_owner = NULL,
+      lease_expires_at = NULL,
+      last_error_code = 'executor_lease_expired'
+  WHERE operation_id = p_operation_id
+  RETURNING * INTO v_operation;
+
+  SELECT COALESCE(max(sequence_no), 0) + 1 INTO v_sequence
+  FROM public.palma_agent_operation_events
+  WHERE operation_id = p_operation_id;
+
+  INSERT INTO public.palma_agent_operation_events (
+    operation_id, company_id, sequence_no, event_type, actor_kind,
+    agent_principal, from_status, to_status, details, created_at
+  ) VALUES (
+    v_operation.operation_id, v_operation.company_id, v_sequence,
+    'outcome_unknown', 'system', v_operation.agent_principal,
+    'executing', 'unknown_requires_reconciliation',
+    jsonb_build_object('lease_generation', p_lease_generation, 'reason', 'executor_lease_expired'),
+    v_now
+  );
+
+  RETURN v_operation;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.palma_agent_mark_expired_lease_unknown(uuid, bigint) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.palma_agent_mark_expired_lease_unknown(uuid, bigint) TO service_role;
+
 COMMIT;
