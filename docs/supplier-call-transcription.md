@@ -4,6 +4,10 @@
 
 Capture a supplier quotation accurately without turning speech recognition into a procurement decision. The workflow is designed for staff-recorded calls or manually entered notes, then produces an unverified quotation draft tied to an already selected supplier and product.
 
+## Local-first model evaluation
+
+TinyASR is now the preferred local-first candidate for evaluation before any cloud transcription provider. See [TinyASR adoption and evaluation](tinyasr-adoption.md). Its Amharic pack is available upstream; local domain accuracy, critical-entity accuracy, Android performance, offline behaviour and exact license provenance remain unverified. The evaluation harness calculates WER/CER from paired text only; it does not perform inference. No audio capture, model runtime, cloud provider, persistence or procurement integration is enabled.
+
 ## Google model mapping
 
 For prerecorded supplier calls, the relevant Google model identifier is `gemini-transcribe-1` (Gemini Transcribe 1). Google documents automatic language detection, word-level timestamps, speaker diarization, and custom vocabulary biasing, with long-form audio support up to eight hours. For live incremental captions during a call, the separate identifier is `gemini-transcribe-live-1` (Gemini Transcribe Live 1), which returns interim/final text and utterance-level timestamps. These are different workflows and should not be treated as interchangeable.
@@ -27,6 +31,10 @@ Initial Palma use case: batch transcription after an explicitly consented suppli
 ## Explicit non-capabilities
 
 This branch does not record calls, upload audio, call Google, install a provider SDK, store audio/transcripts, write supplier quotations to Supabase, verify suppliers, create purchase orders, approve spending, receive goods, or make payments. It uses synthetic fixtures only.
+
+## Required release gates before any provider integration
+
+For TinyASR, additionally pin the exact source/model revision, verify the model license and checksums, implement the isolated WASM/native adapter, and pass the benchmark and offline-network gates in `tinyasr-adoption.md` before enabling any user-facing feature.
 
 ## Required release gates before provider integration
 

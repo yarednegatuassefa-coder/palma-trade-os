@@ -82,7 +82,7 @@ The importer can read localStorage only from the browser/device where the author
 
 ## Supplier-call transcription roadmap
 
-See [supplier-call transcription and quotation drafts](docs/supplier-call-transcription.md). The current branch adds offline validation only; it does not record or upload audio, call Google, persist transcripts, or create procurement records.
+See [supplier-call transcription and quotation drafts](docs/supplier-call-transcription.md) and the [TinyASR adoption and evaluation plan](docs/tinyasr-adoption.md). A local JSONL WER/CER evaluation harness is available via `npm run test:tinyasr`; it scores reference/hypothesis pairs and does not run an ASR model. TinyASR inference, audio capture, provider calls, transcript persistence and procurement writes are not implemented or production-enabled.
 
 ## Procurement evidence audit
 
