@@ -112,3 +112,22 @@ Potential later consumers: Cloud L voice order/support input; Melat stock and de
 - Existing supplier-call transcript validator: provenance and quote-draft validation; no ASR provider integration.
 
 Adopt only if domain accuracy, critical-entity accuracy, runtime performance, offline behaviour, licensing and privacy gates pass. Otherwise retain manual entry and the deterministic evidence workflow.
+
+## 10. Upstream browser/WASM implementation audit (2026-12-31)
+
+The official `main` branch was inspected directly before choosing an integration boundary:
+
+- `web/index.html` contains the browser implementation; `web/build.sh` builds single-threaded SIMD, relaxed-SIMD and optional threaded WASM variants.
+- The browser implementation instantiates WASM in dedicated workers and sends 16 kHz mono float PCM chunks to the recognition worker. It uses the TinyASR C exports for model loading, session creation, streaming/file transcription and session cleanup.
+- The upstream browser manifest currently maps Amharic to `models/am.tzf`, language code `am`, with a listed download size of about 35 MiB. This is the current browser manifest value, not a guarantee of accuracy or a stable asset URL. The Amharic model comment claims Ge'ez script, Ethiopic punctuation and native English code-switching; validate these claims on Palma's own corpus.
+- The demo separately loads Silero VAD, optionally TinyPar, and a language-identification model. It fetches model/WASM assets relative to the upstream demo origin and stores language preference in browser local storage. It uses `getUserMedia`, AudioWorklet and browser audio decoding for microphone/file input.
+- This is a browser application rather than a drop-in npm/React component. A safe PALMA adapter must own worker lifecycle, model fetch/cache, cancellation, audio resampling, memory limits, errors and disposal; do not copy the upstream page's global DOM handlers into the Next.js route.
+- Android browser support must be measured on the actual target tablet. The upstream performance figures are from different hardware and are not transferable.
+
+### Licensing evidence update
+
+As checked on 2026-12-31, the current official upstream `main` branch's `Cargo.toml`, `README.md` and `LICENSE` identify Apache-2.0, and the README explicitly says the license covers the model files in `models/`. The maintainer also confirmed in the upstream licensing discussion that the current license permits commercial use. Older cached pages and historical commits still contain GPL-3.0 references; do not use those stale snapshots as the current license. Before redistributing binaries or model files, pin the exact upstream commit, archive its LICENSE/NOTICE and model provenance, preserve required notices, and have counsel review the exact distribution arrangement.
+
+### Integration decision
+
+Do not embed the upstream demo's unpinned JavaScript or load executable code from its origin inside the authenticated PALMA origin. The next implementation should be a separately isolated experimental origin or a reviewed, pinned local WASM build with pinned glue code and model checksums. The Amharic model should be fetched only on explicit user action, with a visible first-download size, cancellable progress, bounded cache and an offline-after-download test. No audio or transcript should cross the browser boundary. The authenticated PALMA route remains a test launcher and protocol until this adapter passes device, security, offline and benchmark gates.
