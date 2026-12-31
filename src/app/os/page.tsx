@@ -29,6 +29,7 @@ export default async function PalmaOSPage() {
       <Link className="module-brand" href="/"><img src="/brand/palma-wordmark.svg" alt="Palma" /> <span>OPERATING SYSTEM</span></Link>
       <div className="module-header-actions">
         <span className="module-muted">Signed in: {user.email ?? "authorised user"}</span>
+        <Link className="module-secondary" href="/os/speech-lab">Local speech lab</Link>
         <form action={signOut}><button className="module-secondary">Sign out</button></form>
       </div>
     </div>
