@@ -8,6 +8,17 @@ updates:
     labels:
       - "dependencies"
       - "security"
+    # ESLint 10 is not compatible with the current eslint-config-next 15
+    # peer dependency range. TypeScript 7 is outside the supported range
+    # of the current @typescript-eslint toolchain. Re-enable only after
+    # the framework/tooling compatibility matrix and CI are updated.
+    ignore:
+      - dependency-name: "eslint"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
