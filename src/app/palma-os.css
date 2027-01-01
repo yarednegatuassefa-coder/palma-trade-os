@@ -27,3 +27,35 @@
 .os-capability-card ul{display:grid;gap:6px;margin:12px 0 2px;padding-left:17px;color:#4e6254;font-size:11px;line-height:1.55}
 .os-capability-owner,.os-capability-audience{margin:7px 0 0;color:var(--palma-muted);font-size:11px;line-height:1.5}
 .os-capability-owner b{color:var(--palma-forest)}
+
+
+/* PALMA OS control-centre refinement — hierarchy, navigation and responsive resilience. */
+.os-module-grid{align-items:stretch;gap:16px}
+.os-module-card{position:relative;overflow:hidden;padding:22px;border-radius:12px;box-shadow:0 1px 3px #123c200a;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.os-module-card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:#c9d9cd}
+.os-module-card:has(.os-status--active)::before{background:var(--palma-leaf)}
+.os-module-card:has(.os-status--foundation)::before{background:#b38b43}
+.os-module-card:has(.os-status--planned)::before{background:#aab5ac}
+.os-module-card:hover,.os-module-card:focus-within{transform:translateY(-2px);border-color:#b7d2be;box-shadow:0 12px 28px #123c2012}
+.os-module-card-head{min-height:28px}
+.os-status{min-height:26px;padding:5px 10px;font-size:10px;letter-spacing:.015em}
+.os-module-code{font-size:9px;font-variant-numeric:tabular-nums}
+.os-module-card h3{margin:18px 0 8px;font-size:21px;line-height:1.2}
+.os-module-card>p{min-height:0;max-width:62ch;line-height:1.65}
+.os-module-card ul{gap:8px;margin:18px 0;padding-left:18px;line-height:1.6}
+.os-module-evidence{margin-top:auto;padding:14px;border:1px solid #e4ece5;background:#f7faf7}
+.os-module-evidence b{font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.os-module-evidence p{line-height:1.65}
+.os-module-link,.os-module-unavailable{min-height:40px;align-items:center;margin-top:14px;padding-top:12px}
+.os-module-link:focus-visible{outline:2px solid var(--palma-leaf);outline-offset:4px;border-radius:3px}
+.os-principles{gap:12px}
+.os-principles p{height:100%;padding:18px;border:1px solid #e3ebe4;background:#f7faf7;line-height:1.7}
+@media(max-width:900px){.os-module-grid{gap:12px}.os-module-card{padding:19px}}
+@media(max-width:640px){.os-module-grid{gap:10px}.os-module-card{padding:18px}.os-module-card h3{font-size:19px}.os-module-evidence{padding:12px}.os-module-link,.os-module-unavailable{min-height:44px}}
+@media(hover:none){.os-module-card:hover{transform:none;box-shadow:0 1px 3px #123c200a}}
+@media(prefers-reduced-motion:reduce){.os-module-card{transition:none}.os-module-card:hover,.os-module-card:focus-within{transform:none}}
+
+
+/* Keep the public sign-in controls comfortably operable by touch. */
+.auth-card form input,
+.auth-card form button { min-height: 44px; }
