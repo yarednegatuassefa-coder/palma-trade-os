@@ -68,3 +68,12 @@ Agents must state whether they executed the actual application/built artifact fo
 Keep factory workflow configuration versioned with the project: stages and transitions, human gates, worker roles, isolated runners, skills, allowlisted triggers, evaluation criteria and pinned benchmark tasks. Factory changes require PR review, security/permission review and a controlled baseline-versus-candidate evaluation. Scorers remain advisory until validated against human-labeled cases. A self-improvement agent may propose a PR but cannot merge it, weaken gates, grant itself permissions or change its own grader/holdout. No new vendor, paid service or external agent runtime is implied by this documentation.
 
 Track correctness, escaped-defect recurrence, verification completeness, human corrections, cost per accepted change, latency and security/privacy violations separately. Speed or cost gains never compensate for weaker business invariants or safety controls.
+
+
+## Project benchmark seeds (proposed; not yet executable)
+
+Use the shared [benchmark catalog](https://github.com/yarednegatuassefa-coder/home/blob/agent-verification-loop-2027/factory/benchmarks/README.md) as the source of case contracts. Initial Palma cases:
+- `PALMA-FIN-001`: journal posting must require authorized approval; posted entries must balance and retain source traceability.
+- `PALMA-PROC-001`: procurement, receipt, invoice and payment references must reconcile without duplicate liabilities or inventory recognition.
+
+Build synthetic fixtures from approved domain rules. Keep proposed invariants separate from current implementation claims. Validate against deterministic accounting rules and independent role/approval tests; do not allow an LLM scorer to determine financial correctness.
