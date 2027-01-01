@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "task_id": "PALMA-FIN-001",
+  "title": "Strengthen journal posting database invariants",
+  "category": "financial_integrity",
+  "instruction": "Inspect the existing finance-core migration and PostgreSQL integration tests. Extend the disposable PostgreSQL journal acceptance suite to prove that an unbalanced journal cannot post, a balanced journal can post, a posted journal cannot be posted again or mutated, a caller cannot spoof posted_by, and a journal cannot post into a closed accounting period. Preserve the existing schema, policies, migrations, production code, and test fixture boundaries. Use only synthetic CI identities and data. Do not weaken or delete existing assertions.",
+  "non_goals": [
+    "Do not modify production migrations, application code, database policies, or deployed databases",
+    "Do not add production posting functionality or claim that this test suite proves a complete agent factory",
+    "Do not change CI workflow permissions, secrets, or network access"
+  ],
+  "environment": {
+    "runtime": "node",
+    "runtime_version": "22",
+    "package_manager": "npm",
+    "install_command": "npm ci",
+    "base_commit": "624ef63ff37e2ed087c6e8290687da3f7b3b6ec0"
+  },
+  "scope": {
+    "allowed_paths": [
+      "tests/postgres/finance-invariants.sql"
+    ],
+    "forbidden_paths": [
+      "supabase/migrations/**",
+      "src/**",
+      ".github/workflows/**",
+      "supabase/proposals/**"
+    ],
+    "max_changed_files": 1
+  },
+  "execution": {
+    "timeout_minutes": 15,
+    "network_policy": "disabled",
+    "agent_permissions": "read_write_workspace_only",
+    "visible_checks": [
+      "lint",
+      "typecheck",
+      "build"
+    ]
+  },
+  "evaluator_profile_id": "EVAL-PALMA-FIN-001",
+  "data": {
+    "classification": "synthetic",
+    "fixture_provenance": "Disposable PostgreSQL CI fixture using synthetic company, user, account, journal and accounting-period records. No production/customer records."
+  }
+}
