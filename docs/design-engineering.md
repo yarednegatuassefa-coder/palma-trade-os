@@ -21,3 +21,9 @@ Design a serious, high-trust enterprise control tower: clear information hierarc
 
 ## Evaluation
 Measure task completion time and error rate for procurement-to-approval, journal-state comprehension, reconciliation exceptions and keyboard-only task completion. Use synthetic fixtures for external agent/design review. A visual redesign does not authorize changes to accounting logic, permissions, RLS, production data or posting authority.
+
+## Tool selection
+- Use **affectUI** only if a genuine agent trace, tool-call or human-approval surface is being built; prefer existing components for ordinary ERP tables/forms.
+- Use **Dimensional Drawing** to document high-value shared components (approval dialog, journal-state panel, dense table).
+- Use **Impeccable** for independent critique and accessibility/responsive audit; **UI UX Pro Max** for targeted pattern research.
+- Avoid GSAP in finance/procurement workflows unless motion communicates a state change that cannot be conveyed more clearly with static UI.
