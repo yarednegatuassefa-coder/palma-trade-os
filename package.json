@@ -20,7 +20,7 @@
     "test:permission": "node --test scripts/platform-permission.test.mjs",
     "test:grant-repository": "node --test scripts/platform-grant-repository.test.mjs",
     "test:permission-catalog-sync": "node --test scripts/platform-permission-catalog-sync.test.mjs",
-    "test:software-factory": "node --test scripts/software-factory/validate-experiment-ledger.test.mjs scripts/software-factory/write-ci-provenance.test.mjs scripts/software-factory/validate-benchmark-task.test.mjs"
+    "test:software-factory": "node --test scripts/software-factory/validate-experiment-ledger.test.mjs scripts/software-factory/write-ci-provenance.test.mjs scripts/software-factory/validate-benchmark-task.test.mjs scripts/software-factory/validate-benchmark-validity.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

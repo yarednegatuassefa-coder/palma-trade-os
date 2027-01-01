@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:palma:schemas:software-factory-benchmark-validity-evidence-v1",
+  "title": "PALMA Benchmark Validity Evidence v1 (evaluator-only)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "task_id", "base_commit", "reference_commit", "acceptance_suite_sha256", "environment_fingerprint", "base_run", "reference_run", "evaluator", "evaluated_at"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "task_id": { "type": "string", "pattern": "^PALMA-[A-Z0-9-]{3,40}$" },
+    "base_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "reference_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "acceptance_suite_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "environment_fingerprint": { "type": "string", "minLength": 16, "maxLength": 128 },
+    "base_run": { "$ref": "#/$defs/run" },
+    "reference_run": { "$ref": "#/$defs/run" },
+    "evaluator": { "type": "string", "minLength": 3, "maxLength": 80 },
+    "evaluated_at": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run_id", "commit", "acceptance_suite_sha256", "environment_fingerprint", "outcome", "failure_kind", "passed", "failed", "infrastructure_errors"],
+      "properties": {
+        "run_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "acceptance_suite_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "environment_fingerprint": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "outcome": { "enum": ["passed", "failed", "error"] },
+        "failure_kind": { "enum": ["none", "assertion", "infrastructure", "unknown"] },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "infrastructure_errors": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "task_id": "PALMA-ERP-001",
+  "base_commit": "1111111111111111111111111111111111111111",
+  "reference_commit": "2222222222222222222222222222222222222222",
+  "acceptance_suite_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "environment_fingerprint": "node22-linux-x64-npm-lock-v1",
+  "base_run": {
+    "run_id": "base-run-0001",
+    "commit": "1111111111111111111111111111111111111111",
+    "acceptance_suite_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "environment_fingerprint": "node22-linux-x64-npm-lock-v1",
+    "outcome": "failed",
+    "failure_kind": "assertion",
+    "passed": 2,
+    "failed": 1,
+    "infrastructure_errors": 0
+  },
+  "reference_run": {
+    "run_id": "reference-run-01",
+    "commit": "2222222222222222222222222222222222222222",
+    "acceptance_suite_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "environment_fingerprint": "node22-linux-x64-npm-lock-v1",
+    "outcome": "passed",
+    "failure_kind": "none",
+    "passed": 3,
+    "failed": 0,
+    "infrastructure_errors": 0
+  },
+  "evaluator": "PALMA evaluator v1",
+  "evaluated_at": "2026-12-17T08:00:00+03:00"
+}
