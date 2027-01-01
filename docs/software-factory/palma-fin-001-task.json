@@ -32,11 +32,7 @@
     "timeout_minutes": 15,
     "network_policy": "disabled",
     "agent_permissions": "read_write_workspace_only",
-    "visible_checks": [
-      "lint",
-      "typecheck",
-      "build"
-    ]
+    "visible_checks": []
   },
   "evaluator_profile_id": "EVAL-PALMA-FIN-001",
   "data": {
