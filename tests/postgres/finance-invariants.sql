@@ -56,17 +56,17 @@ END $$;
 
 
 -- Re-posting an already-posted journal must be rejected (no second posting transition).
-DO $
+DO $pilot$
 BEGIN
   UPDATE public.journal_entries SET status='posted'
   WHERE entry_number='CI-BALANCED';
   RAISE EXCEPTION 'TEST FAILURE: an already-posted journal was posted again';
 EXCEPTION WHEN raise_exception THEN
   IF SQLERRM = 'TEST FAILURE: an already-posted journal was posted again' THEN RAISE; END IF;
-END $;
+END $pilot$;
 
 -- Posted journal lines are immutable, not merely the journal header.
-DO $
+DO $pilot$
 BEGIN
   UPDATE public.journal_lines SET memo='tampered line'
   WHERE journal_entry_id=(SELECT id FROM public.journal_entries WHERE entry_number='CI-BALANCED')
@@ -74,7 +74,7 @@ BEGIN
   RAISE EXCEPTION 'TEST FAILURE: a posted journal line was mutable';
 EXCEPTION WHEN raise_exception THEN
   IF SQLERRM = 'TEST FAILURE: a posted journal line was mutable' THEN RAISE; END IF;
-END $;
+END $pilot$;
 
 -- The authenticated poster identity cannot be spoofed by supplying another user's UUID.
 INSERT INTO public.journal_entries(company_id, entry_number, entry_date, description)
@@ -89,7 +89,7 @@ SELECT e.company_id, e.id, 2, a.id, 12.00
 FROM public.journal_entries e
 JOIN public.chart_of_accounts a ON a.company_id=e.company_id AND a.code='4000'
 WHERE e.entry_number='CI-POSTER-SPOOF';
-DO $
+DO $pilot$
 BEGIN
   UPDATE public.journal_entries
   SET status='posted', posted_by='44444444-4444-4444-8444-444444444444'
@@ -97,7 +97,7 @@ BEGIN
   RAISE EXCEPTION 'TEST FAILURE: caller spoofed the journal poster identity';
 EXCEPTION WHEN raise_exception THEN
   IF SQLERRM = 'TEST FAILURE: caller spoofed the journal poster identity' THEN RAISE; END IF;
-END $;
+END $pilot$;
 
 -- A draft may be prepared for a closed period, but it must never be posted there.
 INSERT INTO public.accounting_periods(company_id, period_name, starts_on, ends_on, status, closed_at, closed_by)
@@ -114,13 +114,13 @@ SELECT e.company_id, e.id, 2, a.id, 15.00
 FROM public.journal_entries e
 JOIN public.chart_of_accounts a ON a.company_id=e.company_id AND a.code='4000'
 WHERE e.entry_number='CI-CLOSED-PERIOD';
-DO $
+DO $pilot$
 BEGIN
   UPDATE public.journal_entries SET status='posted'
   WHERE entry_number='CI-CLOSED-PERIOD';
   RAISE EXCEPTION 'TEST FAILURE: journal posted in a closed accounting period';
 EXCEPTION WHEN raise_exception THEN
   IF SQLERRM = 'TEST FAILURE: journal posted in a closed accounting period' THEN RAISE; END IF;
-END $;
+END $pilot$;
 
 RESET ROLE;
