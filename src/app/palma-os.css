@@ -54,3 +54,8 @@
 @media(max-width:640px){.os-module-grid{gap:10px}.os-module-card{padding:18px}.os-module-card h3{font-size:19px}.os-module-evidence{padding:12px}.os-module-link,.os-module-unavailable{min-height:44px}}
 @media(hover:none){.os-module-card:hover{transform:none;box-shadow:0 1px 3px #123c200a}}
 @media(prefers-reduced-motion:reduce){.os-module-card{transition:none}.os-module-card:hover,.os-module-card:focus-within{transform:none}}
+
+
+/* Keep the public sign-in controls comfortably operable by touch. */
+.auth-card form input,
+.auth-card form button { min-height: 44px; }
