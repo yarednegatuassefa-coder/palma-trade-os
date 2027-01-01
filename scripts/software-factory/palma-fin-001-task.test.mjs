@@ -10,5 +10,6 @@ test("PALMA-FIN-001 task manifest is valid and limited to the synthetic journal-
   assert.equal(task.environment.base_commit, "624ef63ff37e2ed087c6e8290687da3f7b3b6ec0");
   assert.deepEqual(task.scope.allowed_paths, ["tests/postgres/finance-invariants.sql"]);
   assert.equal(task.execution.network_policy, "disabled");
+  assert.deepEqual(task.execution.visible_checks, []);
   assert.equal(task.data.classification, "synthetic");
 });
