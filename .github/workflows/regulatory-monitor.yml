@@ -15,7 +15,7 @@ concurrency:
 jobs:
   discover:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,16 +24,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install PDF text extraction utility
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
       - name: Poll official government publication indexes
         run: node scripts/regulatory-monitor.mjs
+      - name: Extract changed official legal documents and propose impacts
+        run: node scripts/legal-document-pipeline.mjs
       - name: Persist source health and discovery inbox
         run: |
-          if git diff --quiet -- data/regulatory/monitor-state.json data/regulatory/discoveries.json; then
+          if [ -z "$(git status --porcelain -- data/regulatory)" ]; then
             echo "No source-state changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/regulatory/monitor-state.json data/regulatory/discoveries.json
+          git add data/regulatory/
           git commit -m "chore(regulatory): refresh official source monitoring"
           git push
